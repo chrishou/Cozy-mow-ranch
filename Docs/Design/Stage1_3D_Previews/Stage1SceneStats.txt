@@ -1,0 +1,8 @@
+﻿ActiveRenderers=756
+ShadowCasters=25
+StaticBatched=534
+UniqueMaterials=70
+StaticMeshTris=88820
+A12_Remaining=0
+PenRigs=3
+SampleCasters=Model, MachineModel, MowerGarage_Meshy, Mesh_0, MachineModel, Model, OccupationalHat, MeshyFeederPickupTruck, MachineModel, MeshyWholesaleGarageBlue, Wholesale_Truck, BigBarn_Warehouse, MeshyWindmillNE, Model, Spar, Spar, Sail, Spar, Spar, Sail, StaticBatch_19_Mat_MeshyHero_PF_MeshyHero_WorkshopShell_L8_x3, Sail, StaticBatch_37_Mat_S1_WoodDark_L8_x4, Sail, StaticBatch_36_Mat_S1_WoodWarm_L8_x4

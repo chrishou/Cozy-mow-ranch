@@ -1,0 +1,42 @@
+﻿================ COZY MOW RANCH — EXACT FRAME BILL ================
+Camera: Main Camera | Aspect=1.333 | FOV=36.0
+
+--- [1] PASS-BY-PASS BREAKDOWN (Active Scene Renderers=181) ---
+  ShadowCaster Pass       : 27 casters (27 submeshes), ~2 shaders, 16.6k tris
+  Render Opaques Pass     : 45 submesh draws, 30 unique mats, 3 shaders, 21.9k tris
+  Outline Bold (Layer 8)  : 9 submesh draws, 1 override mat (1 SetPass), 9.8k tris
+  Outline Fine (Layer 9)  : 20 submesh draws, 1 override mat (1 SetPass), 7.7k tris
+  Render Transparents     : 13 submesh draws, 3 unique mats, 0.1k tris
+  UI / Canvases           : 1 Canvases (06c_WorldPadLabelsCanvas[WorldSpace]), 15 UI Graphics, 1 UI mats
+  GPU-Instanced Grass     : 427 tufts (1-2 DrawMeshInstanced calls), ~6.8k tris
+  EST TOTAL RENDERED TRIS : 62.9k tris (incl. Shadow + Main + Outline + Grass)
+
+--- [2] TOP BATCHING / SETPASS BREAKERS (Shaders & SRP Batcher Status) ---
+  Shader: CozyMow/CozyLowPolyToon | Draws=43 | UniqueMats=28 | Tris=21.9k | SRP=CheckInspector(URP) | Sample=StaticBatch_29_Mat_S1_TreeFoliage_L0_x12
+  Shader: Universal Render Pipeline/Unlit | Draws=13 | UniqueMats=3 | Tris=0.1k | SRP=CheckInspector(URP) | Sample=StaticBatch_27_Mat_S1_BlobShadow_L0_x12
+  Shader: CozyMow/GrassParticleURP | Draws=1 | UniqueMats=1 | Tris=0.0k | SRP=CheckInspector(URP) | Sample=GrassClippingFX
+  Shader: CozyMow/RanchTerrainBlend | Draws=1 | UniqueMats=1 | Tris=0.0k | SRP=CheckInspector(URP) | Sample=PlanD_MacroTerrainPlane
+
+--- [2b] TOP RENDERERS STILL UNMERGED / MULTI-SUBMESH ---
+  BlobShadow | Renderers=18 | TotalSubmeshes=18 | Shader=Universal Render Pipeline/Unlit
+  Item_2 | Renderers=18 | TotalSubmeshes=18 | Shader=CozyMow/CozyLowPolyToon
+  Item_1 | Renderers=18 | TotalSubmeshes=18 | Shader=CozyMow/CozyLowPolyToon
+  Item_0 | Renderers=18 | TotalSubmeshes=18 | Shader=CozyMow/CozyLowPolyToon
+  Model | Renderers=13 | TotalSubmeshes=13 | Shader=CozyMow/CozyLowPolyToon
+  Mesh | Renderers=7 | TotalSubmeshes=7 | Shader=CozyMow/CozyLowPolyToon
+  OccupationalHat | Renderers=3 | TotalSubmeshes=3 | Shader=CozyMow/CozyLowPolyToon
+  SheepWoolShell | Renderers=3 | TotalSubmeshes=3 | Shader=CozyMow/CozyLowPolyToon
+  SheepBody | Renderers=3 | TotalSubmeshes=3 | Shader=CozyMow/CozyLowPolyToon
+  WorkingFX | Renderers=3 | TotalSubmeshes=3 | Shader=CozyMow/CozyLowPolyToon
+
+--- [3] TOP 10 TRIANGLE (TRIS) CONTRIBUTORS (Main + Outline + Shadow) ---
+  StaticBatch_19_Mat_MeshyHero_PF_MeshyHero_WorkshopShell_L8_x3 | Instances=1 | Single=3525 tris | Main=3.5k + Out=3.5k + Shadow=3.5k = TOTAL 10.6k | Layer=Outlined
+  MachineModel | Instances=3 | Single=1494 tris | Main=2.8k + Out=2.8k + Shadow=4.0k = TOTAL 9.5k | Layer=Outlined
+  Model | Instances=13 | Single=1078 tris | Main=2.4k + Out=2.4k + Shadow=0.0k = TOTAL 4.9k | Layer=OutlinedFine
+  StaticBatch_23_Mat_MeshyHero_PF_MeshyHero_ChickenCoop_L8_x2 | Instances=1 | Single=2280 tris | Main=2.3k + Out=2.3k + Shadow=0.0k = TOTAL 4.6k | Layer=Outlined
+  MeshyFeederPickupTruck | Instances=1 | Single=1171 tris | Main=1.2k + Out=1.2k + Shadow=1.2k = TOTAL 3.5k | Layer=Outlined
+  SheepBody | Instances=3 | Single=536 tris | Main=1.6k + Out=1.6k + Shadow=0.0k = TOTAL 3.2k | Layer=OutlinedFine
+  Mesh | Instances=7 | Single=752 tris | Main=1.5k + Out=0.8k + Shadow=0.8k = TOTAL 3.0k | Layer=Default
+  StaticBatch_24_Mat_S1_FenceCaramel_L9_x123 | Instances=1 | Single=1476 tris | Main=1.5k + Out=1.5k + Shadow=0.0k = TOTAL 3.0k | Layer=OutlinedFine
+  SheepWoolShell | Instances=3 | Single=274 tris | Main=0.8k + Out=0.8k + Shadow=0.0k = TOTAL 1.6k | Layer=OutlinedFine
+  StaticBatch_10_Mat_S1_FenceCaramel_L0_x108 | Instances=1 | Single=1296 tris | Main=1.3k + Out=0.0k + Shadow=0.0k = TOTAL 1.3k | Layer=Default

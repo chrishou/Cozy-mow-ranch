@@ -1,0 +1,1172 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+[Licensing::IpcConnector] Connection attempt to the License Client on channel: "LicenseClient-Administrator" failed because channel doesn't exist; code: "0x80000002"
+[Licensing::Module] GetFullLicensingClientPath:	 C:\Program Files\Tuanjie\Tuanjie AI\Tuanjie Cowork\hub\LicensingClient\Tuanjie.Licensing.Client.exe
+[Licensing::Module] Successfully launched the LicensingClient (PId: 3524)
+[Licensing::IpcConnector] Successfully connected to the License Client on channel: "LicenseClient-Administrator" at "2026-12-08T03:20:56.9392428Z"
+[Licensing::Client] Error: Code 10 while verifying Licensing Client signature (process Id: 3524, path: "C:/Program Files/Tuanjie/Tuanjie AI/Tuanjie Cowork/hub/LicensingClient/Tuanjie.Licensing.Client.exe")
+[Licensing::Module] Error: LicensingClient has failed validation; ignoring
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Ewh6oyiiAeycJg==","messageType":"HandshakeRequest","protocolVersion":"1.12","userAgent":"TuanjieEditor/2022.3.62t19 (Windows; U; Windows NT 10.0; zh)","externalCorrelationId":"3381054881271036050"} at 1796700057
+[Licensing::Client] Successfully receive message: {"protocolVersion":"1.12","sessionId":"6385419fbbf74d599d59fb0dfa5a4ff3","context":{"DeviceName":"DESKTOP-5L6PCA0","DeviceModel":"System Product Name (System manufacturer)","PhysicalMemoryMB":"32695","SystemLanguageISO":"zh","ProcessorCount":"12","ProcessorType":"Intel(R) Core(TM) i7-8700K CPU @ 3.70GHz","OperatingSystem":"Windows 10  (10.0.19045) 64bit","OperatingSystemNumeric":"1000","Legacy.MachineBinding1":"00331-10000-00001-AA412","Legacy.MachineBinding2":"00000_00_632702_94_9AC2F5_0B_301001_03.E","Legacy.MachineBinding4":"U3lzdGVtIFNlcmlhbCBOdW1iZXI=","Legacy.MachineBinding5":"4c:ed:fb:96:96:d8","EnvironmentUser":"Administrator","EnvironmentDomain":"DESKTOP-5L6PCA0","EnvironmentHostname":"DESKTOP-5L6PCA0"},"assemblyProductVersion":"1.14.0+3aa7f6b","machineId":"Xlfuq4TApHdNfcln/+OivaRcL8M=","correlationId":"4c3b836b46ff86076935d8beb9e4b481","responseCode":200,"responseStatus":"Handshake successful","messageType":"HandshakeResponse"} at 1796700057
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.14.0+3aa7f6b
+  Session Id:              6385419fbbf74d599d59fb0dfa5a4ff3
+  Correlation Id:          4c3b836b46ff86076935d8beb9e4b481
+  External correlation Id: 3381054881271036050
+  Machine Id:              Xlfuq4TApHdNfcln/+OivaRcL8M=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-Administrator" (connect: 1.53s, validation: 0.09s, handshake: 0.08s)
+[Licensing::IpcConnector] Successfully connected to the License Notification on channel: "LicenseClient-Administrator-notifications" at "2026-12-08T03:20:57.1133575Z"
+[Licensing::Module] Connected to LicensingClient (PId: 3524, launch time: 0.00, total connection time: 1.71s)
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"1DiunfpeCmmM1g==","messageType":"UpdateLicenseRequest","AccessToken":"","OrgId":"","ProjectId":"","forceUpdateLicense":true} at 1796700057
+[Licensing::Client] Successfully receive message: {"responseCode":200,"responseStatus":"Licenses updated.","messageType":"UpdateLicenseResponse","authorizationCheck":"1DiunfpeCmmM1rTcpBiplJPUePpk"} at 1796700058
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700057, endTime: 1796700058)
+[Licensing::Client] Successfully updated license
+Built from 'tuanjie/1.11/staging' branch; Version is '2022.3.62t19 (b9304aec7924) revision 12136522'; Using compiler version '192829333'; Build Type 'Release'
+OS: 'Windows 10  (10.0.19045) 64bit Professional' Language: 'zh' Physical Memory: 32695 MB
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWqAw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.legacy.pro","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700058
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWqA4+ElGO29S1zTRKR"} at 1796700058
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700058, endTime: 1796700058)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] Serial number assigned to: "F4-YWF3-CKZY-4QWC-B2FU-XXXX"
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1, IsPro: 0
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWqAw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.headless","com.unity.editor.ui"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700058
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.ui","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWqA4+ElGO29S1zTRKR"} at 1796700058
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700058, endTime: 1796700058)
+[Licensing::Client] Successfully resolved entitlement details
+
+COMMAND LINE ARGUMENTS:
+D:\Program Files\Tuanjie\Hub\Editor\2022.3.62t19\Editor\Tuanjie.exe
+-batchmode
+-projectPath
+D:\Project\tuanjie\Cozy-mow-ranch\Project
+-executeMethod
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor.ReimportMeshyModelsForSmoothNormals
+-logFile
+D:\Project\tuanjie\Cozy-mow-ranch\Docs\Design\Stage1_3D_Previews\batch1_uv3.log
+-quit
+Successfully changed project path to: D:\Project\tuanjie\Cozy-mow-ranch\Project
+D:/Project/tuanjie/Cozy-mow-ranch/Project
+[Memory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gfx=262144"
+Player connection [3912]  Target information:
+
+Player connection [3912]  * "[IP] 192.168.0.108 [Port] 55504 [Flags] 2 [Guid] 3658017766 [EditorId] 3658017766 [Version] 1048832 [Id] WindowsEditor(7,DESKTOP-5L6PCA0) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [3912]  * "[IP] 198.18.0.1 [Port] 55504 [Flags] 2 [Guid] 3658017766 [EditorId] 3658017766 [Version] 1048832 [Id] WindowsEditor(7,DESKTOP-5L6PCA0) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [3912] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [3912] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+AS: AutoStreaming module initializing.
+[LiveLink] LiveLink library is loaded successfully. Initializing...
+Begin write certificate to file.
+Write certificate complete, return 1.
+InitScreenManager.StartServer, cert is C:/Users/Administrator/AppData/Roaming/Tuanjie/11076-rest-certificate.pem
+Start HTTP server port 38000, HTTPS server port 38443.
+[Package Manager] UpmClient::Connect -- Connected to IPC stream "Upm-11076" after 0.2 seconds.
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWqAw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.ui","com.unity.editor.headless","com.unity.editor.dark-skin","com.unity.editor.disable-splash-screen","com.unity.editor.legacy.embedded","com.unity.editor.legacy.pro","com.unity.editor.platforms.android","com.unity.editor.platforms.android.pro","com.unity.editor.platforms.ios","com.unity.editor.platforms.ios.pro","com.unity.editor.platforms.nintendo3ds","com.unity.editor.platforms.ps4","com.unity.editor.platforms.pzazz","com.unity.editor.platforms.uwp","com.unity.editor.platforms.uwp.pro","com.unity.editor.platforms.vita","com.unity.editor.platforms.xboxone","com.unity.editor.platforms.switch1","com.unity.editor.platforms.switch2","com.unity.editor.watermarks.disable","com.unity.editor.watermarks.edu","com.unity.editor.watermarks.prototyping","com.unity.editor.watermarks.trial","com.unity.editor.time-limited-license","com.unity.editor.internal-developer","com.unity.tiny","cn.tuanjie.hmirp","com.unity.editor.unity.compliant","com.unity.editor.platforms.minigame","com.unity.editor.watermarks.forcedisable","com.unity.editor.guid.encryption","com.unity.editor.open-harmony.analytics.disabled","com.unity.editor.mini-game.analytics.disabled","com.unity.editor.last.activation.date","com.unity.editor.unity.expiration.2d","com.unity.editor.unity.expiration.7d","com.unity.editor.playableads.watermark","com.unity.editor.android.analytics.enable","com.unity.editor.ios.analytics.enable"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700058
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.platforms.android","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.platforms.uwp","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.platforms.minigame","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.platforms.ios","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.guid.encryption","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.ui","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.unity.expiration.2d","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.ios.analytics.enable","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.android.analytics.enable","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.watermarks.forcedisable","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.last.activation.date","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.unity.compliant","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.mini-game.analytics.disabled","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.time-limited-license","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWqA4+ElGO29S1zTRKR"} at 1796700058
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700058, endTime: 1796700058)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWqAw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.allow-mix-usage","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700058
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWqA4+ElGO29S1zTRKR"} at 1796700058
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700058, endTime: 1796700058)
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWqAw==","messageType":"EntitlementDetailsRequest","entitlementIds":[],"packageEntitlementIds":["cn.tuanjie.codely.bridge","com.qq.weixin.minigame","com.unity.collab-proxy","com.unity.feature.development","com.unity.render-pipelines.universal","com.unity.textmeshpro","com.unity.timeline","com.unity.ugui","com.unity.visualscripting","com.unity.modules.ai","com.unity.modules.androidjni","com.unity.modules.animation","com.unity.modules.assetbundle","com.unity.modules.audio","com.unity.modules.cloth","com.unity.modules.director","com.unity.modules.imageconversion","com.unity.modules.imgui","com.unity.modules.infinity","com.unity.modules.jsonserialize","com.unity.modules.particlesystem","com.unity.modules.physics","com.unity.modules.physics2d","com.unity.modules.screencapture","com.unity.modules.terrain","com.unity.modules.terrainphysics","com.unity.modules.tilemap","com.unity.modules.ui","com.unity.modules.uielements","com.unity.modules.unityanalytics","com.unity.modules.unitywebrequest","com.unity.modules.unitywebrequestassetbundle","com.unity.modules.unitywebrequestaudio","com.unity.modules.unitywebrequesttexture","com.unity.modules.unitywebrequestwww","com.unity.modules.vehicles","com.unity.modules.video","com.unity.modules.vr","com.unity.modules.wind","com.unity.modules.xr","cn.tuanjie.ai.generators","com.unity.editorcoroutines","com.unity.modules.subsystems","com.unity.mathematics","com.unity.burst","com.unity.modules.tuanjiegi","com.unity.render-pipelines.core","com.unity.shadergraph","com.unity.render-pipelines.universal-config","com.unity.ide.visualstudio","com.unity.ide.rider","com.unity.ide.vscode","com.unity.performance.profile-analyzer","com.unity.test-framework","com.unity.testtools.codecoverage","com.unity.ext.nunit","com.unity.searcher","com.unity.settings-manager"],"includeCustomData":false} at 1796700058
+[Licensing::Client] Successfully receive message: {"freeEntitlementIds":["cn.tuanjie.codely.bridge","com.qq.weixin.minigame","com.unity.collab-proxy","com.unity.feature.development","com.unity.render-pipelines.universal","com.unity.textmeshpro","com.unity.timeline","com.unity.ugui","com.unity.visualscripting","com.unity.modules.ai","com.unity.modules.androidjni","com.unity.modules.animation","com.unity.modules.assetbundle","com.unity.modules.audio","com.unity.modules.cloth","com.unity.modules.director","com.unity.modules.imageconversion","com.unity.modules.imgui","com.unity.modules.infinity","com.unity.modules.jsonserialize","com.unity.modules.particlesystem","com.unity.modules.physics","com.unity.modules.physics2d","com.unity.modules.screencapture","com.unity.modules.terrain","com.unity.modules.terrainphysics","com.unity.modules.tilemap","com.unity.modules.ui","com.unity.modules.uielements","com.unity.modules.unityanalytics","com.unity.modules.unitywebrequest","com.unity.modules.unitywebrequestassetbundle","com.unity.modules.unitywebrequestaudio","com.unity.modules.unitywebrequesttexture","com.unity.modules.unitywebrequestwww","com.unity.modules.vehicles","com.unity.modules.video","com.unity.modules.vr","com.unity.modules.wind","com.unity.modules.xr","cn.tuanjie.ai.generators","com.unity.editorcoroutines","com.unity.modules.subsystems","com.unity.mathematics","com.unity.burst","com.unity.modules.tuanjiegi","com.unity.render-pipelines.core","com.unity.shadergraph","com.unity.render-pipelines.universal-config","com.unity.ide.visualstudio","com.unity.ide.rider","com.unity.ide.vscode","com.unity.performance.profile-analyzer","com.unity.test-framework","com.unity.testtools.codecoverage","com.unity.ext.nunit","com.unity.searcher","com.unity.settings-manager"],"responseCode":200,"responseStatus":"Found 0 entitlement groups and 58 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWqA4+ElGO29S1zTRKR"} at 1796700058
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700058, endTime: 1796700058)
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 58 packages:
+  Packages from [https://packages.tuanjie.cn]:
+    cn.tuanjie.codely.bridge@1.0.95 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\cn.tuanjie.codely.bridge@1.0.95)
+    com.unity.collab-proxy@2.5.1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.collab-proxy@2.5.1)
+    com.unity.textmeshpro@3.0.9 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.textmeshpro@3.0.9)
+    com.unity.timeline@1.8.13-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.timeline@1.8.13-t1)
+    com.unity.visualscripting@1.9.4 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.visualscripting@1.9.4)
+    com.unity.editorcoroutines@1.0.1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.editorcoroutines@1.0.1)
+    com.unity.mathematics@1.3.2 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.mathematics@1.3.2)
+    com.unity.burst@1.8.30-t3 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.burst@1.8.30-t3)
+    com.unity.ide.visualstudio@2.0.22 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ide.visualstudio@2.0.22)
+    com.unity.ide.rider@3.0.36 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ide.rider@3.0.36)
+    com.unity.ide.vscode@1.2.5 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ide.vscode@1.2.5)
+    com.unity.performance.profile-analyzer@1.2.3 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.performance.profile-analyzer@1.2.3)
+    com.unity.test-framework@1.1.33 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.test-framework@1.1.33)
+    com.unity.testtools.codecoverage@1.2.6 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.testtools.codecoverage@1.2.6)
+    com.unity.ext.nunit@1.0.6 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ext.nunit@1.0.6)
+    com.unity.searcher@4.9.2 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.searcher@4.9.2)
+    com.unity.settings-manager@2.1.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.settings-manager@2.1.0)
+  Built-in packages:
+    com.unity.feature.development@1.0.1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.feature.development@1.0.1)
+    com.unity.render-pipelines.universal@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.render-pipelines.universal@14.2.0-t1)
+    com.unity.ugui@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ugui@1.0.0)
+    com.unity.modules.ai@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.ai@1.0.0)
+    com.unity.modules.androidjni@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.androidjni@1.0.0)
+    com.unity.modules.animation@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.animation@1.0.0)
+    com.unity.modules.assetbundle@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.assetbundle@1.0.0)
+    com.unity.modules.audio@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.audio@1.0.0)
+    com.unity.modules.cloth@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.cloth@1.0.0)
+    com.unity.modules.director@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.director@1.0.0)
+    com.unity.modules.imageconversion@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.imageconversion@1.0.0)
+    com.unity.modules.imgui@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.imgui@1.0.0)
+    com.unity.modules.infinity@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.infinity@1.0.0)
+    com.unity.modules.jsonserialize@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.jsonserialize@1.0.0)
+    com.unity.modules.particlesystem@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.particlesystem@1.0.0)
+    com.unity.modules.physics@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.physics@1.0.0)
+    com.unity.modules.physics2d@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.physics2d@1.0.0)
+    com.unity.modules.screencapture@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.screencapture@1.0.0)
+    com.unity.modules.terrain@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.terrain@1.0.0)
+    com.unity.modules.terrainphysics@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.terrainphysics@1.0.0)
+    com.unity.modules.tilemap@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.tilemap@1.0.0)
+    com.unity.modules.ui@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.ui@1.0.0)
+    com.unity.modules.uielements@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.uielements@1.0.0)
+    com.unity.modules.unityanalytics@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unityanalytics@1.0.0)
+    com.unity.modules.unitywebrequest@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequest@1.0.0)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequestassetbundle@1.0.0)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequestaudio@1.0.0)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequesttexture@1.0.0)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequestwww@1.0.0)
+    com.unity.modules.vehicles@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.vehicles@1.0.0)
+    com.unity.modules.video@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.video@1.0.0)
+    com.unity.modules.vr@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.vr@1.0.0)
+    com.unity.modules.wind@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.wind@1.0.0)
+    com.unity.modules.xr@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.xr@1.0.0)
+    com.unity.modules.subsystems@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.subsystems@1.0.0)
+    com.unity.modules.tuanjiegi@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.tuanjiegi@1.0.0)
+    com.unity.render-pipelines.core@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.render-pipelines.core@14.2.0-t1)
+    com.unity.shadergraph@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.shadergraph@14.2.0-t1)
+    com.unity.render-pipelines.universal-config@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.render-pipelines.universal-config@14.2.0-t1)
+  Local packages:
+    cn.tuanjie.ai.generators@file:D:\Project\tuanjie\Cozy-mow-ranch\Project\.codely-cli\extensions\TJGenerators\Packages\cn.tuanjie.ai.generators (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\.codely-cli\extensions\TJGenerators\Packages\cn.tuanjie.ai.generators)
+  Git packages:
+    com.qq.weixin.minigame@https://gitee.com/wechat-minigame/minigame-tuanjie-transform-sdk.git#pre-v0.1.35 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.qq.weixin.minigame@d6532c781b)
+[Subsystems] No new subsystems found in resolved package list.
+Package Manager log level set to [2]
+[Package Manager] Done registering packages in 0.15 seconds
+[Package Manager] Done resolving packages in 2.03 seconds
+[Package Manager] Registered 58 packages:
+  Packages from [https://packages.tuanjie.cn]:
+    cn.tuanjie.codely.bridge@1.0.95 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\cn.tuanjie.codely.bridge@1.0.95)
+    com.unity.collab-proxy@2.5.1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.collab-proxy@2.5.1)
+    com.unity.textmeshpro@3.0.9 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.textmeshpro@3.0.9)
+    com.unity.timeline@1.8.13-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.timeline@1.8.13-t1)
+    com.unity.visualscripting@1.9.4 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.visualscripting@1.9.4)
+    com.unity.editorcoroutines@1.0.1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.editorcoroutines@1.0.1)
+    com.unity.mathematics@1.3.2 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.mathematics@1.3.2)
+    com.unity.burst@1.8.30-t3 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.burst@1.8.30-t3)
+    com.unity.ide.visualstudio@2.0.22 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ide.visualstudio@2.0.22)
+    com.unity.ide.rider@3.0.36 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ide.rider@3.0.36)
+    com.unity.ide.vscode@1.2.5 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ide.vscode@1.2.5)
+    com.unity.performance.profile-analyzer@1.2.3 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.performance.profile-analyzer@1.2.3)
+    com.unity.test-framework@1.1.33 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.test-framework@1.1.33)
+    com.unity.testtools.codecoverage@1.2.6 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.testtools.codecoverage@1.2.6)
+    com.unity.ext.nunit@1.0.6 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ext.nunit@1.0.6)
+    com.unity.searcher@4.9.2 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.searcher@4.9.2)
+    com.unity.settings-manager@2.1.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.settings-manager@2.1.0)
+  Built-in packages:
+    com.unity.feature.development@1.0.1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.feature.development@1.0.1)
+    com.unity.render-pipelines.universal@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.render-pipelines.universal@14.2.0-t1)
+    com.unity.ugui@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.ugui@1.0.0)
+    com.unity.modules.ai@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.ai@1.0.0)
+    com.unity.modules.androidjni@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.androidjni@1.0.0)
+    com.unity.modules.animation@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.animation@1.0.0)
+    com.unity.modules.assetbundle@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.assetbundle@1.0.0)
+    com.unity.modules.audio@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.audio@1.0.0)
+    com.unity.modules.cloth@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.cloth@1.0.0)
+    com.unity.modules.director@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.director@1.0.0)
+    com.unity.modules.imageconversion@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.imageconversion@1.0.0)
+    com.unity.modules.imgui@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.imgui@1.0.0)
+    com.unity.modules.infinity@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.infinity@1.0.0)
+    com.unity.modules.jsonserialize@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.jsonserialize@1.0.0)
+    com.unity.modules.particlesystem@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.particlesystem@1.0.0)
+    com.unity.modules.physics@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.physics@1.0.0)
+    com.unity.modules.physics2d@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.physics2d@1.0.0)
+    com.unity.modules.screencapture@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.screencapture@1.0.0)
+    com.unity.modules.terrain@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.terrain@1.0.0)
+    com.unity.modules.terrainphysics@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.terrainphysics@1.0.0)
+    com.unity.modules.tilemap@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.tilemap@1.0.0)
+    com.unity.modules.ui@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.ui@1.0.0)
+    com.unity.modules.uielements@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.uielements@1.0.0)
+    com.unity.modules.unityanalytics@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unityanalytics@1.0.0)
+    com.unity.modules.unitywebrequest@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequest@1.0.0)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequestassetbundle@1.0.0)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequestaudio@1.0.0)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequesttexture@1.0.0)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.unitywebrequestwww@1.0.0)
+    com.unity.modules.vehicles@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.vehicles@1.0.0)
+    com.unity.modules.video@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.video@1.0.0)
+    com.unity.modules.vr@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.vr@1.0.0)
+    com.unity.modules.wind@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.wind@1.0.0)
+    com.unity.modules.xr@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.xr@1.0.0)
+    com.unity.modules.subsystems@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.subsystems@1.0.0)
+    com.unity.modules.tuanjiegi@1.0.0 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.modules.tuanjiegi@1.0.0)
+    com.unity.render-pipelines.core@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.render-pipelines.core@14.2.0-t1)
+    com.unity.shadergraph@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.shadergraph@14.2.0-t1)
+    com.unity.render-pipelines.universal-config@14.2.0-t1 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.unity.render-pipelines.universal-config@14.2.0-t1)
+  Local packages:
+    cn.tuanjie.ai.generators@file:D:\Project\tuanjie\Cozy-mow-ranch\Project\.codely-cli\extensions\TJGenerators\Packages\cn.tuanjie.ai.generators (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\.codely-cli\extensions\TJGenerators\Packages\cn.tuanjie.ai.generators)
+  Git packages:
+    com.qq.weixin.minigame@https://gitee.com/wechat-minigame/minigame-tuanjie-transform-sdk.git#pre-v0.1.35 (location: D:\Project\tuanjie\Cozy-mow-ranch\Project\Library\PackageCache\com.qq.weixin.minigame@d6532c781b)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.00 seconds
+Artifact Garbage Collection - Removed 15 unused hashed content files
+Refreshing native plugins compatible for Editor in 64.25 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Initialize engine version: 2022.3.62t19 (b9304aec7924)
+THR RenderingThread disabled!
+[Subsystems] Discovering subsystems at path D:/Program Files/Tuanjie/Hub/Editor/2022.3.62t19/Editor/Data/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path D:/Project/tuanjie/Cozy-mow-ranch/Project/Assets
+GfxDevice: creating device client; threaded=0; jobified=0
+CreateRealGfxDevice: 2
+=== NVIDIA Nsight Aftermath crash handler FAILED to initialize ===
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: AMD Radeon RX 6900 XT (ID=0x73bf)
+    Vendor:   ATI
+    VRAM:     16338 MB
+    Driver:   32.0.21045.29003
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpCg==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.cluster","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700061
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpCo+ElGO29Y/BfIv7"} at 1796700061
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700061, endTime: 1796700061)
+[Licensing::Client] Successfully resolved entitlement details
+Initialize mono
+Mono path[0] = 'D:/Program Files/Tuanjie/Hub/Editor/2022.3.62t19/Editor/Data/Managed'
+Mono path[1] = 'D:/Program Files/Tuanjie/Hub/Editor/2022.3.62t19/Editor/Data/MonoBleedingEdge/lib/mono/unityjit-win32'
+Mono config path = 'D:/Program Files/Tuanjie/Hub/Editor/2022.3.62t19/Editor/Data/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=0.0.0.0:56076
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+ImportWorker Server TCP listen port: 0
+Begin MonoManager ReloadAssembly
+Registering precompiled tuanjie dll's ...
+Register platform support module: D:/Program Files/Tuanjie/Hub/Editor/2022.3.62t19/Editor/Data/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
+Register platform support module: D:/Program Files/Tuanjie/Hub/Editor/2022.3.62t19/Editor/Data/PlaybackEngines/WeixinMiniGameSupport/UnityEditor.WeixinMiniGame.Extensions.dll
+Register platform support module: D:/Program Files/Tuanjie/Hub/Editor/2022.3.62t19/Editor/Data/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
+Registered in 0.008344 seconds.
+- Loaded All Assemblies, in  0.406 seconds
+Native extension for WindowsStandalone target not found
+Native extension for WeixinMiniGame target not found
+Native extension for Android target not found
+Android Extension - Scanning For ADB Devices 2217 ms
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpDw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.minigame.subplatform.wechat","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700064
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.minigame.subplatform.wechat","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpD4+ElGO29cu/PWnk"} at 1796700064
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700064, endTime: 1796700064)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpDw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.minigame.subplatform.douyin","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700064
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.minigame.subplatform.douyin","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpD4+ElGO29cu/PWnk"} at 1796700064
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700064, endTime: 1796700064)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpDw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.minigame.subplatform.xiaomi","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700064
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.minigame.subplatform.xiaomi","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpD4+ElGO29cu/PWnk"} at 1796700064
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700064, endTime: 1796700064)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpDw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.minigame.subplatform.kuaishou","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700064
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.minigame.subplatform.kuaishou","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpD4+ElGO29cu/PWnk"} at 1796700064
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700064, endTime: 1796700064)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpDw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.minigame.subplatform.taptap","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700064
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.minigame.subplatform.taptap","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpD4+ElGO29cu/PWnk"} at 1796700064
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700064, endTime: 1796700064)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpDw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.minigame.subplatform.metaapp233","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700064
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.minigame.subplatform.metaapp233","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpD4+ElGO29cu/PWnk"} at 1796700064
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700064, endTime: 1796700064)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Yq4zN1deQlWpDw==","messageType":"EntitlementDetailsRequest","entitlementIds":["com.unity.editor.minigame.subplatform.minihost","com.unity.editor.headless"],"packageEntitlementIds":[],"includeCustomData":false} at 1796700064
+[Licensing::Client] Successfully receive message: {"entitlementGroups":[{"entitlementGroupId":"F4-YWF3-CKZY-4QWC-B2FU-8X3D","entitlementGroupIdHash":"291af050b5e0ea1a39ca1c1488b0efe006519dc9","productName":"Unity Personal","productType":"TuanjieEditor","licenseType":"ULF","expiration":1796962857000,"matchedEntitlements":[{"entitlementId":"com.unity.editor.headless","isPackage":false,"count":1},{"entitlementId":"com.unity.editor.minigame.subplatform.minihost","isPackage":false,"count":1}]}],"responseCode":200,"responseStatus":"Found 1 entitlement groups and 0 free entitlements matching requested entitlement ids","messageType":"EntitlementDetailsResponse","authorizationCheck":"Yq4zN1deQlWpD4+ElGO29cu/PWnk"} at 1796700064
+[Licensing::Client] Attempt to check time stamp (startTime: 1796700064, endTime: 1796700064)
+[Licensing::Client] Successfully resolved entitlement details
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  2.734 seconds
+Domain Reload Profiling: 3140ms
+	BeginReloadAssembly (135ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (0ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (1ms)
+	RebuildCommonClasses (40ms)
+	RebuildNativeTypeToScriptingClass (13ms)
+	initialDomainReloadingComplete (56ms)
+	LoadAllAssembliesAndSetupDomain (161ms)
+		LoadAssemblies (136ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (158ms)
+			TypeCache.Refresh (156ms)
+				TypeCache.ScanAssembly (141ms)
+			ScanForSourceGeneratedMonoScriptInfo (0ms)
+			ResolveRequiredComponents (1ms)
+	FinalizeReload (2735ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (2689ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (2289ms)
+			SetLoadedEditorAssemblies (5ms)
+			RefreshPlugins (0ms)
+			BeforeProcessingInitializeOnLoad (2ms)
+			ProcessInitializeOnLoadAttributes (377ms)
+			ProcessInitializeOnLoadMethodAttributes (16ms)
+			AfterProcessingInitializeOnLoad (0ms)
+			EditorAssembliesLoaded (0ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (0ms)
+Application.AssetDatabase Initial Refresh Start
+[ScriptCompilation] Requested script compilation because: Assetdatabase observed changes in script compilation related files
+Starting: D:\Program Files\Tuanjie\Hub\Editor\2022.3.62t19\Editor\Data\bee_backend.exe --dont-print-to-structured-log --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: D:/Project/tuanjie/Cozy-mow-ranch/Project
+DisplayProgressbar: Compiling Scripts
+ExitCode: 4 Duration: 1s579ms
+Rebuilding DAG because FileSignature timestamp changed: Library/Bee/1900b0aE-inputdata.json
+[583/745    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[584/745    1s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll (+2 others)
+*** Tundra requires additional run (1.56 seconds), 2 items updated, 582 evaluated
+Starting: D:\Program Files\Tuanjie\Hub\Editor\2022.3.62t19\Editor\Data\Tools\netcorerun\netcorerun.exe "D:\Program Files\Tuanjie\Hub\Editor\2022.3.62t19\Editor\Data\Tools\BuildPipeline\ScriptCompilationBuildProgram.exe" "Library/Bee/1900b0aE.dag.json" "Library/Bee/1900b0aE-inputdata.json" "Library\Bee\buildprogram0.traceevents"
+WorkingDir: D:/Project/tuanjie/Cozy-mow-ranch/Project
+ExitCode: 0 Duration: 0s830ms
+Starting: D:\Program Files\Tuanjie\Hub\Editor\2022.3.62t19\Editor\Data\bee_backend.exe --dont-print-to-structured-log --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --dagfilejson="Library\Bee\1900b0aE.dag.json" --profile="Library/Bee/backend2.traceevents" ScriptAssemblies
+WorkingDir: D:/Project/tuanjie/Cozy-mow-ranch/Project
+ExitCode: 0 Duration: 0s880ms
+Finished compiling graph: 748 nodes, 11130 flattened edges (9162 ToBuild, 118 ToUse), maximum node priority 726
+[584/745    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[738/745    0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll, with 145 defines and 270 references
+
+processors: zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[739/745    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.pdb
+[740/745    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.dll
+[741/745    0s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll (+2 others)
+[742/745    0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp-Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll, with 143 defines and 297 references
+
+processors: zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[743/745    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.pdb
+[744/745    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+*** Tundra build success (0.86 seconds), 8 items updated, 745 evaluated
+AssetDatabase: script compilation time: 3.885127s
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.942 seconds
+Refreshing native plugins compatible for Editor in 12.33 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Start importing Assets/_Game/Scripts/Ranch/RanchSceneBindings.cs using Guid(d3ede5d89395faa4f8ccc5438798b918) Importer(Primary)  -> (artifact id: '3d159911e445e94d820231a51b575cab') in 0.008811 seconds
+Start importing Assets/_Game/Scripts/Ranch/RanchGameManager.cs using Guid(faa0d45440a2643449c5efdac86aa406) Importer(Primary) Partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects -> (artifact id: 'e99d92ebbb470adb0cfac15b020f0255') in 0.001064 seconds
+Start importing Assets/_Game/Scripts/Editor/Stage1ArtSceneBuilder.cs using Guid(eb2d70e0c275ed84fbbc2d4fa93d4359) Importer(Primary)  -> (artifact id: 'e7194cd9b6bed486f2858d61e5dc06fb') in 0.001015 seconds
+Start importing Assets/_Game/Scripts/Editor/CozyRenderOptimizer.cs using Guid(8c0373ab3ea21dd4cb823775a624a762) Importer(Primary)  -> (artifact id: '2caa3ad2a554fd1931cc82e1faa7bcad') in 0.001002 seconds
+Start importing Assets/_Game/Scripts/Ranch/RanchGameManager.Simulation.cs using Guid(be49a3c2b18adc64089b66c298111ff2) Importer(Primary) Partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects -> (artifact id: 'cc870dee5da9675a845bebd2fec42932') in 0.001396 seconds
+Refreshing native plugins compatible for Editor in 12.17 ms, found 19 plugins.
+Native extension for WindowsStandalone target not found
+Native extension for WeixinMiniGame target not found
+Native extension for Android target not found
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  3.516 seconds
+Domain Reload Profiling: 4457ms
+	BeginReloadAssembly (140ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (5ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (23ms)
+	RebuildCommonClasses (46ms)
+	RebuildNativeTypeToScriptingClass (18ms)
+	initialDomainReloadingComplete (30ms)
+	LoadAllAssembliesAndSetupDomain (706ms)
+		LoadAssemblies (421ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (366ms)
+			TypeCache.Refresh (328ms)
+				TypeCache.ScanAssembly (304ms)
+			ScanForSourceGeneratedMonoScriptInfo (24ms)
+			ResolveRequiredComponents (11ms)
+	FinalizeReload (3516ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (3284ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (15ms)
+			SetLoadedEditorAssemblies (5ms)
+			RefreshPlugins (0ms)
+			BeforeProcessingInitializeOnLoad (71ms)
+			ProcessInitializeOnLoadAttributes (3104ms)
+			ProcessInitializeOnLoadMethodAttributes (86ms)
+			AfterProcessingInitializeOnLoad (3ms)
+			EditorAssembliesLoaded (0ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (17ms)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Textured_Albedo.png using Guid(39698164bb73d244cbda0b1243ce266f) Importer(Primary)  -> (artifact id: '38b258dcd864911cdd81deaffd0810ad') in 0.116443 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M02_CarryRun.fbx using Guid(a1a3f0ea05cfccd4d8670b835c71f1a7) Importer(Primary) Launched and connected shader compiler TuanjieShaderCompiler.exe after 0.04 seconds
+File '01_BaseCharacter_M02_CarryRun' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '0e0a12f794f7a877900b18db0c659c84') in 0.182749 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Walk.fbx using Guid(e170e7f085fadb24fb691181fd3a84cc) Importer(Primary) File '01_BaseCharacter_Walk' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: 'e799b54afe0325681bb638a0dc3c247f') in 0.044137 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M09_AngryStomp.fbx using Guid(0416b967ecc3d0748833b9f7d43a0da4) Importer(Primary) File '01_BaseCharacter_M09_AngryStomp' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '905380ac7edabe628c5bf485b2dd410f') in 0.050253 seconds
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/07_Raccoon_Run.fbx using Guid(e4ee5819b3dc8674db2d18af9529fc12) Importer(Primary) Keyframe reduction: Ratio: 39.180672%;
+ -> (artifact id: 'ab336093e4045c06e268eae3ab6cd1fc') in 0.048142 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M08_SweepFloor.fbx using Guid(f433fe5d53f1b194bac7348d5cb83f9f) Importer(Primary) File '01_BaseCharacter_M08_SweepFloor' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: 'b197eea1fb2a4c36f9a6c38c8cce2c8f') in 0.054789 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Run.fbx using Guid(877fea973c9575b4592b3000d4aa3dea) Importer(Primary) File '01_BaseCharacter_Run' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '9a54bec62099383c2279d940a0fcb1ec') in 0.046461 seconds
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/07_Raccoon_Walk.fbx using Guid(a70f23457f631104faa5afdbe62d29a7) Importer(Primary) Keyframe reduction: Ratio: 15.796704%;
+ -> (artifact id: '2dd38bbb2e06078e28a7bb766e999dc2') in 0.051869 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Idle.fbx using Guid(6894dd2d25bec254bbdf9d7801d45796) Importer(Primary) File '01_BaseCharacter_Idle' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '1132bc211edb64badbd79271a63bc04f') in 0.053352 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M06_VictorySpin.fbx using Guid(7871bfd2c08696f46bd723570c589be5) Importer(Primary) File '01_BaseCharacter_M06_VictorySpin' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '21b3b3fc3c65791fddcef060c06bc389') in 0.057973 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M04_MegaphoneShout.fbx using Guid(8bc109d7d3ce9864bb1592c984af49d6) Importer(Primary) File '01_BaseCharacter_M04_MegaphoneShout' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: 'd018101d557dca7f182a5197504c816b') in 0.051548 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Rigged.fbx using Guid(ab18978923930f542885234cf73c8e6e) Importer(Primary) File '01_BaseCharacter_Rigged' avatar creation failed:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '260c81bc0d029c90d9e5445ba98dfa64') in 0.043497 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M01_DrivingIdle.fbx using Guid(bb59aa3c1c32cc8448a3507ea11ab192) Importer(Primary) File '01_BaseCharacter_M01_DrivingIdle' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '6b7b507c0807cafecf7ec9be3ee3912d') in 0.052765 seconds
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/07_Raccoon.fbx using Guid(0ca6dc5279ee2cd4997966be4782e880) Importer(Primary) Keyframe reduction: Ratio: 100.000000%;
+ -> (artifact id: '91d7d3c9c1c5dab0f36295b02dcfc3f0') in 0.041005 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M10_HappyClap.fbx using Guid(2ce12d8342367484496aae8893ac0cf5) Importer(Primary) File '01_BaseCharacter_M10_HappyClap' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '27449ca52f679555a487bd48e55887ff') in 0.052310 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M03_FeedToss.fbx using Guid(3c64477c7835a464a904572349f520a8) Importer(Primary) File '01_BaseCharacter_M03_FeedToss' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: 'b83c91d982f476c2e659f4e0a6ebd940') in 0.055522 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M07_SyringePlunge.fbx using Guid(4ca10574d23111d49bdcbc7d22e3cd99) Importer(Primary) File '01_BaseCharacter_M07_SyringePlunge' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '90778dc38a13b6f1717648cc7dac43d9') in 0.053667 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Carry.fbx using Guid(0d0f7bc570ab7c142ad917de7a29580d) Importer(Primary) Keyframe reduction: Ratio: 5.102040%;
+ -> (artifact id: '9eb7a3d58565a63b443312475efd5c9f') in 0.071215 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M11_WipeSweat.fbx using Guid(5d9d949b96b8c6b4cb5e7fe15a4746b9) Importer(Primary) File '01_BaseCharacter_M11_WipeSweat' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: 'cafd7593e9e24a441d51c74e854025f3') in 0.055626 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M12_OffDutyStretch.fbx using Guid(de57939ac62aa1e4f9a2328020ecad4b) Importer(Primary) File '01_BaseCharacter_M12_OffDutyStretch' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: '3389e8753586a1b0a6c01f19b6d9b77f') in 0.054594 seconds
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M05_BroomSwing.fbx using Guid(ef1c0b8b2875e33468757730c62a39e2) Importer(Primary) File '01_BaseCharacter_M05_BroomSwing' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+ -> (artifact id: 'ff7ae318e786e23e61abb803af6c2a7f') in 0.052913 seconds
+Start importing Assets/_Game/Art/Models/Meshy/Prefabs/PF_Meshy_Raccoon.prefab using Guid(44c7c31232ff6f24a9c2195abc8b6822) Importer(Primary)  -> (artifact id: 'e4e15373657ef8bcfc4237a044768329') in 0.007017 seconds
+Refreshing native plugins compatible for Editor in 11.93 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=87fe5e6f27faba8469942c75bba7567f): Total: 13.298 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	Summary:
+		Imports: total=46 (actual=26, local cache=20, cache server=0)
+		Asset DB Process Time: managed=73 ms, native=3381 ms
+		Asset DB Callback time: managed=1299 ms, native=43 ms
+		Scripting: domain reloads=1, domain reload time=4566 ms, compile time=3887 ms, other=45 ms
+		Project Asset Count: scripts=7107, non-scripts=4391
+		Asset File Changes: new=3, changed=26, moved=0, deleted=1
+		Scan Filter Count: 0
+		OnDemandAssets Count:0
+	InvokeBeforeRefreshCallbacks: 0.385ms
+	ApplyChangesToAssetFolders: 0.061ms
+	Scan: 103.392ms
+	OnSourceAssetsModified: 1.927ms
+	UnregisterDeletedAssets: 0.003ms
+	GetAllGuidsForCategorization: 2.768ms
+	CategorizeAssets: 194.989ms
+	ImportOutOfDateAssets: 4934.735ms (-316.241ms without children)
+		ImportManagerImport: 1331.917ms (6.550ms without children)
+			ImportInProcess: 1325.113ms
+			UpdateCategorizedAssets: 0.254ms
+		CompileScripts: 3886.909ms
+		ReloadNativeAssets: 0.041ms
+		UnloadImportedAssets: 25.082ms
+		ReloadImportedAssets: 0.609ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 4.660ms
+		InitializingProgressBar: 0.011ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.001ms
+		OnDemandSchedulerStart: 1.746ms
+	PostProcessAllAssets: 1322.023ms
+	Hotreload: 18.971ms
+	GatherAllCurrentPrimaryArtifactRevisions: 0.000ms
+	UnloadStreamsBegin: 2.404ms
+	PersistCurrentRevisions: 0.787ms
+	UnloadStreamsEnd: 0.089ms
+	GenerateScriptTypeHashes: 1.663ms
+	Untracked: 6715.429ms
+Application.AssetDatabase Initial Refresh End
+Scanning for USB devices : 2.925ms
+Initializing Tuanjie extensions:
+Start importing Library/Resources using Guid(c31f517e6599e714084fc5c9adc8a322) Importer(Primary)  -> (artifact id: 'f352c5b0a16d53dfe754e17bf0dc68e3') in 0.001147 seconds
+Refreshing native plugins compatible for Editor in 11.83 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=a7ea34ec7e3bb894aa8ed26944b1ae6d): Total: 0.088 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[Licensing::Client] Successfully send message: {"AuthorizationCheck":"Enep4z9Rn1mIPw==","messageType":"ProductNameRequest","Value":"com.DefaultCompany.Cozy-mow-ranch"} at 1796700078
+[Licensing::Client] Successfully receive message: {"responseCode":200,"messageType":"ProductNameResponse"} at 1796700078
+[Licensing::Client] Error: ProductNameResponse could not be deserialized
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-Cozy-mow-ranch
+Unloading 2 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2786 unused Assets / (10.0 MB). Loaded Objects now: 6257.
+Memory consumption went from 204.6 MB to 194.5 MB.
+Total: 11.632200 ms (FindLiveObjects: 0.514900 ms CreateObjectMapping: 0.590600 ms MarkObjects: 7.335100 ms  DeleteObjects: 3.189500 ms)
+
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Carry.fbx using Guid(0d0f7bc570ab7c142ad917de7a29580d) Importer(Primary) Keyframe reduction: Ratio: 5.102041%;
+ -> (artifact id: '9eb7a3d58565a63b443312475efd5c9f') in 0.059399 seconds
+Refreshing native plugins compatible for Editor in 13.79 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=656042695cf061d4a88a15b3845d8dfc): Total: 0.152 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Idle.fbx using Guid(6894dd2d25bec254bbdf9d7801d45796) Importer(Primary) File '01_BaseCharacter_Idle' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '1132bc211edb64badbd79271a63bc04f') in 0.051140 seconds
+Refreshing native plugins compatible for Editor in 11.96 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=341fd4d0b8bd9dc4bb30745507a6ae7c): Total: 0.105 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M01_DrivingIdle.fbx using Guid(bb59aa3c1c32cc8448a3507ea11ab192) Importer(Primary) File '01_BaseCharacter_M01_DrivingIdle' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '6b7b507c0807cafecf7ec9be3ee3912d') in 0.054814 seconds
+Refreshing native plugins compatible for Editor in 12.01 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=4c198bbbc12560340a6f270b4aed998a): Total: 0.111 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M02_CarryRun.fbx using Guid(a1a3f0ea05cfccd4d8670b835c71f1a7) Importer(Primary) File '01_BaseCharacter_M02_CarryRun' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '0e0a12f794f7a877900b18db0c659c84') in 0.053178 seconds
+Refreshing native plugins compatible for Editor in 19.51 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=73627f2a29909ca4986f9f954bd07449): Total: 0.120 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M03_FeedToss.fbx using Guid(3c64477c7835a464a904572349f520a8) Importer(Primary) File '01_BaseCharacter_M03_FeedToss' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: 'b83c91d982f476c2e659f4e0a6ebd940') in 0.051981 seconds
+Refreshing native plugins compatible for Editor in 12.46 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=d43882b027cf330438e16431467612b9): Total: 0.114 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M04_MegaphoneShout.fbx using Guid(8bc109d7d3ce9864bb1592c984af49d6) Importer(Primary) File '01_BaseCharacter_M04_MegaphoneShout' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: 'd018101d557dca7f182a5197504c816b') in 0.048724 seconds
+Refreshing native plugins compatible for Editor in 12.24 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=22f2797b68afb6644aecfb394f07dd09): Total: 0.102 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M05_BroomSwing.fbx using Guid(ef1c0b8b2875e33468757730c62a39e2) Importer(Primary) File '01_BaseCharacter_M05_BroomSwing' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: 'ff7ae318e786e23e61abb803af6c2a7f') in 0.052349 seconds
+Refreshing native plugins compatible for Editor in 12.45 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=7d405d0fbb4401248b7d6536616a1050): Total: 0.106 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M06_VictorySpin.fbx using Guid(7871bfd2c08696f46bd723570c589be5) Importer(Primary) File '01_BaseCharacter_M06_VictorySpin' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '21b3b3fc3c65791fddcef060c06bc389') in 0.049869 seconds
+Refreshing native plugins compatible for Editor in 12.69 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=6217444b6942c474e8c75889ad600f64): Total: 0.102 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M07_SyringePlunge.fbx using Guid(4ca10574d23111d49bdcbc7d22e3cd99) Importer(Primary) File '01_BaseCharacter_M07_SyringePlunge' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '90778dc38a13b6f1717648cc7dac43d9') in 0.049557 seconds
+Refreshing native plugins compatible for Editor in 13.30 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=ce59eaa4201609c41a0e3d7642deb582): Total: 0.102 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M08_SweepFloor.fbx using Guid(f433fe5d53f1b194bac7348d5cb83f9f) Importer(Primary) File '01_BaseCharacter_M08_SweepFloor' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: 'b197eea1fb2a4c36f9a6c38c8cce2c8f') in 0.053740 seconds
+Refreshing native plugins compatible for Editor in 12.29 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=1e03841bf9d8ca249a150fafda6cd6c0): Total: 0.106 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M09_AngryStomp.fbx using Guid(0416b967ecc3d0748833b9f7d43a0da4) Importer(Primary) File '01_BaseCharacter_M09_AngryStomp' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '905380ac7edabe628c5bf485b2dd410f') in 0.050281 seconds
+Refreshing native plugins compatible for Editor in 12.10 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=0f0d2cc82af2cb044bf4d040c2706e55): Total: 0.103 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M10_HappyClap.fbx using Guid(2ce12d8342367484496aae8893ac0cf5) Importer(Primary) File '01_BaseCharacter_M10_HappyClap' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '27449ca52f679555a487bd48e55887ff') in 0.049428 seconds
+Refreshing native plugins compatible for Editor in 12.24 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=d9db6b766c7f7b148970ce27457af5a7): Total: 0.103 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M11_WipeSweat.fbx using Guid(5d9d949b96b8c6b4cb5e7fe15a4746b9) Importer(Primary) File '01_BaseCharacter_M11_WipeSweat' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: 'cafd7593e9e24a441d51c74e854025f3') in 0.049134 seconds
+Refreshing native plugins compatible for Editor in 11.82 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=31dbbce36e0ac95498c91c2d9f468418): Total: 0.102 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_M12_OffDutyStretch.fbx using Guid(de57939ac62aa1e4f9a2328020ecad4b) Importer(Primary) File '01_BaseCharacter_M12_OffDutyStretch' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '3389e8753586a1b0a6c01f19b6d9b77f') in 0.048677 seconds
+Refreshing native plugins compatible for Editor in 12.03 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=e2e7e28c4ca12274abae5d5ca0bb1898): Total: 0.102 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Rigged.fbx using Guid(ab18978923930f542885234cf73c8e6e) Importer(Primary) File '01_BaseCharacter_Rigged' avatar creation failed:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '260c81bc0d029c90d9e5445ba98dfa64') in 0.043013 seconds
+Refreshing native plugins compatible for Editor in 11.98 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=761340bd51373dc4cb4c198027889f3d): Total: 0.095 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Run.fbx using Guid(877fea973c9575b4592b3000d4aa3dea) Importer(Primary) File '01_BaseCharacter_Run' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: '9a54bec62099383c2279d940a0fcb1ec') in 0.042719 seconds
+Refreshing native plugins compatible for Editor in 12.27 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=2037c733dafeae04e8d8fb3e3a139297): Total: 0.095 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Textured.fbx using Guid(2cf05519b7246e54392012924d7713bb) Importer(Primary)  -> (artifact id: '575709a65e442127da396103b6b89075') in 0.026960 seconds
+Refreshing native plugins compatible for Editor in 11.95 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=e1f9562a6e7d668409e29530ea6bb5b4): Total: 0.079 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/01_BaseCharacter/01_BaseCharacter_Walk.fbx using Guid(e170e7f085fadb24fb691181fd3a84cc) Importer(Primary) File '01_BaseCharacter_Walk' copied Avatar Rig Configuration mis-match. Transform hierarchy does not match:
+	Transform 'Hips' for human bone 'Hips' not found
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:91)
+
+[Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs line 91]
+
+ -> (artifact id: 'e799b54afe0325681bb638a0dc3c247f') in 0.043977 seconds
+Refreshing native plugins compatible for Editor in 12.14 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=1529a2fdd89c1d14384cb235e4866d09): Total: 0.099 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/03_Cow.fbx using Guid(a310ed90a0e21f048a817afe9d0b88a9) Importer(Primary)  -> (artifact id: 'baf7742bb97c7452f7d1254668cc0ef3') in 0.026131 seconds
+Refreshing native plugins compatible for Editor in 12.23 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=7581816f9e8076f40ad3edbd82205b9d): Total: 0.078 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/04_Sheep_Shaved.fbx using Guid(253d091a2f2e7864aa2022282839312d) Importer(Primary)  -> (artifact id: '47722a55cd030809f545a989257be919') in 0.026117 seconds
+Refreshing native plugins compatible for Editor in 12.25 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=6d2f182562a79924a8370a2b0e4e5bf7): Total: 0.078 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/05_Sheep_WoolBall.fbx using Guid(a86131ad44ab6fe46bf940d879a79d38) Importer(Primary)  -> (artifact id: '3a86d9ef7f2ef364685228dbae096d93') in 0.015447 seconds
+Refreshing native plugins compatible for Editor in 12.05 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=412d9d9d468ebc5418e6f41856296d1b): Total: 0.067 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/06_Chicken.fbx using Guid(6c2ad984ebc7ccf4790af993ca1ab70f) Importer(Primary)  -> (artifact id: '6d5d09cacf70b3af2e9f407e824d1c5b') in 0.025491 seconds
+Refreshing native plugins compatible for Editor in 12.07 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=d872526d0b5a82a4e8713671d9d3e1e7): Total: 0.076 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/07_Raccoon.fbx using Guid(0ca6dc5279ee2cd4997966be4782e880) Importer(Primary) Keyframe reduction: Ratio: 100.000000%;
+ -> (artifact id: '91d7d3c9c1c5dab0f36295b02dcfc3f0') in 0.038059 seconds
+Refreshing native plugins compatible for Editor in 11.99 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=b445d949fb4942444ade24efa7a33215): Total: 0.090 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/07_Raccoon_Run.fbx using Guid(e4ee5819b3dc8674db2d18af9529fc12) Importer(Primary) Keyframe reduction: Ratio: 39.180676%;
+ -> (artifact id: 'ab336093e4045c06e268eae3ab6cd1fc') in 0.039386 seconds
+Refreshing native plugins compatible for Editor in 12.13 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=713b848f186a98d48916c9834c0be39c): Total: 0.094 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/02_Animals/07_Raccoon_Walk.fbx using Guid(a70f23457f631104faa5afdbe62d29a7) Importer(Primary) Keyframe reduction: Ratio: 15.796704%;
+ -> (artifact id: '2dd38bbb2e06078e28a7bb766e999dc2') in 0.039225 seconds
+Refreshing native plugins compatible for Editor in 11.95 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=b4904cd00b9e0aa4e8aa200391c5432d): Total: 0.095 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/08_CheesePress.fbx using Guid(d6b0e8c91c4cbca4080eb7bf05851a23) Importer(Primary)  -> (artifact id: '64d089a10ba47cf55ea5807fc27a7b27') in 0.028473 seconds
+Refreshing native plugins compatible for Editor in 12.46 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=765c43781fcfbda449fdea949f7e681b): Total: 0.081 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/09_WeavingLoom.fbx using Guid(ea1d9cd36feddc14198eb5d49890a787) Importer(Primary)  -> (artifact id: '1ad7d8c04eed8099bb7b544fbcfbdb26') in 0.025705 seconds
+Refreshing native plugins compatible for Editor in 12.47 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=1329651fc23bb494ebc225839873fdb1): Total: 0.078 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/10_BakeryOven.fbx using Guid(ee2e80c30b62cf74c8fcea7d42c7ba83) Importer(Primary)  -> (artifact id: 'f87db17aec33653b32a69c0ef639629d') in 0.025889 seconds
+Refreshing native plugins compatible for Editor in 11.95 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=1025e5f127655ab439eaad72d57cc196): Total: 0.076 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/11_HayBaler.fbx using Guid(88218906b68d5274da185fce7bbc9fcf) Importer(Primary)  -> (artifact id: '8655c57307a0ad9e54f6b72dfaaa032b') in 0.025458 seconds
+Refreshing native plugins compatible for Editor in 11.84 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=168ca56e7d8f4664ca191499c4a0e793): Total: 0.077 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/12_BarnWarehouse.fbx using Guid(c76a81e1e1285f94d968da621b3bd805) Importer(Primary)  -> (artifact id: 'f825d5bbc2438830fa175cf44fa32412') in 0.029128 seconds
+Refreshing native plugins compatible for Editor in 12.52 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=3772325ea4ac0294aa26ad6d627979ca): Total: 0.079 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/13_RetailShop.fbx using Guid(ddff7bd579e015d45b8309da368c0a8a) Importer(Primary)  -> (artifact id: '325ec005eaf6f108d564bbd9ae0bd3c6') in 0.026846 seconds
+Refreshing native plugins compatible for Editor in 11.90 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=d9f25928e7be404479de600079af24a2): Total: 0.077 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/14_MowerGarage.fbx using Guid(52620b0de8bb33e40a94458a6040a136) Importer(Primary)  -> (artifact id: '76c27909884acecb966f0ec2e180a48d') in 0.025597 seconds
+Refreshing native plugins compatible for Editor in 12.20 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=0c4438b31940c2547ae3620d0f63d6fd): Total: 0.078 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/03_MachinesAndBuildings/15_PharmacyKiosk.fbx using Guid(9f130846687414541b1df482c73dc1a4) Importer(Primary)  -> (artifact id: 'ffd021cbbfdf115d32df41967fc501ab') in 0.025049 seconds
+Refreshing native plugins compatible for Editor in 12.10 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=b171ece39d4a28142b2bc39ad5dcc3ab): Total: 0.076 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/04_Vehicles/16_T1_RidingMower.fbx using Guid(bfe74415043c7024eb5f682898b698b4) Importer(Primary)  -> (artifact id: '4cd6f8f27e5e03a07818029466922a93') in 0.026060 seconds
+Refreshing native plugins compatible for Editor in 11.83 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=e75480d5e11be804a9e73a3479965bb6): Total: 0.076 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/04_Vehicles/17_T4_GoldenHarvester.fbx using Guid(151a626fbeebc534caa85d1d4c48d3ff) Importer(Primary)  -> (artifact id: '023bd1af767c9a7967736d7095dd99bd') in 0.016982 seconds
+Refreshing native plugins compatible for Editor in 11.81 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=0db84765d5d347a478b66686797732dc): Total: 0.068 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/04_Vehicles/19_WholesaleTruck.fbx using Guid(fad14207b98b7754e80fdd956a6ce156) Importer(Primary)  -> (artifact id: 'd4ded91cea74bf92acefedcd7544f905') in 0.028585 seconds
+Refreshing native plugins compatible for Editor in 13.14 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=d28adde47154b604985910cb8673a0dd): Total: 0.081 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/04_Vehicles/20_OrangeTourBus.fbx using Guid(3efd53eb70d89834e998c5f6102f592b) Importer(Primary)  -> (artifact id: '64e143d47908ed1fddce52b4b9a8b15f') in 0.018750 seconds
+Refreshing native plugins compatible for Editor in 12.36 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=513b3b981a678fa45b8c58b10dbe2419): Total: 0.069 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/02a_Hat_Straw.fbx using Guid(25b5671fab27a7c48890cd7b7fda6159) Importer(Primary)  -> (artifact id: 'a3e10a72f5043745f6ff128da90a80e8') in 0.015919 seconds
+Refreshing native plugins compatible for Editor in 12.19 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=9b52fe0785b9c654b90523c8dfa0c773): Total: 0.065 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/02b_Hat_Security.fbx using Guid(2ba7937f3b84d34439a2e93d75786c78) Importer(Primary)  -> (artifact id: '2027455e45077ac7d8b935e00c15c14c') in 0.016055 seconds
+Refreshing native plugins compatible for Editor in 12.75 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=2d3dc2423b1c9be4697112709ac5086a): Total: 0.065 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/02c_Hat_Nurse.fbx using Guid(36c8c1f1e38d874458f91b60cd3902bc) Importer(Primary)  -> (artifact id: '3221f71370ea1d0d14de670b8997ce1c') in 0.016381 seconds
+Refreshing native plugins compatible for Editor in 12.65 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=c719de37f93ae4245998975801d2e510): Total: 0.066 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/18a_MowerBladeDisc.fbx using Guid(756713ecc275811458a82a27909edfda) Importer(Primary)  -> (artifact id: '15998cca8eb57e0e9d6298ae47c4f5fb') in 0.016216 seconds
+Refreshing native plugins compatible for Editor in 12.36 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=621fe1fe730eedd48bd11b51193b8d98): Total: 0.065 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/18b_HarvesterReelBar.fbx using Guid(0f194e4cae5092a40a7423d2b020209f) Importer(Primary)  -> (artifact id: '49afd5efe9a8e127f41f1ec21c963688') in 0.016461 seconds
+Refreshing native plugins compatible for Editor in 12.47 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=cdc886bde10ecef42b176301b073aed5): Total: 0.066 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/21a_Good_Cake.fbx using Guid(d8279bcf8c8d6b14e94e6e33c43aedef) Importer(Primary)  -> (artifact id: 'b59bd667f18dbe42f2e9643e2b9e2075') in 0.016589 seconds
+Refreshing native plugins compatible for Editor in 13.52 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=61aa12c926d32e648b9484ec023240a3): Total: 0.067 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/21b_Good_Sweater.fbx using Guid(39d4ca424221a7348ab0e17243eb52c0) Importer(Primary)  -> (artifact id: '4fa3b41580ec2f709a4e7fed2f185f5e') in 0.016679 seconds
+Refreshing native plugins compatible for Editor in 13.45 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=a9d651dd798755840a3df7c14747b01b): Total: 0.068 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/21c_Good_Cheese.fbx using Guid(078caa053a98a4347aba4f9eedd8a132) Importer(Primary)  -> (artifact id: '72bd63b376f32d67998cf2cdfe2fc646') in 0.016152 seconds
+Refreshing native plugins compatible for Editor in 12.23 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=a15a71cdf773547408dda2c15463677c): Total: 0.065 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/22a_Prop_Syringe.fbx using Guid(87e0b948eb343134cb301ddca654da32) Importer(Primary)  -> (artifact id: '7be3d675085c9372b8048c12371d2576') in 0.015807 seconds
+Refreshing native plugins compatible for Editor in 12.38 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=91a05310f43a58d4d91274ccd8d862e9): Total: 0.065 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/22b_Prop_Megaphone.fbx using Guid(3a253b823f910394ea7aac05ec325610) Importer(Primary)  -> (artifact id: '4d49599dfa6ade730f6de4777e57ca95') in 0.016126 seconds
+Refreshing native plugins compatible for Editor in 12.95 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=5b2284ac9c7fd6240a94d6dbd24c7219): Total: 0.067 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/22c_Prop_Broom.fbx using Guid(4f3a016569b74704093bf63b2cf534f2) Importer(Primary)  -> (artifact id: 'f7107360b90f989e4ab8c1193c2e4e52') in 0.015857 seconds
+Refreshing native plugins compatible for Editor in 12.29 ms, found 19 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=da1889869bd3ad24b8a198778471dd95): Total: 0.066 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[CozyMow] Reimported 48 Meshy & Tree/Fence models with uncompressed averaged UV3 smooth normals for speckle-free outlines.
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CozyMowRanch.Editor.MeshySmoothNormalPostprocessor:ReimportMeshyModelsForSmoothNormals () (at Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs:96)
+
+(Filename: Assets/_Game/Scripts/Editor/MeshySmoothNormalPostprocessor.cs Line: 96)
+
+Batchmode quit successfully invoked - shutting down!
+Killing ADB server in 0.0289446 seconds.
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+[Licensing::IpcConnector] License Notification channel disconnected successfully.
+[Licensing::IpcConnector] License Client channel disconnected successfully.
+Shutting down server...
+Cleanup mono
+[Performance] WinEditorMain                                                                                                   :        1 samples, Peak.  2.67 s (1.0x), Avg.  2.67 s, Total. 2.670 s (8.4%)
+[Performance] WinEditorMain.ConfigureCrashHandler                                                                             :        1 samples, Peak.  17.9 us (1.0x), Avg.  17.9 us, Total. 17.90 us (0.0%)
+[Performance] WinEditorMain.CurlRequestInitialize                                                                             :        1 samples, Peak.   719 us (1.0x), Avg.   719 us, Total. 719.2 us (0.0%)
+[Performance] WinEditorMain.SetupLogFile                                                                                      :        1 samples, Peak.   423 us (1.0x), Avg.   423 us, Total. 423.4 us (0.0%)
+[Performance] WinEditorMain.RunNativeTestsIfRequiredAndExit                                                                   :        1 samples, Peak.   200 ns (1.0x), Avg.   200 ns, Total. 200.0 ns (0.0%)
+[Performance] WinEditorMain.Licensing                                                                                         :        1 samples, Peak.  2.62 s (1.0x), Avg.  2.62 s, Total. 2.622 s (8.2%)
+[Performance] WinEditorMain.InitializeCrashHandler                                                                            :        1 samples, Peak.  44.0 ms (1.0x), Avg.  44.0 ms, Total. 44.02 ms (0.1%)
+[Performance] WinEditorMain.CreateApplication                                                                                 :        1 samples, Peak.   235 us (1.0x), Avg.   235 us, Total. 235.1 us (0.0%)
+[Performance] Application.InitializeProject                                                                                   :        1 samples, Peak.  20.8 s (1.0x), Avg.  20.8 s, Total. 20.77 s (65.3%)
+[Performance] Application.PackageManager.StartServer                                                                          :        1 samples, Peak.  5.32 ms (1.0x), Avg.  5.32 ms, Total. 5.324 ms (0.0%)
+[Performance] Application.AcquireProjectLock                                                                                  :        1 samples, Peak.  4.82 ms (1.0x), Avg.  4.82 ms, Total. 4.818 ms (0.0%)
+[Performance] Application.InitializeEngineNoGraphics                                                                          :        1 samples, Peak.   357 ms (1.0x), Avg.   357 ms, Total. 357.3 ms (1.1%)
+[Performance] Application.PackageManager.Initialize                                                                           :        1 samples, Peak.   150 ms (1.0x), Avg.   150 ms, Total. 150.1 ms (0.5%)
+[Performance] Connecting to Package Manager                                                                                   :       16 samples, Peak.  40.6 us (11.6x), Avg.  3.49 us, Total. 55.90 us (0.0%)
+[Performance] PackageManager::Api::RunRequestSynchronously                                                                    :       35 samples, Peak.  22.6 us (4.6x), Avg.  4.94 us, Total. 172.9 us (0.0%)
+[Performance] Application.EngineGraphics.Initialize                                                                           :        1 samples, Peak.   204 ms (1.0x), Avg.   204 ms, Total. 203.7 ms (0.6%)
+[Performance] Application.GI.Initialize                                                                                       :        1 samples, Peak.  5.18 ms (1.0x), Avg.  5.18 ms, Total. 5.180 ms (0.0%)
+[Performance] Application.LoadAllDefaultResourcesFromEditor                                                                   :        1 samples, Peak.  2.30 ms (1.0x), Avg.  2.30 ms, Total. 2.304 ms (0.0%)
+[Performance] Application.LoadMonoAssemblies                                                                                  :        1 samples, Peak.  3.16 s (1.0x), Avg.  3.16 s, Total. 3.162 s (9.9%)
+[Performance] RestoreManagedReferences                                                                                        :        2 samples, Peak.   102 ms (2.0x), Avg.  50.8 ms, Total. 101.5 ms (0.3%)
+[Performance] InitializeOnLoad CloudBuild                                                                                     :        2 samples, Peak.   180 us (1.1x), Avg.   160 us, Total. 319.7 us (0.0%)
+[Performance] InitializeOnLoad DrivenRectTransformUndo                                                                        :        2 samples, Peak.   222 us (1.0x), Avg.   215 us, Total. 429.7 us (0.0%)
+[Performance] InitializeOnLoad PlayableAdsHtmlChannelManager                                                                  :        2 samples, Peak.   792 us (1.1x), Avg.   733 us, Total. 1.466 ms (0.0%)
+[Performance] InitializeOnLoad AddComponentWindow                                                                             :        2 samples, Peak.   115 us (1.1x), Avg.   108 us, Total. 216.4 us (0.0%)
+[Performance] InitializeOnLoad AssetStoreContext                                                                              :        2 samples, Peak.  23.1 ms (1.7x), Avg.  13.4 ms, Total. 26.87 ms (0.1%)
+[Performance] InitializeOnLoad SceneViewCullingDebugSettings                                                                  :        2 samples, Peak.  2.91 ms (1.2x), Avg.  2.39 ms, Total. 4.772 ms (0.0%)
+[Performance] InitializeOnLoad ProfilerConnectionPopupWindow                                                                  :        2 samples, Peak.  36.2 us (1.1x), Avg.  32.3 us, Total. 64.50 us (0.0%)
+[Performance] InitializeOnLoad SceneSearch                                                                                    :        2 samples, Peak.   117 us (1.2x), Avg.   101 us, Total. 202.0 us (0.0%)
+[Performance] InitializeOnLoad CacheServerWindow                                                                              :        2 samples, Peak.  11.4 us (1.3x), Avg.  8.75 us, Total. 17.50 us (0.0%)
+[Performance] InitializeOnLoad SearchService                                                                                  :        2 samples, Peak.   113 us (1.1x), Avg.  99.5 us, Total. 199.0 us (0.0%)
+[Performance] InitializeOnLoad WindowLayout                                                                                   :        2 samples, Peak.   212 us (1.0x), Avg.   207 us, Total. 413.3 us (0.0%)
+[Performance] InitializeOnLoad BuildProfileHelperManager                                                                      :        2 samples, Peak.   144 ms (1.9x), Avg.  76.9 ms, Total. 153.8 ms (0.5%)
+[Performance] InitializeOnLoad PoolManager                                                                                    :        2 samples, Peak.  76.3 us (1.2x), Avg.  64.0 us, Total. 128.0 us (0.0%)
+[Performance] InitializeOnLoad ObjectSelectorSearch                                                                           :        2 samples, Peak.  47.1 us (1.0x), Avg.  45.5 us, Total. 91.00 us (0.0%)
+[Performance] InitializeOnLoad MenuItems                                                                                      :        2 samples, Peak.  87.7 us (1.1x), Avg.  78.8 us, Total. 157.6 us (0.0%)
+[Performance] InitializeOnLoad PlayModeDownload                                                                               :        2 samples, Peak.   435 us (1.6x), Avg.   264 us, Total. 527.1 us (0.0%)
+[Performance] InitializeOnLoad EditMode                                                                                       :        2 samples, Peak.   338 us (1.0x), Avg.   330 us, Total. 659.0 us (0.0%)
+[Performance] InitializeOnLoad UISystemProfilerRenderService                                                                  :        2 samples, Peak.  9.40 us (1.1x), Avg.  8.35 us, Total. 16.70 us (0.0%)
+[Performance] InitializeOnLoad MixerEffectDefinitionReloader                                                                  :        2 samples, Peak.  2.05 ms (1.0x), Avg.  1.97 ms, Total. 3.936 ms (0.0%)
+[Performance] InitializeOnLoad UnityConnect                                                                                   :        2 samples, Peak.   700 ns (1.2x), Avg.   600 ns, Total. 1.200 us (0.0%)
+[Performance] InitializeOnLoad SettingsService                                                                                :        2 samples, Peak.  10.5 us (1.3x), Avg.  8.10 us, Total. 16.20 us (0.0%)
+[Performance] InitializeOnLoad ProjectSearch                                                                                  :        2 samples, Peak.  53.2 us (1.1x), Avg.  46.5 us, Total. 93.00 us (0.0%)
+[Performance] InitializeOnLoad ShortcutIntegration                                                                            :        2 samples, Peak.  57.8 us (1.0x), Avg.  56.2 us, Total. 112.4 us (0.0%)
+[Performance] InitializeOnLoad PrefabInstanceChangedListener                                                                  :        2 samples, Peak.   132 us (1.0x), Avg.   128 us, Total. 255.5 us (0.0%)
+[Performance] InitializeOnLoad ManagedDebugger                                                                                :        2 samples, Peak.   555 us (1.6x), Avg.   336 us, Total. 672.6 us (0.0%)
+[Performance] InitializeOnLoad ManagedDebuggerWindow                                                                          :        2 samples, Peak.   113 us (1.0x), Avg.   112 us, Total. 223.4 us (0.0%)
+[Performance] InitializeOnLoad TuanjiePathAndNameFix                                                                          :        2 samples, Peak.   143 us (1.0x), Avg.   141 us, Total. 281.5 us (0.0%)
+[Performance] InitializeOnLoad DllEncryptionProjectChecker                                                                    :        2 samples, Peak.  82.5 ms (1.0x), Avg.  79.1 ms, Total. 158.1 ms (0.5%)
+[Performance] InitializeOnLoad NativeFormatImporterUtility                                                                    :        2 samples, Peak.  2.38 ms (1.1x), Avg.  2.09 ms, Total. 4.176 ms (0.0%)
+[Performance] InitializeOnLoad ThemeRegistry                                                                                  :        2 samples, Peak.  37.8 ms (1.8x), Avg.  20.6 ms, Total. 41.11 ms (0.1%)
+[Performance] EditorResources.Load                                                                                            :        2 samples, Peak.  34.2 ms (2.0x), Avg.  17.1 ms, Total. 34.21 ms (0.1%)
+[Performance] InitializeOnLoad EditorMonitor                                                                                  :        2 samples, Peak.   550 us (1.2x), Avg.   452 us, Total. 904.2 us (0.0%)
+[Performance] InitializeOnLoad RetainedMode                                                                                   :        2 samples, Peak.  1.85 ms (1.0x), Avg.  1.83 ms, Total. 3.656 ms (0.0%)
+[Performance] InitializeOnLoad EditorShaderLoader                                                                             :        2 samples, Peak.   637 us (1.0x), Avg.   636 us, Total. 1.272 ms (0.0%)
+[Performance] InitializeOnLoad UxmlElementEditorRegistration                                                                  :        2 samples, Peak.  2.32 ms (1.0x), Avg.  2.26 ms, Total. 4.529 ms (0.0%)
+[Performance] InitializeOnLoad UxmlObjectMigration                                                                            :        2 samples, Peak.   130 us (1.3x), Avg.   104 us, Total. 207.2 us (0.0%)
+[Performance] InitializeOnLoad EditorDelegateRegistration                                                                     :        2 samples, Peak.   526 us (1.1x), Avg.   481 us, Total. 961.0 us (0.0%)
+[Performance] InitializeOnLoad UIDocumentHierarchyWatcher                                                                     :        2 samples, Peak.   104 us (1.2x), Avg.  88.9 us, Total. 177.7 us (0.0%)
+[Performance] InitializeOnLoad LiveReloadTrackerCreator                                                                       :        2 samples, Peak.   201 us (1.2x), Avg.   168 us, Total. 336.1 us (0.0%)
+[Performance] InitializeOnLoad UxmlObjectEditorFactories                                                                      :        2 samples, Peak.   820 us (1.1x), Avg.   771 us, Total. 1.542 ms (0.0%)
+[Performance] InitializeOnLoad UXMLEditorFactories                                                                            :        2 samples, Peak.  63.3 ms (1.0x), Avg.  60.8 ms, Total. 121.7 ms (0.4%)
+[Performance] InitializeOnLoad PurchasingService                                                                              :        2 samples, Peak.  6.90 ms (1.0x), Avg.  6.72 ms, Total. 13.43 ms (0.0%)
+[Performance] InitializeOnLoad CloudBuildPoller                                                                               :        2 samples, Peak.   110 us (1.1x), Avg.   105 us, Total. 209.5 us (0.0%)
+[Performance] InitializeOnLoad EditorGameServicesAnalytics                                                                    :        2 samples, Peak.  1.47 ms (1.5x), Avg.   982 us, Total. 1.964 ms (0.0%)
+[Performance] InitializeOnLoad AnalyticsService                                                                               :        2 samples, Peak.   311 us (1.3x), Avg.   241 us, Total. 481.6 us (0.0%)
+[Performance] InitializeOnLoad BuildService                                                                                   :        2 samples, Peak.   196 us (1.1x), Avg.   171 us, Total. 342.5 us (0.0%)
+[Performance] InitializeOnLoad AdsService                                                                                     :        2 samples, Peak.   405 us (1.0x), Avg.   387 us, Total. 773.8 us (0.0%)
+[Performance] InitializeOnLoad UDPService                                                                                     :        2 samples, Peak.   159 us (1.0x), Avg.   157 us, Total. 313.7 us (0.0%)
+[Performance] InitializeOnLoad CrashService                                                                                   :        2 samples, Peak.   151 us (1.0x), Avg.   150 us, Total. 300.1 us (0.0%)
+[Performance] InitializeOnLoad ServicesRepository                                                                             :        2 samples, Peak.   600 ns (1.2x), Avg.   500 ns, Total. 1.000 us (0.0%)
+[Performance] InitializeOnLoad SearchWindow                                                                                   :        2 samples, Peak.   130 us (1.1x), Avg.   117 us, Total. 234.9 us (0.0%)
+[Performance] InitializeOnLoad CustomIndexers                                                                                 :        2 samples, Peak.  16.0 ms (1.0x), Avg.  15.9 ms, Total. 31.80 ms (0.1%)
+[Performance] InitializeOnLoad SearchMonitor                                                                                  :        2 samples, Peak.   956 us (1.1x), Avg.   849 us, Total. 1.698 ms (0.0%)
+[Performance] InitializeOnLoad ParameterControllerEditor                                                                      :        2 samples, Peak.  16.8 us (1.0x), Avg.  16.2 us, Total. 32.40 us (0.0%)
+[Performance] InitializeOnLoad LayerSettingsWindow                                                                            :        2 samples, Peak.  22.9 us (1.7x), Avg.  13.6 us, Total. 27.10 us (0.0%)
+[Performance] InitializeOnLoad PackageManagerHookGUIDConverter.RegisterPackagesEventHandler                                   :        2 samples, Peak.   724 us (1.8x), Avg.   394 us, Total. 787.4 us (0.0%)
+[Performance] InitializeOnLoad EditorDragAndDrop.RegisterEditorClient                                                         :        2 samples, Peak.   238 us (1.1x), Avg.   212 us, Total. 424.8 us (0.0%)
+[Performance] InitializeOnLoad EditorEventCallbacks.InitializeFontAssetResourceChangeCallBacks                                :        2 samples, Peak.  1.06 ms (1.0x), Avg.  1.04 ms, Total. 2.089 ms (0.0%)
+[Performance] InitializeOnLoad SceneTemplateService.Init                                                                      :        2 samples, Peak.  1.05 ms (1.1x), Avg.   912 us, Total. 1.824 ms (0.0%)
+[Performance] InitializeOnLoad DiagnosticSwitchesConsoleMessage.Init                                                          :        2 samples, Peak.  5.58 ms (1.8x), Avg.  3.19 ms, Total. 6.372 ms (0.0%)
+[Performance] InitializeOnLoad SceneVisibilityManager.Initialize                                                              :        2 samples, Peak.  2.87 ms (1.5x), Avg.  1.85 ms, Total. 3.701 ms (0.0%)
+[Performance] InitializeOnLoad SysrootManager.Initialize                                                                      :        2 samples, Peak. 10.00 us (1.1x), Avg.  9.50 us, Total. 19.00 us (0.0%)
+[Performance] InitializeOnLoad ToolShortcutContext.Init                                                                       :        2 samples, Peak.   143 us (1.1x), Avg.   134 us, Total. 267.3 us (0.0%)
+[Performance] InitializeOnLoad PackageManagerWindow.EditorInitializedInSafeMode                                               :        2 samples, Peak.   170 us (1.7x), Avg.   103 us, Total. 205.3 us (0.0%)
+[Performance] InitializeOnLoad ScopedRegistryAddedPopup.SubscribeToRegistriesAdded                                            :        2 samples, Peak.   122 us (1.2x), Avg.  99.7 us, Total. 199.3 us (0.0%)
+[Performance] InitializeOnLoad MemoryProfilerCompilationGuard.InjectCompileGuard                                              :        2 samples, Peak.   147 us (1.2x), Avg.   125 us, Total. 250.5 us (0.0%)
+[Performance] InitializeOnLoad AssistantServiceRegistry.RegisterShutdown                                                      :        2 samples, Peak.   125 us (1.1x), Avg.   117 us, Total. 235.0 us (0.0%)
+[Performance] InitializeOnLoad AssetPostprocessingInternal.RefreshCustomDependencies                                          :        2 samples, Peak.  2.35 ms (1.2x), Avg.  1.93 ms, Total. 3.851 ms (0.0%)
+[Performance] InitializeOnLoad EditorWindow.Initialize                                                                        :        2 samples, Peak.   257 us (1.1x), Avg.   227 us, Total. 453.8 us (0.0%)
+[Performance] AssemblyReloadEvents.afterAssemblyReload: UnityEditor.PackageManager.TuanjiePathAndNameFix.FixTuanjieNameOrPath :        2 samples, Peak.  1.86 ms (1.2x), Avg.  1.55 ms, Total. 3.096 ms (0.0%)
+[Performance] AssemblyReloadEvents.afterAssemblyReload: UnityEditor.SceneTemplate.SceneTemplateService.AfterAssemblyReload    :        2 samples, Peak.  3.48 ms (1.9x), Avg.  1.86 ms, Total. 3.721 ms (0.0%)
+[Performance] ProcessService.EditorAfterLoadAllAssemblies                                                                     :        2 samples, Peak.   338 us (1.2x), Avg.   287 us, Total. 575.0 us (0.0%)
+[Performance] Application.ReadLicenseInfo                                                                                     :        1 samples, Peak.   210 us (1.0x), Avg.   210 us, Total. 210.2 us (0.0%)
+[Performance] Application.InitialRefresh                                                                                      :        1 samples, Peak.  13.3 s (1.0x), Avg.  13.3 s, Total. 13.31 s (41.8%)
+[Performance] BuilderAssetModificationProcessor.OnWillCreateAsset                                                             :        3 samples, Peak.   812 us (2.9x), Avg.   280 us, Total. 838.9 us (0.0%)
+[Performance] ShaderImporter.SourceAssetModified                                                                              :        3 samples, Peak.  1.10 us (1.1x), Avg.   967 ns, Total. 2.900 us (0.0%)
+[Performance] ShaderIncludeImporter.SourceAssetModified                                                                       :        3 samples, Peak.  1.70 us (1.5x), Avg.  1.17 us, Total. 3.500 us (0.0%)
+[Performance] Compiling Scripts                                                                                               :        1 samples, Peak.  3.89 s (1.0x), Avg.  3.89 s, Total. 3.885 s (12.2%)
+[Performance] AssemblyReloadEvents.beforeAssemblyReload: UnityEditor.SceneTemplate.SceneTemplateService.BeforeAssemblyReload  :        1 samples, Peak.   374 us (1.0x), Avg.   374 us, Total. 374.3 us (0.0%)
+[Performance] AssemblyReloadEvents.beforeAssemblyReload: Unity.Profiling.Editor.AssistantServiceRegistry.DisposeAll           :        1 samples, Peak.   314 us (1.0x), Avg.   314 us, Total. 313.8 us (0.0%)
+[Performance] PresetManagerPostProcessor.OnPreprocessAsset                                                                    :       76 samples, Peak.  8.83 ms (57.8x), Avg.   153 us, Total. 11.61 ms (0.0%)
+[Performance] CancelSplashScreenOnAssetChange.OnPreprocessAsset                                                               :       76 samples, Peak.   130 us (19.0x), Avg.  6.84 us, Total. 519.7 us (0.0%)
+[Performance] ShaderGraphAssetPostProcessor.OnPreprocessAsset                                                                 :       76 samples, Peak.   175 us (18.5x), Avg.  9.46 us, Total. 718.8 us (0.0%)
+[Performance] InitializeOnLoad BurstLoader                                                                                    :        1 samples, Peak.  2.00 s (1.0x), Avg.  2.00 s, Total. 2.000 s (6.3%)
+[Performance] InitializeOnLoad ShadowCasterGroup2DManager                                                                     :        1 samples, Peak.   320 us (1.0x), Avg.   320 us, Total. 320.1 us (0.0%)
+[Performance] InitializeOnLoad PlasticPlugin                                                                                  :        1 samples, Peak.   307 ms (1.0x), Avg.   307 ms, Total. 306.5 ms (1.0%)
+[Performance] InitializeOnLoad SampleDependencyImporter                                                                       :        2 samples, Peak.  1.03 ms (1.7x), Avg.   612 us, Total. 1.224 ms (0.0%)
+[Performance] InitializeOnLoad VSUsageUtility                                                                                 :        1 samples, Peak.  36.8 ms (1.0x), Avg.  36.8 ms, Total. 36.81 ms (0.1%)
+[Performance] InitializeOnLoad AssetSearchCache                                                                               :        1 samples, Peak.  2.34 ms (1.0x), Avg.  2.34 ms, Total. 2.344 ms (0.0%)
+[Performance] InitializeOnLoad TJGeneratorsCustomToolDiagnostic                                                               :        1 samples, Peak.   208 us (1.0x), Avg.   208 us, Total. 208.3 us (0.0%)
+[Performance] InitializeOnLoad TJGeneratorsInspectorButtons                                                                   :        1 samples, Peak.   244 us (1.0x), Avg.   244 us, Total. 243.8 us (0.0%)
+[Performance] InitializeOnLoad CodelyLayoutInstaller                                                                          :        1 samples, Peak.  5.48 ms (1.0x), Avg.  5.48 ms, Total. 5.478 ms (0.0%)
+[Performance] InitializeOnLoad CodelyToolbar                                                                                  :        1 samples, Peak.   103 us (1.0x), Avg.   103 us, Total. 103.4 us (0.0%)
+[Performance] InitializeOnLoad UnityTcpBridge                                                                                 :        1 samples, Peak.   584 us (1.0x), Avg.   584 us, Total. 584.4 us (0.0%)
+[Performance] InitializeOnLoad TmpEssentialsAutoImporter                                                                      :        1 samples, Peak.  62.0 us (1.0x), Avg.  62.0 us, Total. 62.00 us (0.0%)
+[Performance] InitializeOnLoad DialogWatcher                                                                                  :        1 samples, Peak.   753 us (1.0x), Avg.   753 us, Total. 752.7 us (0.0%)
+[Performance] InitializeOnLoad BridgeUpdateRestartPrompt                                                                      :        1 samples, Peak.  78.4 us (1.0x), Avg.  78.4 us, Total. 78.40 us (0.0%)
+[Performance] InitializeOnLoad SelectionChangedNotifier                                                                       :        1 samples, Peak.  67.1 us (1.0x), Avg.  67.1 us, Total. 67.10 us (0.0%)
+[Performance] InitializeOnLoad ManageWindowBridge                                                                             :        1 samples, Peak.   561 us (1.0x), Avg.   561 us, Total. 561.1 us (0.0%)
+[Performance] InitializeOnLoad StepJobRunner                                                                                  :        1 samples, Peak.  4.82 ms (1.0x), Avg.  4.82 ms, Total. 4.818 ms (0.0%)
+[Performance] InitializeOnLoad NativeDllLoader                                                                                :        1 samples, Peak.  66.4 us (1.0x), Avg.  66.4 us, Total. 66.40 us (0.0%)
+[Performance] InitializeOnLoad ChangesFeedEngine                                                                              :        1 samples, Peak.   162 us (1.0x), Avg.   162 us, Total. 162.3 us (0.0%)
+[Performance] InitializeOnLoad ImportSpriteSequenceDomainReloadRecovery                                                       :        1 samples, Peak.   211 us (1.0x), Avg.   211 us, Total. 211.3 us (0.0%)
+[Performance] InitializeOnLoad ImageDomainReloadRecovery                                                                      :        1 samples, Peak.  38.0 us (1.0x), Avg.  38.0 us, Total. 38.00 us (0.0%)
+[Performance] InitializeOnLoad TerrainDomainReloadRecovery                                                                    :        1 samples, Peak.  33.7 us (1.0x), Avg.  33.7 us, Total. 33.70 us (0.0%)
+[Performance] InitializeOnLoad SkyboxDomainReloadRecovery                                                                     :        1 samples, Peak.  32.3 us (1.0x), Avg.  32.3 us, Total. 32.30 us (0.0%)
+[Performance] InitializeOnLoad TerrainApplyMainThreadDispatcher                                                               :        1 samples, Peak.   278 us (1.0x), Avg.   278 us, Total. 278.4 us (0.0%)
+[Performance] InitializeOnLoad ImportImageDomainReloadRecovery                                                                :        1 samples, Peak.  44.1 us (1.0x), Avg.  44.1 us, Total. 44.10 us (0.0%)
+[Performance] InitializeOnLoad ImportModelDomainReloadRecovery                                                                :        1 samples, Peak.  34.9 us (1.0x), Avg.  34.9 us, Total. 34.90 us (0.0%)
+[Performance] InitializeOnLoad TerrainApplySceneIdentity                                                                      :        1 samples, Peak.   520 us (1.0x), Avg.   520 us, Total. 520.0 us (0.0%)
+[Performance] InitializeOnLoad ImageLayersDomainReloadRecovery                                                                :        1 samples, Peak.  43.3 us (1.0x), Avg.  43.3 us, Total. 43.30 us (0.0%)
+[Performance] InitializeOnLoad ImportMediaDomainReloadRecovery                                                                :        1 samples, Peak.  33.5 us (1.0x), Avg.  33.5 us, Total. 33.50 us (0.0%)
+[Performance] InitializeOnLoad MaterialDomainReloadRecovery                                                                   :        1 samples, Peak.  36.2 us (1.0x), Avg.  36.2 us, Total. 36.20 us (0.0%)
+[Performance] InitializeOnLoad SpriteDomainReloadRecovery                                                                     :        1 samples, Peak.  31.9 us (1.0x), Avg.  31.9 us, Total. 31.90 us (0.0%)
+[Performance] InitializeOnLoad ProbeGIBaking                                                                                  :        1 samples, Peak.  2.32 ms (1.0x), Avg.  2.32 ms, Total. 2.321 ms (0.0%)
+[Performance] InitializeOnLoad RenderingDefineManager                                                                         :        1 samples, Peak.   191 us (1.0x), Avg.   191 us, Total. 190.6 us (0.0%)
+[Performance] InitializeOnLoad FilterWindow                                                                                   :        1 samples, Peak.  41.2 us (1.0x), Avg.  41.2 us, Total. 41.20 us (0.0%)
+[Performance] InitializeOnLoad VGWizard                                                                                       :        1 samples, Peak.   391 us (1.0x), Avg.   391 us, Total. 390.6 us (0.0%)
+[Performance] InitializeOnLoad RealtimeProbeSubdivisionDebug                                                                  :        1 samples, Peak.   116 us (1.0x), Avg.   116 us, Total. 115.8 us (0.0%)
+[Performance] InitializeOnLoad NodeClassCache                                                                                 :        1 samples, Peak.  5.60 us (1.0x), Avg.  5.60 us, Total. 5.600 us (0.0%)
+[Performance] InitializeOnLoad ShaderGraphMaterialsUpdater                                                                    :        2 samples, Peak.   368 us (1.6x), Avg.   227 us, Total. 453.6 us (0.0%)
+[Performance] InitializeOnLoad ToolbarBootstrap                                                                               :        1 samples, Peak.   470 ms (1.0x), Avg.   470 ms, Total. 470.5 ms (1.5%)
+[Performance] Package.AsyncRequest                                                                                            :        4 samples, Peak.   680 us (2.1x), Avg.   330 us, Total. 1.320 ms (0.0%)
+[Performance] InitializeOnLoad BackgroundWatcher                                                                              :        1 samples, Peak.   166 us (1.0x), Avg.   166 us, Total. 166.4 us (0.0%)
+[Performance] InitializeOnLoad RerunCallbackInitializer                                                                       :        1 samples, Peak.  11.5 ms (1.0x), Avg.  11.5 ms, Total. 11.49 ms (0.0%)
+[Performance] InitializeOnLoad TestStarter                                                                                    :        1 samples, Peak.   582 us (1.0x), Avg.   582 us, Total. 582.0 us (0.0%)
+[Performance] InitializeOnLoad UnityTestProtocolStarter                                                                       :        1 samples, Peak.   113 us (1.0x), Avg.   113 us, Total. 113.4 us (0.0%)
+[Performance] InitializeOnLoad VisualStudioEditor                                                                             :        1 samples, Peak.  9.04 ms (1.0x), Avg.  9.04 ms, Total. 9.041 ms (0.0%)
+[Performance] InitializeOnLoad TestRunnerApiListener                                                                          :        1 samples, Peak.  1.33 ms (1.0x), Avg.  1.33 ms, Total. 1.333 ms (0.0%)
+[Performance] InitializeOnLoad VisualStudioIntegration                                                                        :        1 samples, Peak.  2.21 ms (1.0x), Avg.  2.21 ms, Total. 2.210 ms (0.0%)
+[Performance] InitializeOnLoad PrefabLayoutRebuilder                                                                          :        1 samples, Peak.   265 us (1.0x), Avg.   265 us, Total. 264.9 us (0.0%)
+[Performance] InitializeOnLoad RiderScriptEditor                                                                              :        1 samples, Peak.  5.41 ms (1.0x), Avg.  5.41 ms, Total. 5.409 ms (0.0%)
+[Performance] InitializeOnLoad CallbackInitializer                                                                            :        1 samples, Peak.  1.13 ms (1.0x), Avg.  1.13 ms, Total. 1.128 ms (0.0%)
+[Performance] InitializeOnLoad WXPlayableSettingsHelperInterface                                                              :        1 samples, Peak.   245 us (1.0x), Avg.   245 us, Total. 245.0 us (0.0%)
+[Performance] InitializeOnLoad WeixinSubTargetManager                                                                         :        1 samples, Peak.  3.76 ms (1.0x), Avg.  3.76 ms, Total. 3.761 ms (0.0%)
+[Performance] InitializeOnLoad WXExtDef                                                                                       :        1 samples, Peak.  3.01 ms (1.0x), Avg.  3.01 ms, Total. 3.015 ms (0.0%)
+[Performance] InitializeOnLoad WXSettingsHelperInterface                                                                      :        1 samples, Peak.   118 us (1.0x), Avg.   118 us, Total. 117.5 us (0.0%)
+[Performance] InitializeOnLoad CoverageReporterStarter                                                                        :        1 samples, Peak.  4.11 ms (1.0x), Avg.  4.11 ms, Total. 4.108 ms (0.0%)
+[Performance] InitializeOnLoad VSCodeScriptEditor                                                                             :        1 samples, Peak.  2.79 ms (1.0x), Avg.  2.79 ms, Total. 2.787 ms (0.0%)
+[Performance] InitializeOnLoad Renderer2DAnalytics                                                                            :        1 samples, Peak.  77.2 us (1.0x), Avg.  77.2 us, Total. 77.20 us (0.0%)
+[Performance] InitializeOnLoad MaterialReimporter.RegisterUpgraderReimport                                                    :        2 samples, Peak.   206 us (1.7x), Avg.   119 us, Total. 238.1 us (0.0%)
+[Performance] InitializeOnLoad ShaderBuildPreprocessor.RegisterOnValidateCallback                                             :        1 samples, Peak.   443 us (1.0x), Avg.   443 us, Total. 443.0 us (0.0%)
+[Performance] InitializeOnLoad RunInBackgroundOverride.Initialize                                                             :        1 samples, Peak.   355 us (1.0x), Avg.   355 us, Total. 355.1 us (0.0%)
+[Performance] InitializeOnLoad ManageInput.Initialize                                                                         :        1 samples, Peak.   128 us (1.0x), Avg.   128 us, Total. 128.0 us (0.0%)
+[Performance] InitializeOnLoad ResponseSizeCap.CaptureProjectRoot                                                             :        1 samples, Peak.   144 us (1.0x), Avg.   144 us, Total. 143.8 us (0.0%)
+[Performance] InitializeOnLoad ModalDialogNotifier.Register                                                                   :        1 samples, Peak.   757 us (1.0x), Avg.   757 us, Total. 756.6 us (0.0%)
+[Performance] InitializeOnLoad ManageEditor.RegisterCompilationCallbacksOnLoad                                                :        1 samples, Peak.  1.45 ms (1.0x), Avg.  1.45 ms, Total. 1.448 ms (0.0%)
+[Performance] InitializeOnLoad CompilationHelper.TrackCompilationStarts                                                       :        1 samples, Peak.   130 us (1.0x), Avg.   130 us, Total. 130.2 us (0.0%)
+[Performance] InitializeOnLoad ManageScreenshot.ScheduleStaleCaptureWindowCleanup                                             :        1 samples, Peak.  1.75 ms (1.0x), Avg.  1.75 ms, Total. 1.753 ms (0.0%)
+[Performance] InitializeOnLoad ListTools.WarmOnDomainLoad                                                                     :        1 samples, Peak.  21.5 ms (1.0x), Avg.  21.5 ms, Total. 21.54 ms (0.1%)
+[Performance] InitializeOnLoad NativeWindowBridgeHost.OnDomainReload                                                          :        1 samples, Peak.  1.83 ms (1.0x), Avg.  1.83 ms, Total. 1.829 ms (0.0%)
+[Performance] InitializeOnLoad CodelyWindow.RegisterReloadEvents                                                              :        1 samples, Peak.   411 us (1.0x), Avg.   411 us, Total. 411.2 us (0.0%)
+[Performance] InitializeOnLoad DrillWindow.AutoOpenOnLoadIfDrillIncomplete                                                    :        1 samples, Peak.   159 us (1.0x), Avg.   159 us, Total. 159.2 us (0.0%)
+[Performance] InitializeOnLoad TestJobDataHolder.ResumeRunningJobs                                                            :        1 samples, Peak.  1.03 ms (1.0x), Avg.  1.03 ms, Total. 1.034 ms (0.0%)
+[Performance] InitializeOnLoad AnalyticsReporter.RegisterCallbacks                                                            :        1 samples, Peak.   300 us (1.0x), Avg.   300 us, Total. 300.3 us (0.0%)
+[Performance] InitializeOnLoad VolumeGizmoDrawer.InitVolumeGizmoCallbacks                                                     :        1 samples, Peak.   524 us (1.0x), Avg.   524 us, Total. 523.7 us (0.0%)
+[Performance] InitializeOnLoad CoreRenderPipelinePreferences.InitPreferenceProviders                                          :        1 samples, Peak.  29.9 ms (1.0x), Avg.  29.9 ms, Total. 29.89 ms (0.1%)
+[Performance] InitializeOnLoad DebugManagerWindowLifetimeAnalytic.SubscribeToDebugManagerOpenCloseWindows                     :        1 samples, Peak.   388 us (1.0x), Avg.   388 us, Total. 387.7 us (0.0%)
+[Performance] InitializeOnLoad VisualStudioEditor.LegacyVisualStudioCodePackageDisabler                                       :        1 samples, Peak.  4.51 ms (1.0x), Avg.  4.51 ms, Total. 4.510 ms (0.0%)
+[Performance] InitializeOnLoad TJGeneratorsGenerationLabel.ScheduleLabelBootstrap                                             :        1 samples, Peak.  75.1 us (1.0x), Avg.  75.1 us, Total. 75.10 us (0.0%)
+[Performance] InitializeOnLoad AssetDomainReloadHook.OnDomainReload                                                           :        1 samples, Peak.   141 us (1.0x), Avg.   141 us, Total. 141.3 us (0.0%)
+[Performance] InitializeOnLoad $BurstDirectCallInitializer.Initialize                                                         :        2 samples, Peak.  7.52 ms (1.2x), Avg.  6.07 ms, Total. 12.15 ms (0.0%)
+[Performance] InitializeOnLoad CodelyLogger.Init                                                                              :        1 samples, Peak.  35.4 us (1.0x), Avg.  35.4 us, Total. 35.40 us (0.0%)
+[Performance] DidReloadScriptsTestRunnerWindow.CompilationCallback                                                            :        1 samples, Peak.   280 us (1.0x), Avg.   280 us, Total. 279.8 us (0.0%)
+[Performance] DidReloadScriptsTestListCache.ScriptReloaded                                                                    :        1 samples, Peak.  1.62 ms (1.0x), Avg.  1.62 ms, Total. 1.622 ms (0.0%)
+[Performance] DidReloadScriptsVGWizard.WizardBehaviour                                                                        :        1 samples, Peak.  8.00 us (1.0x), Avg.  8.00 us, Total. 8.000 us (0.0%)
+[Performance] DidReloadScriptsLookDev.OnEditorReload                                                                          :        1 samples, Peak.   245 us (1.0x), Avg.   245 us, Total. 245.3 us (0.0%)
+[Performance] DidReloadScriptsVolumeComponentEditor.OnEditorReload                                                            :        1 samples, Peak.  18.3 ms (1.0x), Avg.  18.3 ms, Total. 18.34 ms (0.1%)
+[Performance] DidReloadScriptsDebugWindow.OnEditorReload                                                                      :        1 samples, Peak.  9.29 ms (1.0x), Avg.  9.29 ms, Total. 9.291 ms (0.0%)
+[Performance] DidReloadScriptsAdvancedDropdownWindow.OnScriptReload                                                           :        1 samples, Peak.   218 us (1.0x), Avg.   218 us, Total. 217.9 us (0.0%)
+[Performance] TextureImporter.Import                                                                                          :        1 samples, Peak.   103 ms (1.0x), Avg.   103 ms, Total. 103.2 ms (0.3%)
+[Performance] ModelImporter.Import                                                                                            :       68 samples, Peak.   178 ms (4.8x), Avg.  37.3 ms, Total. 2.535 s (8.0%)
+[Performance] SceneDataContainer.TransformHierarchyChangedSetParentCallback                                                   :     4926 samples, Peak.  17.7 us (14.0x), Avg.  1.26 us, Total. 6.227 ms (0.0%)
+[Performance] SceneVisibilityState.IsFlagSetInParents                                                                         :    32064 samples, Peak.  4.60 us (9.1x), Avg.   505 ns, Total. 16.20 ms (0.1%)
+[Performance] FBXMaterialDescriptionPreprocessor.OnPreprocessMaterialDescription                                              :      108 samples, Peak.  5.97 ms (17.9x), Avg.   334 us, Total. 36.03 ms (0.1%)
+[Performance] SketchupMaterialDescriptionPreprocessor.OnPreprocessMaterialDescription                                         :      108 samples, Peak.   381 us (30.4x), Avg.  12.5 us, Total. 1.355 ms (0.0%)
+[Performance] ThreeDSMaterialDescriptionPreprocessor.OnPreprocessMaterialDescription                                          :      108 samples, Peak.   440 us (48.0x), Avg.  9.16 us, Total. 989.4 us (0.0%)
+[Performance] AutodeskInteractiveMaterialImport.OnPreprocessMaterialDescription                                               :       54 samples, Peak.  1.27 ms (45.1x), Avg.  28.1 us, Total. 1.518 ms (0.0%)
+[Performance] FBXArnoldSurfaceMaterialDescriptionPreprocessor.OnPreprocessMaterialDescription                                 :       54 samples, Peak.   226 us (18.6x), Avg.  12.2 us, Total. 658.0 us (0.0%)
+[Performance] PhysicalMaterial3DsMaxPreprocessor.OnPreprocessMaterialDescription                                              :       54 samples, Peak.   222 us (21.2x), Avg.  10.5 us, Total. 565.8 us (0.0%)
+[Performance] MeshySmoothNormalPostprocessor.OnPostprocessModel                                                               :       68 samples, Peak.  3.78 ms (13.3x), Avg.   284 us, Total. 19.33 ms (0.1%)
+[Performance] ModelPostprocessor.OnPostprocessModel                                                                           :       68 samples, Peak.  2.53 ms (54.6x), Avg.  46.3 us, Total. 3.151 ms (0.0%)
+[Performance] TreeAOImporter.OnPostprocessModel                                                                               :       68 samples, Peak.   709 us (38.7x), Avg.  18.3 us, Total. 1.247 ms (0.0%)
+[Performance] StateMacroSavedEvent.OnWillSaveAssets                                                                           :        4 samples, Peak.   219 us (3.6x), Avg.  61.2 us, Total. 244.7 us (0.0%)
+[Performance] FlowMacroSavedEvent.OnWillSaveAssets                                                                            :        4 samples, Peak.   147 us (3.7x), Avg.  39.2 us, Total. 156.8 us (0.0%)
+[Performance] AssetModificationProcessor.OnWillSaveAssets                                                                     :        4 samples, Peak.   302 us (3.9x), Avg.  76.7 us, Total. 306.7 us (0.0%)
+[Performance] BuilderAssetModificationProcessor.OnWillSaveAssets                                                              :        4 samples, Peak.   419 us (3.9x), Avg.   106 us, Total. 425.2 us (0.0%)
+[Performance] TerrainModificationProcessor.OnWillSaveAssets                                                                   :        4 samples, Peak.   591 us (4.0x), Avg.   149 us, Total. 595.2 us (0.0%)
+[Performance] VersionControl.Task.Wait                                                                                        :        1 samples, Peak.  5.20 us (1.0x), Avg.  5.20 us, Total. 5.200 us (0.0%)
+[Performance] AssetDatabase.ImportAssets                                                                                      :       50 samples, Peak.  1.10 us (1.9x), Avg.   574 ns, Total. 28.70 us (0.0%)
+[Performance] TMPro_TexturePostProcessor.OnPostprocessAllAssets                                                               :      100 samples, Peak.  2.56 ms (36.5x), Avg.  70.0 us, Total. 7.003 ms (0.0%)
+[Performance] AssetPostprocessor.OnPostprocessAllAssets                                                                       :      100 samples, Peak.   647 us (40.0x), Avg.  16.2 us, Total. 1.616 ms (0.0%)
+[Performance] BuilderAssetPostprocessor.OnPostprocessAllAssets                                                                :      100 samples, Peak.  3.46 ms (36.1x), Avg.  96.0 us, Total. 9.599 ms (0.0%)
+[Performance] ArtifactBrowserPostProcessor.OnPostprocessAllAssets                                                             :      100 samples, Peak.   471 us (38.9x), Avg.  12.1 us, Total. 1.213 ms (0.0%)
+[Performance] AssetEvents.OnPostprocessAllAssets                                                                              :      200 samples, Peak.   261 us (37.7x), Avg.  6.93 us, Total. 1.386 ms (0.0%)
+[Performance] AudioMixerPostprocessor.OnPostprocessAllAssets                                                                  :      100 samples, Peak.   298 us (35.9x), Avg.  8.28 us, Total. 827.9 us (0.0%)
+[Performance] DomainReloadPostprocessor.OnPostprocessAllAssets                                                                :      100 samples, Peak.  1.14 ms (32.1x), Avg.  35.6 us, Total. 3.556 ms (0.0%)
+[Performance] StyleCatalogPostProcessor.OnPostprocessAllAssets                                                                :      100 samples, Peak.  20.0 ms (49.1x), Avg.   406 us, Total. 40.62 ms (0.1%)
+[Performance] BuildCatalog                                                                                                    :        1 samples, Peak.  19.0 ms (1.0x), Avg.  19.0 ms, Total. 19.01 ms (0.1%)
+[Performance] ModelImporterPostProcessor.OnPostprocessAllAssets                                                               :      100 samples, Peak.  25.9 ms (18.2x), Avg.  1.43 ms, Total. 142.6 ms (0.4%)
+[Performance] MaterialPostprocessor.OnPostprocessAllAssets                                                                    :      200 samples, Peak.   882 us (34.2x), Avg.  25.8 us, Total. 5.163 ms (0.0%)
+[Performance] UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets                                       :      100 samples, Peak.   332 us (31.7x), Avg.  10.5 us, Total. 1.050 ms (0.0%)
+[Performance] RetainedModeAssetPostprocessor.OnPostprocessAllAssets                                                           :      100 samples, Peak.  2.28 ms (41.5x), Avg.  55.0 us, Total. 5.498 ms (0.0%)
+[Performance] AssetChangedListener.OnPostprocessAllAssets                                                                     :      100 samples, Peak.  1.47 ms (29.7x), Avg.  49.4 us, Total. 4.942 ms (0.0%)
+[Performance] PostProcessor.OnPostprocessAllAssets                                                                            :      100 samples, Peak.   411 us (17.6x), Avg.  23.4 us, Total. 2.339 ms (0.0%)
+[Performance] ShaderFunctionAssetPostProcessor.OnPostprocessAllAssets                                                         :      100 samples, Peak.  1.21 s (50.0x), Avg.  24.2 ms, Total. 2.417 s (7.6%)
+[Performance] ShaderGraphAssetPostProcessor.OnPostprocessAllAssets                                                            :      100 samples, Peak.  2.66 ms (23.4x), Avg.   114 us, Total. 11.39 ms (0.0%)
+[Performance] SpeedTreePostProcessor.OnPostprocessAllAssets                                                                   :      100 samples, Peak.   273 us (18.8x), Avg.  14.5 us, Total. 1.449 ms (0.0%)
+[Performance] TextAssetPostProcessor.OnPostprocessAllAssets                                                                   :      100 samples, Peak.  1.36 ms (40.3x), Avg.  33.8 us, Total. 3.381 ms (0.0%)
+[Performance] SamplePostprocessor.OnPostprocessAllAssets                                                                      :      100 samples, Peak.   142 us (27.4x), Avg.  5.18 us, Total. 517.9 us (0.0%)
+[Performance] SyncVS.PostprocessSyncProject                                                                                   :       50 samples, Peak.  4.01 ms (25.4x), Avg.   158 us, Total. 7.897 ms (0.0%)
+[Performance] EditorApplication.projectChanged: UnityEditor.Audio.MixerEffectDefinitionReloader.OnProjectChanged              :        2 samples, Peak.   525 us (1.2x), Avg.   448 us, Total. 896.9 us (0.0%)
+[Performance] EditorApplication.projectChanged: UnityEngine.Rendering.RenderingDefineManager.OnProjectChanged                 :        2 samples, Peak.   103 us (1.9x), Avg.  53.0 us, Total. 106.0 us (0.0%)
+[Performance] Application.ImportPackagesAndSetTemplateWhenCreatingProject                                                     :        1 samples, Peak.  17.7 ms (1.0x), Avg.  17.7 ms, Total. 17.74 ms (0.1%)
+[Performance] Application.SyncCurrentColorSpace                                                                               :        1 samples, Peak.  56.7 ms (1.0x), Avg.  56.7 ms, Total. 56.70 ms (0.2%)
+[Performance] Application.OnUsbDevicesChanged                                                                                 :        1 samples, Peak.  2.97 ms (1.0x), Avg.  2.97 ms, Total. 2.967 ms (0.0%)
+[Performance] Application.AssetInstanceCacheUpdate                                                                            :        1 samples, Peak.   200 ns (1.0x), Avg.   200 ns, Total. 200.0 ns (0.0%)
+[Performance] Application.UnityExtensions.Initialize                                                                          :        1 samples, Peak.  5.53 ms (1.0x), Avg.  5.53 ms, Total. 5.530 ms (0.0%)
+[Performance] CodeEditorProjectSync.SyncEditorProject                                                                         :        1 samples, Peak.   123 ms (1.0x), Avg.   123 ms, Total. 122.6 ms (0.4%)
+[Performance] Application.ExecuteStartups                                                                                     :        1 samples, Peak.  71.2 ms (1.0x), Avg.  71.2 ms, Total. 71.21 ms (0.2%)
+[Performance] Menu.RegisterMenuInterface                                                                                      :       27 samples, Peak.  2.00 us (8.9x), Avg.   226 ns, Total. 6.100 us (0.0%)
+[Performance] Gizmo.RebuildRenderers                                                                                          :        1 samples, Peak.  59.0 ms (1.0x), Avg.  59.0 ms, Total. 58.98 ms (0.2%)
+[Performance] Gizmo.AddGizmoRenderers                                                                                         :      107 samples, Peak.  1.28 ms (59.4x), Avg.  21.5 us, Total. 2.298 ms (0.0%)
+[Performance] Application.editorInitializingProject                                                                           :        1 samples, Peak.   181 ms (1.0x), Avg.   181 ms, Total. 180.7 ms (0.6%)
+[Performance] Application.InitializeMenu                                                                                      :        1 samples, Peak.  3.41 s (1.0x), Avg.  3.41 s, Total. 3.410 s (10.7%)
+[Performance] Menu.RebuildAll                                                                                                 :        1 samples, Peak.  3.41 s (1.0x), Avg.  3.41 s, Total. 3.410 s (10.7%)
+[Performance] Menu.BuildRegisteredMenuInterfaces                                                                              :        1 samples, Peak.  3.41 s (1.0x), Avg.  3.41 s, Total. 3.408 s (10.7%)
+[Performance] Menu.FilterMenuItem                                                                                             :      789 samples, Peak.  28.7 ms (781.6x), Avg.  36.7 us, Total. 28.99 ms (0.1%)
+[Performance] UpdateAllMenus                                                                                                  :        1 samples, Peak.   459 us (1.0x), Avg.   459 us, Total. 459.2 us (0.0%)
+[Performance] Menu.RebuildOSMainMenu                                                                                          :        2 samples, Peak.  1.53 ms (1.0x), Avg.  1.50 ms, Total. 2.993 ms (0.0%)
+[Performance] EditorSceneManager.sceneClosing: UnityEditor.SceneVisibilityManager.EditorSceneManagerOnSceneClosing            :        1 samples, Peak.   278 us (1.0x), Avg.   278 us, Total. 277.6 us (0.0%)
+[Performance] EditorSceneManager.sceneClosed: UnityTcp.Editor.Tools.TerrainApplySceneIdentity.OnSceneClosed                   :        1 samples, Peak.   298 us (1.0x), Avg.   298 us, Total. 298.0 us (0.0%)
+[Performance] EditorSceneManager.activeSceneChangedInEditMode: UnityEditor.Rendering.VGWizard.OnSceneChanged                  :        1 samples, Peak.   409 us (1.0x), Avg.   409 us, Total. 409.5 us (0.0%)
+[Performance] GUIView.RepaintAll.PlayerLoopController                                                                         :        1 samples, Peak.  1000 ns (1.0x), Avg.  1000 ns, Total. 1000.0 ns (0.0%)
+[Performance] EditorSceneManager.newSceneCreated: UnityEditor.SceneTemplate.SceneTemplateService.OnNewSceneCreated            :        1 samples, Peak.   238 us (1.0x), Avg.   238 us, Total. 237.9 us (0.0%)
+[Performance] EditorSceneManager.newSceneCreated: UnityEditor.SceneVisibilityManager.EditorSceneManagerOnNewSceneCreated      :        1 samples, Peak.   232 us (1.0x), Avg.   232 us, Total. 232.4 us (0.0%)
+[Performance] EditorSceneManager.newSceneCreated: UnityEditor.SceneManagement.StageNavigationManager.OnNewSceneCreated        :        1 samples, Peak.  53.7 us (1.0x), Avg.  53.7 us, Total. 53.70 us (0.0%)
+[Performance] Application.InvokeFinishedLoadingProject                                                                        :        1 samples, Peak.  14.5 ms (1.0x), Avg.  14.5 ms, Total. 14.54 ms (0.0%)
+[Performance] ProcessService.OnProjectLoaded                                                                                  :        1 samples, Peak.  49.2 us (1.0x), Avg.  49.2 us, Total. 49.20 us (0.0%)
+[Performance] AssetDatabase.ImportAsset                                                                                       :       48 samples, Peak.   152 ms (1.8x), Avg.  85.8 ms, Total. 4.118 s (12.9%)
+[Performance] EditorApplication.quitting: Unity.Burst.Editor.BurstLoader.OnEditorApplicationQuitting                          :        1 samples, Peak.  26.1 us (1.0x), Avg.  26.1 us, Total. 26.10 us (0.0%)
+[Performance] EditorApplication.quitting: TJGenerators.AssetSearch.AssetSearchCache.CleanupAll                                :        1 samples, Peak.   186 us (1.0x), Avg.   186 us, Total. 185.9 us (0.0%)
+[Performance] EditorApplication.quitting: UnityTcp.Editor.Tools.ManageWindowBridge.OnEditorQuitting                           :        1 samples, Peak.  24.0 ms (1.0x), Avg.  24.0 ms, Total. 23.95 ms (0.1%)
+[Performance] EditorApplication.quitting: UnityEditor.SettingsManagement.FileSettingsRepository.Save                          :        1 samples, Peak.  1.13 ms (1.0x), Avg.  1.13 ms, Total. 1.133 ms (0.0%)
+[Performance] EditorApplication.quitting: UnityTcp.Editor.Helpers.RunInBackgroundOverride.OnEditorQuitting                    :        1 samples, Peak.   242 us (1.0x), Avg.   242 us, Total. 241.9 us (0.0%)
+[Performance] EditorApplication.quitting: callback in UnityEditor.TextCore.Text.EditorEventCallbacks                          :        1 samples, Peak.  8.12 ms (1.0x), Avg.  8.12 ms, Total. 8.120 ms (0.0%)
+[Performance] Killing ADB server                                                                                              :        1 samples, Peak.  29.2 ms (1.0x), Avg.  29.2 ms, Total. 29.22 ms (0.1%)
+[Performance] Application.Shutdown.PauseProfilerSession                                                                       :        1 samples, Peak.  25.2 us (1.0x), Avg.  25.2 us, Total. 25.20 us (0.0%)
+[Performance] Application.Shutdown.PauseAssetImportWorkers                                                                    :        1 samples, Peak.   353 us (1.0x), Avg.   353 us, Total. 352.5 us (0.0%)
+[Performance] Application.Shutdown.SaveAssets                                                                                 :        1 samples, Peak.   575 us (1.0x), Avg.   575 us, Total. 575.3 us (0.0%)
+[Performance] Application.Shutdown.CleanupRenderPipeline                                                                      :        1 samples, Peak.  2.30 us (1.0x), Avg.  2.30 us, Total. 2.300 us (0.0%)
+[Performance] Application.Shutdown.StopPreloadManager                                                                         :        1 samples, Peak.  9.52 ms (1.0x), Avg.  9.52 ms, Total. 9.518 ms (0.0%)
+[Performance] Application.Shutdown.DestroyWorld                                                                               :        1 samples, Peak.   717 us (1.0x), Avg.   717 us, Total. 716.9 us (0.0%)
+[Performance] Application.Shutdown.CleanupAfterLoad                                                                           :        1 samples, Peak.   256 ms (1.0x), Avg.   256 ms, Total. 256.4 ms (0.8%)
+[Performance] Application.Shutdown.Progress                                                                                   :        1 samples, Peak.  6.30 us (1.0x), Avg.  6.30 us, Total. 6.300 us (0.0%)
+[Performance] Application.Shutdown.GICleanupManagers                                                                          :        1 samples, Peak.   516 us (1.0x), Avg.   516 us, Total. 515.8 us (0.0%)
+[Performance] Application.Shutdown.MenuCleanupClass                                                                           :        1 samples, Peak.   374 us (1.0x), Avg.   374 us, Total. 374.1 us (0.0%)
+[Performance] Application.Shutdown.ADBSaveStateBeforeShutdown                                                                 :        1 samples, Peak.  6.50 us (1.0x), Avg.  6.50 us, Total. 6.500 us (0.0%)
+[Performance] Application.Shutdown.RemoteShutdown                                                                             :        1 samples, Peak.   600 ns (1.0x), Avg.   600 ns, Total. 600.0 ns (0.0%)
+[Performance] Application.Shutdown.CleanupVCProvider                                                                          :        1 samples, Peak.  7.60 us (1.0x), Avg.  7.60 us, Total. 7.600 us (0.0%)
+[Performance] Application.Shutdown.InputShutdown                                                                              :        1 samples, Peak.   400 ns (1.0x), Avg.   400 ns, Total. 400.0 ns (0.0%)
+[Performance] Application.Shutdown.GizmoManagerDestroy                                                                        :        1 samples, Peak.   525 us (1.0x), Avg.   525 us, Total. 524.8 us (0.0%)
+[Performance] Application.Shutdown.ProfilerSession                                                                            :        1 samples, Peak.   117 us (1.0x), Avg.   117 us, Total. 116.8 us (0.0%)
+[Performance] Application.Shutdown.ReleaseGfxWindowOnAllGUIViews                                                              :        1 samples, Peak.   300 ns (1.0x), Avg.   300 ns, Total. 300.0 ns (0.0%)
+[Performance] Application.Shutdown.CleanupEngine                                                                              :        1 samples, Peak.   152 ms (1.0x), Avg.   152 ms, Total. 151.8 ms (0.5%)
+[Performance] Application.Shutdown.CleanupAssetDatabase                                                                       :        1 samples, Peak.  19.6 ms (1.0x), Avg.  19.6 ms, Total. 19.61 ms (0.1%)
+[Performance] Application.Shutdown.ScriptCompilationCleanUp                                                                   :        1 samples, Peak.  8.02 ms (1.0x), Avg.  8.02 ms, Total. 8.025 ms (0.0%)
+[Performance] Application.Shutdown.DestroyJobSystem                                                                           :        1 samples, Peak.   163 us (1.0x), Avg.   163 us, Total. 163.5 us (0.0%)
+[Performance] Application.Shutdown.CleanupPersistentManager                                                                   :        1 samples, Peak.  2.24 ms (1.0x), Avg.  2.24 ms, Total. 2.242 ms (0.0%)
+[Performance] Application.Shutdown.CleanupAsyncReadManager                                                                    :        1 samples, Peak.   312 us (1.0x), Avg.   312 us, Total. 312.0 us (0.0%)
+[Performance] Application.Shutdown.CleanupProgressBar                                                                         :        1 samples, Peak.   300 ns (1.0x), Avg.   300 ns, Total. 300.0 ns (0.0%)
+[Performance] Application.Shutdown.CleanupMono                                                                                :        1 samples, Peak.   117 ms (1.0x), Avg.   117 ms, Total. 116.8 ms (0.4%)
+[Performance] Application.Shutdown.CleanupStdConverters                                                                       :        1 samples, Peak.  12.5 us (1.0x), Avg.  12.5 us, Total. 12.50 us (0.0%)
+[Performance] Application.Shutdown.UnloadAllPlatformSupportModuleNativeDlls                                                   :        1 samples, Peak.   500 ns (1.0x), Avg.   500 ns, Total. 500.0 ns (0.0%)
+[Performance] Application.Shutdown.UnloadAllPlatformSupportNativeLibraries                                                    :        1 samples, Peak.   100 ns (1.0x), Avg.   100 ns, Total. 100.0 ns (0.0%)
+[Performance] Application.Shutdown.CleanupAutoDocumentation                                                                   :        1 samples, Peak.   565 us (1.0x), Avg.   565 us, Total. 565.4 us (0.0%)
+[Performance] Application.Shutdown.ShaderNameManagerDestroy                                                                   :        1 samples, Peak.  69.9 us (1.0x), Avg.  69.9 us, Total. 69.90 us (0.0%)
+[Performance] Application.Shutdown.CleanupCacheServer                                                                         :        1 samples, Peak.   100 ns (1.0x), Avg.   100 ns, Total. 100.0 ns (0.0%)
+[Performance] Application.Shutdown.Virtualization_Shutdown                                                                    :        1 samples, Peak.   200 ns (1.0x), Avg.   200 ns, Total. 200.0 ns (0.0%)
+[Performance] Application.Shutdown.DevConnections                                                                             :        1 samples, Peak.  60.4 us (1.0x), Avg.  60.4 us, Total. 60.40 us (0.0%)
+Exiting batchmode successfully now!
+Exiting without the bug reporter. Application will terminate with return code 0

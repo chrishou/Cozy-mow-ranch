@@ -1,0 +1,2680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>暖阳割草牧场 Cozy Mow Ranch — V8.12 (云存档 · 多槽位测试快照)</title>
+<style>
+  :root {
+    --wood-bg: rgba(45, 31, 18, 0.88);
+    --wood-border: #d7a86e;
+    --cream: #fff8e7;
+    --ink: #3b2716;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #2b4223;
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+  }
+  #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .hud-top {
+    position: fixed; top: 10px; left: 10px; right: 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; pointer-events: none; z-index: 20;
+  }
+  .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; pointer-events: auto; }
+  .pill {
+    background: var(--wood-bg); color: var(--cream);
+    border: 2px solid var(--wood-border); border-radius: 13px;
+    padding: 4px 10px; font-size: 12px; font-weight: 800;
+    box-shadow: 0 3px 0 rgba(28,18,10,0.55), 0 5px 12px rgba(0,0,0,0.28);
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    backdrop-filter: blur(4px);
+  }
+  .pill.gold { color: #ffe073; border-color: #f4b942; }
+  .pill.gem { color: #8be9ff; border-color: #4cc9f0; cursor: pointer; transition: transform 0.1s; }
+  .pill.gem:hover { transform: scale(1.04); background: rgba(15, 58, 82, 0.94); }
+  .pill.goal { color: #a8f5b8; border-color: #5bc274; }
+  .pill.demand { color: #e2c2ff; border-color: #b78ae6; }
+  .pill.day { color: #ffe999; border-color: #f3c14b; }
+  .pill.night { color: #cfe0ff; border-color: #6d89cc; background: rgba(20, 30, 58, 0.92); }
+  .pill.buff { color: #ffcf70; border-color: #ff9429; background: rgba(96, 38, 8, 0.92); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+  .btn-wood {
+    background: linear-gradient(180deg, #f9e8c8, #e4c38e);
+    color: #422912; border: 2px solid #8c5c2b; border-radius: 11px;
+    padding: 4px 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 3px 0 #70461d; transition: transform 0.08s;
+  }
+  .btn-wood:active { transform: translateY(2px); box-shadow: 0 1px 0 #70461d; }
+  .btn-wood.cloud { background: linear-gradient(180deg, #dff6ff, #9fdcf5); border-color: #0277bd; color: #014361; box-shadow: 0 3px 0 #01579b; }
+
+  .inv-bar {
+    position: fixed; bottom: 12px; left: 12px;
+    display: flex; flex-wrap: wrap; gap: 5px; max-width: min(62vw, 620px);
+    background: var(--wood-bg); border: 2px solid var(--wood-border);
+    border-radius: 14px; padding: 7px 10px;
+    color: var(--cream); font-size: 12px; font-weight: 800;
+    box-shadow: 0 4px 0 rgba(28,18,10,0.55); z-index: 20;
+  }
+  .inv-chip { background: rgba(255,255,255,0.13); border-radius: 8px; padding: 3px 7px; display: inline-flex; align-items: center; gap: 3px; }
+  .inv-chip.grass-bin { background: rgba(76, 154, 61, 0.45); border: 1px solid rgba(154, 230, 96, 0.6); }
+  .inv-chip.full { background: rgba(224, 72, 54, 0.78); border-color: #ff8a80; }
+
+  .hint-bar {
+    position: fixed; bottom: 12px; right: 12px;
+    background: var(--wood-bg); border: 1.5px solid rgba(215,168,110,0.55);
+    color: #f6e7cc; border-radius: 12px; padding: 7px 10px;
+    font-size: 11px; line-height: 1.48; z-index: 18; pointer-events: none; text-align: right;
+  }
+
+  #toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    background: rgba(38, 25, 14, 0.94); color: #ffe89e;
+    border: 2px solid #f0be52; border-radius: 999px;
+    padding: 7px 18px; font-size: 13px; font-weight: 800;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    z-index: 70; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  #toast.show { opacity: 1; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(16, 20, 14, 0.68);
+    display: none; align-items: center; justify-content: center;
+    z-index: 60; padding: 14px; backdrop-filter: blur(3px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #fff8ea; border: 3px solid #c99450; border-radius: 20px;
+    max-width: 490px; width: 100%; max-height: 88vh; overflow-y: auto;
+    padding: 18px 20px; box-shadow: 0 8px 0 #8c5c2b, 0 22px 50px rgba(0,0,0,0.45);
+    text-align: center;
+  }
+  .modal-badge {
+    display: inline-block; background: #ffe194; color: #854600;
+    font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+  }
+  .modal-title { margin: 4px 0 8px; font-size: 19px; font-weight: 900; color: var(--ink); }
+  .modal-desc { margin: 0 0 14px; font-size: 13px; color: #69523b; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffb838, #e67e22); color: #fff;
+    border: 2px solid #b55b0b; border-radius: 12px; padding: 8px 13px;
+    font-size: 12.5px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #9e4c06;
+  }
+  .btn-green {
+    background: linear-gradient(180deg, #62b849, #448f31); color: #fff;
+    border: 2px solid #2e691f; border-radius: 11px; padding: 6px 11px;
+    font-size: 12px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #235217;
+  }
+  .btn-gem {
+    background: linear-gradient(180deg, #38b6ff, #0077b6); color: #fff;
+    border: 2px solid #023e8a; border-radius: 11px; padding: 6px 11px;
+    font-size: 12px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #023e8a;
+  }
+  .btn-green:disabled, .btn-gem:disabled { background: #b5ab99; border-color: #8f8574; box-shadow: none; cursor: not-allowed; }
+  .btn-secondary {
+    background: #eadcc4; color: var(--ink); border: 2px solid #bfa47c;
+    border-radius: 11px; padding: 7px 13px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 3px 0 #9e825b;
+  }
+
+  .list-box { display: flex; flex-direction: column; gap: 8px; text-align: left; margin-bottom: 10px; }
+  .row-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #f3e6cc; border: 1.5px solid #d4b686; border-radius: 12px; padding: 8px 11px; font-size: 13px;
+  }
+  .row-card b { display: block; font-size: 13.5px; color: var(--ink); }
+  .row-card small { color: #6e553b; font-size: 11.5px; }
+
+  .cloud-textarea {
+    width: 100%; height: 68px; border: 2px solid #c9a673; border-radius: 10px;
+    background: #fffdf7; color: #3b2716; font-family: monospace; font-size: 11px;
+    padding: 7px; resize: none; user-select: text; -webkit-user-select: text;
+  }
+
+  .report-sec {
+    background: #f6ebd5; border: 1.5px solid #d9bc8c; border-radius: 12px;
+    padding: 9px 12px; text-align: left; margin-bottom: 9px; font-size: 13px;
+  }
+  .report-sec h4 { margin: 0 0 6px; font-size: 13px; color: #7a4b14; }
+  .report-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .report-tag { background: #fff9ec; border: 1px solid #d4b482; border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 700; }
+  .report-line { display: flex; justify-content: space-between; padding: 2px 0; font-weight: 700; }
+  .pos { color: #2b7a24; } .neg { color: #c43d31; } .gemtxt { color: #0077b6; }
+  .prog-bar { height: 10px; background: #dfd1b8; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #5ec44b, #f5b623); transition: width 0.3s; }
+
+  #minimap {
+    position: fixed; top: 56px; right: 10px; width: 176px; height: 136px;
+    border: 2.5px solid var(--wood-border); border-radius: 12px;
+    background: rgba(24, 34, 24, 0.9); z-index: 19; box-shadow: 0 4px 0 rgba(28,18,10,0.5);
+  }
+  @media (max-width: 720px) { #minimap { width: 128px; height: 98px; top: 96px; } .hint-bar { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<canvas id="minimap" width="176" height="136"></canvas>
+
+<div class="hud-top">
+  <div class="hud-group">
+    <div class="pill day" id="hudClock">☀️ 第1天 · 08:00</div>
+    <div class="pill gold">🪙 <span id="hudGold">60</span>G</div>
+    <div class="pill gem" id="hudGemBtn" title="点击打开钻石永久天赋">💎 <span id="hudDiamonds">0</span> 天赋</div>
+    <div class="pill goal" id="hudGoal">🏆 净利 0/4500G (0%)</div>
+    <div class="pill">🌿 <span id="hudGrassLv">Lv.1</span></div>
+    <div class="pill demand">🛍️ <span id="hudDemand">100%~140%</span></div>
+    <div class="pill">👥 <span id="hudCust">0</span></div>
+    <div id="hudBuffs" class="hud-group"></div>
+  </div>
+  <div class="hud-group">
+    <button class="btn-wood cloud" id="btnCloudSave">💾 云存档</button>
+    <button class="btn-wood" id="btnToggleDay">🕗 跳20点/次日</button>
+    <button class="btn-wood" id="btnZoom">🔍 1.00x</button>
+    <button class="btn-wood" id="btnMute">🔊 音效</button>
+    <button class="btn-wood" id="btnTestGold">+1000G</button>
+    <button class="btn-wood" id="btnTestGem">+10💎</button>
+    <button class="btn-wood" id="btnReset">↺ 重置</button>
+  </div>
+</div>
+
+<div class="inv-bar" id="invBar"></div>
+
+<div class="hint-bar">
+  每 5 秒自动存档 · 点顶部「💾 云存档」可管理 3 个测试槽位与云同步码<br/>
+  加工机与草加工机投料需站圈 0.95s 确认 · 动物高耗草（鸡4/羊7/牛11）<br/>
+  总完成度 ≥50% 解锁批发收货车 · 日净利 ≥4,500G 解锁第2关
+</div>
+
+<div id="toast"></div>
+
+<div class="modal-backdrop" id="saveModal">
+  <div class="modal-card">
+    <div class="modal-badge">☁️ 本地自动存档 + 多槽位测试 + 云同步</div>
+    <h3 class="modal-title">牧场云存档管理</h3>
+    <p class="modal-desc" id="saveStatusDesc">每 5 秒自动保存，刷新页面自动恢复进度。</p>
+    <div class="list-box" id="saveSlotsList"></div>
+    <div class="report-sec">
+      <h4>🔗 跨设备/跨版本云存档码</h4>
+      <textarea class="cloud-textarea" id="cloudCodeInput" placeholder="点击下方「生成并复制」获取当前存档码，或粘贴他处存档码后点击「导入」..."></textarea>
+      <div class="modal-actions" style="margin-top:8px;">
+        <button class="btn-gem" id="btnCopyCloud">📋 生成并复制云存档码</button>
+        <button class="btn-green" id="btnImportCloud">☁️ 导入云存档码</button>
+        <button class="btn-secondary" id="btnExportFile">⬇️ 导出 .json</button>
+        <button class="btn-secondary" id="btnImportFile">⬆️ 导入 .json</button>
+        <input type="file" id="saveFileInput" accept=".json,application/json" style="display:none;" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" id="btnManualSaveNow">💾 立即保存自动档</button>
+      <button class="btn-secondary" id="saveCloseBtn">返回牧场</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="adModal">
+  <div class="modal-card">
+    <div class="modal-badge">🎬 激励视频商业化位 (IAA)</div>
+    <h3 class="modal-title" id="adTitle">广告增益</h3>
+    <p class="modal-desc" id="adDesc"></p>
+    <div class="modal-actions">
+      <button class="btn-primary" id="adConfirmBtn">📺 观看广告免费使用</button>
+      <button class="btn-secondary" id="adCancelBtn">暂不需要</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="benchModal">
+  <div class="modal-card">
+    <div class="modal-badge">🔧 割草机工坊（双仓独立升级）</div>
+    <h3 class="modal-title">割草机与背包强化</h3>
+    <p class="modal-desc">草箱专装鲜草、产物背包专装农牧成品，互不占用；高阶草质需升刀片攻击。</p>
+    <div class="list-box" id="benchList"></div>
+    <div class="modal-actions"><button class="btn-secondary" id="benchCloseBtn">离开工坊</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="warehouseModal">
+  <div class="modal-card">
+    <div class="modal-badge">🏚️ 牧场大仓库</div>
+    <h3 class="modal-title" id="whTitle">库存管理 (0/120)</h3>
+    <p class="modal-desc">工坊技工可自动从仓库提取原料填入各围栏旁加工机，余货与干草捆也可交给下方批发收货车。</p>
+    <div class="modal-actions" style="margin:0 0 10px;">
+      <button class="btn-primary" id="whDepositAllBtn">📥 一键存入产物背包</button>
+      <button class="btn-green" id="whUpgradeCapBtn">📦 扩容仓库</button>
+    </div>
+    <div class="list-box" id="whList"></div>
+    <div class="modal-actions"><button class="btn-secondary" id="whCloseBtn">关闭仓库</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="helperModal">
+  <div class="modal-card">
+    <div class="modal-badge">👷 雇员人数与速度强化</div>
+    <h3 class="modal-title" id="hmTitle">雇员管理</h3>
+    <p class="modal-desc" id="hmDesc"></p>
+    <div class="list-box" id="hmList"></div>
+    <div class="modal-actions"><button class="btn-secondary" id="hmCloseBtn">关闭</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="talentModal">
+  <div class="modal-card">
+    <div class="modal-badge">💎 钻石永久牧场天赋（跨天永久生效）</div>
+    <h3 class="modal-title" id="tlTitle">牧场天赋 · 当前 0 💎</h3>
+    <p class="modal-desc">将仓库余货或干草捆交给批发收货车换取钻石，永久强化全局经营效率。</p>
+    <div class="list-box" id="tlList"></div>
+    <div class="modal-actions"><button class="btn-secondary" id="tlCloseBtn">关闭天赋</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="dayEndModal">
+  <div class="modal-card">
+    <div class="modal-badge" id="deBadge">📜 第 1 天 20:00 营业结算</div>
+    <h3 class="modal-title" id="deTitle">牧场每日结算报表</h3>
+    <div id="deBody"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="deNightBtn">🌙 结算并继续夜间割草(露水×1.55)</button>
+      <button class="btn-primary" id="deSleepBtn">☀️ 结算并睡到明早 07:40</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. WORLD TOPOLOGY (V8.12 — V8.11 + Auto Save, 3 Test Slots & Cloud Sync)
+  // =========================================================================
+  const WORLD_W = 2120;
+  const WORLD_H = 1790;
+  const DAY_PART_LEN = 182;
+  const NIGHT_PART_LEN = 48;
+  const DAY_LENGTH = DAY_PART_LEN + NIGHT_PART_LEN;
+  const PAD_HOLD_DURATION = 1.15;
+  const DROP_HOLD_DURATION = 0.95;
+  const SHOUT_RANGE = 190;
+  const STAGE2_NET_PROFIT_GOAL = 4500;
+
+  const SAVE_KEY_AUTO = 'cozy_mow_ranch_autosave_v8';
+  const SAVE_KEY_SLOT = (n) => `cozy_mow_ranch_slot_${n}_v8`;
+
+  const GRASS_FRAME = { x: 136, y: 186, w: 538, h: 898 };
+  const GRASS_PLOTS = [
+    { id: 0, name: '草场 1 (初始)', x: 415, y: 645, w: 245, h: 425, cost: 0,   unlocked: true  },
+    { id: 1, name: '草场 2',        x: 150, y: 645, w: 245, h: 425, cost: 110, unlocked: false },
+    { id: 2, name: '草场 3',        x: 415, y: 200, w: 245, h: 425, cost: 325, unlocked: false },
+    { id: 3, name: '草场 4',        x: 150, y: 200, w: 245, h: 425, cost: 800, unlocked: false },
+  ];
+
+  const GRASS_QUALITIES = [
+    { lv: 1, name: '嫩绿牧草', icon: '🌿', light: '#9ae660', mid: '#68bd44', dark: '#42872b', accent: null,      hp: 18,  regrow: 135, yield: 1, valMult: 1.0, cost: 0    },
+    { lv: 2, name: '三叶嫩草', icon: '🍀', light: '#6be088', mid: '#3ca85a', dark: '#24753a', accent: '#d6ffe0', hp: 46,  regrow: 122, yield: 1, valMult: 1.4, cost: 130  },
+    { lv: 3, name: '紫花苜蓿', icon: '🪻', light: '#b39cf2', mid: '#8064cc', dark: '#543d96', accent: '#f5dcff', hp: 105, regrow: 110, yield: 1, valMult: 1.9, cost: 390  },
+    { lv: 4, name: '金穗麦草', icon: '🌾', light: '#ffd466', mid: '#d9a429', dark: '#9e7016', accent: '#fff6c7', hp: 220, regrow: 98,  yield: 1, valMult: 2.6, cost: 1000 },
+    { lv: 5, name: '星辉灵草', icon: '✨', light: '#7cf0fc', mid: '#3db8c9', dark: '#237c8a', accent: '#ffffff', hp: 420, regrow: 85,  yield: 1, valMult: 3.6, cost: 2400 },
+  ];
+
+  const PEN_CONFIGS = [
+    {
+      key: 'cow', name: '奶牛场', animalIcon: '🐄', prodKey: 'milk', prodIcon: '🥛', prodName: '鲜奶', machineKey: 'cheese',
+      basePrice: 36, unlockCost: 675, unlocked: false,
+      footprint: { x: 940, y: 120, w: 404, h: 264 },
+      sizes: [ { w: 248, h: 166, cap: 2 }, { w: 326, h: 216, cap: 4 }, { w: 404, h: 264, cap: 7 } ],
+      expandCosts: [900, 2250], animalBaseCost: 350, animalCostMult: 1.55,
+      troughCosts: [260, 700], troughCaps: [75, 145, 230],
+      qtyCosts: [550, 1300, 2900], grassPerMeal: 11, prodCD: 18, harvestType: 'milk'
+    },
+    {
+      key: 'sheep', name: '绵羊场', animalIcon: '🐑', prodKey: 'wool', prodIcon: '🧶', prodName: '羊毛', machineKey: 'loom',
+      basePrice: 22, unlockCost: 240, unlocked: false,
+      footprint: { x: 940, y: 424, w: 404, h: 264 },
+      sizes: [ { w: 248, h: 166, cap: 2 }, { w: 326, h: 216, cap: 4 }, { w: 404, h: 264, cap: 7 } ],
+      expandCosts: [375, 1050], animalBaseCost: 160, animalCostMult: 1.5,
+      troughCosts: [150, 410], troughCaps: [55, 110, 180],
+      qtyCosts: [325, 800, 1800], grassPerMeal: 7, prodCD: 15, harvestType: 'shear'
+    },
+    {
+      key: 'chicken', name: '蛋鸡场', animalIcon: '🐔', prodKey: 'egg', prodIcon: '🥚', prodName: '鸡蛋', machineKey: 'bakery',
+      basePrice: 12, unlockCost: 0, unlocked: true,
+      footprint: { x: 940, y: 728, w: 404, h: 264 },
+      sizes: [ { w: 248, h: 166, cap: 3 }, { w: 326, h: 216, cap: 5 }, { w: 404, h: 264, cap: 8 } ],
+      expandCosts: [160, 475], animalBaseCost: 70, animalCostMult: 1.45,
+      troughCosts: [90, 260], troughCaps: [40, 80, 140],
+      qtyCosts: [175, 475, 1200], grassPerMeal: 4, prodCD: 12, harvestType: 'egg', eggCaps: [8, 12, 16]
+    }
+  ];
+
+  const BALER_POS = { cx: 560, cy: 1188 };
+  const BALER_UPG_POS = { x: 430, y: 1188 };
+  const BALER_LEVELS = [
+    { lv: 1, hopperCap: 80,  outCap: 16, baseCD: 3.0, cost: 0   },
+    { lv: 2, hopperCap: 140, outCap: 22, baseCD: 2.1, cost: 160 },
+    { lv: 3, hopperCap: 200, outCap: 30, baseCD: 1.3, cost: 390 }
+  ];
+
+  const MACHINE_CONFIGS = [
+    { key: 'cheese', name: '奶酪坊', icon: '🧀', inKey: 'milk', outKey: 'cheese',  outIcon: '🧀', outName: '奶酪', price: 96, cx: 1565, cy: 228, unlockCost: 1100, upgCosts: [1400, 3000], baseCD: 16 },
+    { key: 'loom',   name: '织布机', icon: '🧵', inKey: 'wool', outKey: 'sweater', outIcon: '🧥', outName: '毛衣', price: 58, cx: 1565, cy: 532, unlockCost: 475,  upgCosts: [700, 1600],  baseCD: 13 },
+    { key: 'bakery', name: '烘焙坊', icon: '🥐', inKey: 'egg',  outKey: 'cake',    outIcon: '🍰', outName: '蛋糕', price: 32, cx: 1565, cy: 836, unlockCost: 190,  upgCosts: [325, 800],   baseCD: 10 }
+  ];
+  const WORKSHOP_HELPER_POS = { x: 1565, y: 992 };
+
+  const WAREHOUSE_RECT = { x: 1685, y: 735, w: 345, h: 255 };
+  const WH_DEPOSIT_POS = { x: 1770, y: 925 };
+  const WH_MANAGE_POS  = { x: 1945, y: 925 };
+
+  const SHOP_RECT = { x: 920, y: 1045, w: 760, h: 270 };
+  const SHELF_SLOTS = [
+    { id: 0, cx: 1010, cy: 1118, cost: 0,    unlocked: true  },
+    { id: 1, cx: 1180, cy: 1118, cost: 80,   unlocked: false },
+    { id: 2, cx: 1350, cy: 1118, cost: 210,  unlocked: false },
+    { id: 3, cx: 1010, cy: 1232, cost: 450,  unlocked: false },
+    { id: 4, cx: 1180, cy: 1232, cost: 900,  unlocked: false },
+    { id: 5, cx: 1350, cy: 1232, cost: 1700, unlocked: false }
+  ];
+  const CASHIER_POS = { x: 1520, y: 1162 };
+  const CASHIER_HELPER_POS = { x: 1520, y: 1262 };
+  const CASH_STACK_POS = { x: 1625, y: 1162 };
+
+  const SECURITY_HELPER_POS = { x: 1040, y: 1375 };
+  const TALENT_PAD_POS = { x: 1340, y: 1375 };
+  const TRUCK_RECT = { x: 1545, y: 1338, w: 465, h: 152 };
+  const TRUCK_DROP_POS = { x: 1620, y: 1414 };
+
+  const PAVILION_POS = { x: 765, y: 220 };
+  const MOWER_HELPER_POS = { x: 765, y: 335 };
+  const PHARMACY_POS = { x: 765, y: 465 };
+  const VET_HELPER_POS = { x: 765, y: 575 };
+  const BENCH_POS = { x: 765, y: 715 };
+
+  const STAGE2_GATE_POS = { x: 1860, y: 1175 };
+  const ROAD_RECT = { x: 40, y: 1510, w: 2040, h: 230 };
+  const SHOP_ENTRANCE_X = 1190;
+
+  const DIAMOND_TALENTS = [
+    { key: 'speed', name: '⚡ 永久疾行', desc: '主角步行与割草机移速永久 +10%/级', maxLv: 5, costs: [3, 6, 10, 15, 22] },
+    { key: 'wage',  name: '🧾 精简人事', desc: '全体雇员每日薪资永久 -10%/级',     maxLv: 5, costs: [4, 8, 13, 19, 26] },
+    { key: 'shelf', name: '🪵 扩充货架', desc: '每组通用货架最大容量永久 +2 件/级', maxLv: 3, costs: [5, 11, 20] },
+    { key: 'grass', name: '💧 丰茂草场', desc: '牧草全天候回血速度永久 +15%/级',   maxLv: 5, costs: [3, 6, 10, 15, 22] }
+  ];
+
+  const STAFF_IN_LINES = [
+    '早安！干活啦~', '元气满满上班！', '打卡上班咯！', '今天也要加油！', '牧场交给我吧！'
+  ];
+  const STAFF_OUT_LINES = [
+    '下班啦！明天见~', '辛苦一天回家咯！', '20点准时收工！', '晚安老板，先走啦~', '终于可以休息啦~'
+  ];
+
+  const HELPER_ROLES = {
+    mower:        { name: '割草工',   icon: '🚜', maxCount: 3, baseHire: 225,  baseSpdCost: 110, wage: 18, hat: '#43a047', shirt: '#2e7d32', desc: '08:00–20:00 自动割草喂食槽，食槽满时自动投进下方草加工机！' },
+    vet:          { name: '牧场兽医', icon: '🩺', maxCount: 2, baseHire: 350,  baseSpdCost: 140, wage: 26, hat: '#ffffff', shirt: '#e3f2fd', desc: '08:00–20:00 驻守药房并巡视畜栏，医治生病动物。' },
+    workshop:     { name: '工坊技工', icon: '⚙️', maxCount: 2, baseHire: 750,  baseSpdCost: 220, wage: 34, hat: '#8d6e63', shirt: '#a1887f', desc: '08:00–20:00 自动搬运加工成品与干草捆上架，并从仓库取原料填机！' },
+    cashier:      { name: '商店收银', icon: '🧑‍💼', maxCount: 2, baseHire: 300,  baseSpdCost: 130, wage: 24, hat: '#1e88e5', shirt: '#42a5f5', desc: '08:00 上班，20:00 后服务完所有顾客再下班。' },
+    security:     { name: '牧场保安', icon: '👮', maxCount: 2, baseHire: 320,  baseSpdCost: 145, wage: 28, hat: '#1a237e', shirt: '#283593', desc: '08:00–20:00 巡逻商店，发现小偷立即追击夺回赃物！' },
+    pen_chicken:  { name: '蛋鸡牧工', icon: '🧑‍🌾', maxCount: 2, baseHire: 275,  baseSpdCost: 120, wage: 20, hat: '#f4c56a', shirt: '#ef6c00', desc: '08:00–20:00 拾蛋后优先填入旁边烘焙坊，满后再上架或存仓！' },
+    pen_sheep:    { name: '绵羊牧工', icon: '🧑‍🌾', maxCount: 2, baseHire: 550,  baseSpdCost: 180, wage: 28, hat: '#f4c56a', shirt: '#8e24aa', desc: '08:00–20:00 剪毛后优先填入旁边织布机，满后再上架或存仓！' },
+    pen_cow:      { name: '奶牛牧工', icon: '🧑‍🌾', maxCount: 2, baseHire: 1100, baseSpdCost: 280, wage: 40, hat: '#f4c56a', shirt: '#1565c0', desc: '08:00–20:00 挤奶后优先填入旁边奶酪坊，满后再上架或存仓！' }
+  };
+
+  const DECOR_TREES = [
+    { x: 40, y: 120, s: 1.1 }, { x: 200, y: 82, s: 1.0 }, { x: 520, y: 82, s: 1.15 }, { x: 850, y: 50, s: 1.0 },
+    { x: 1480, y: 52, s: 1.1 }, { x: 1780, y: 58, s: 1.2 }, { x: 2030, y: 58, s: 1.1 },
+    { x: 2075, y: 240, s: 1.15 }, { x: 2075, y: 540, s: 1.05 }, { x: 2075, y: 880, s: 1.15 }, { x: 2075, y: 1240, s: 1.1 },
+    { x: 45, y: 1240, s: 1.1 }, { x: 180, y: 1360, s: 1.0 }, { x: 330, y: 1390, s: 1.15 }, { x: 740, y: 1390, s: 1.0 }
+  ];
+  const FLOWERS = Array.from({ length: 48 }, (_, i) => ({
+    x: 50 + ((i * 397) % (WORLD_W - 100)), y: 70 + ((i * 251) % 1380),
+    c: ['#fff7c2', '#ffd1dc', '#d4f0ff', '#ffe082'][i % 4]
+  }));
+
+  const FIELD_AD_CATALOG = [
+    { id: 'frenzy', icon: '🔥', label: '狂暴刀片', color: '#e65100', title: '开启狂暴刀片 (1分钟)', desc: '割草机攻击力提升至 2.5 倍，金色刀光轻松秒杀高阶牧草，持续 1 分钟。', duration: 60 },
+    { id: 'drone',  icon: '🛸', label: '割草无人机', color: '#0288d1', title: '租用自动割草无人机 (3分钟)', desc: '召唤智能无人机在已解锁草场自动巡航收割并装入独立草箱，持续 3 分钟。', duration: 180 },
+    { id: 'speed',  icon: '⚡', label: '极速疾跑', color: '#f9a825', title: '开启极速移速 (3分钟)', desc: '步行与驾驶割草机速度提升 65%，大幅加快全图跑图效率，持续 3 分钟。', duration: 180 }
+  ];
+
+  const STATIC_AD_PADS = [
+    { id: 'rush',    cx: 1190, cy: 1375, icon: '🚌', label: '旅游团热潮', title: '召唤旅游团大巴 (14位顾客)', desc: '立刻招来一辆观光大巴停靠牧场门口（限白天生效），14 位游客蜂拥进店扫货！', duration: 0 },
+    { id: 'truck2x', cx: 1470, cy: 1414, icon: '💎', label: '钻石双倍',   title: '批发收货钻石翻倍 + 立即返航', desc: '立即召唤批发收货车返航，且本次限时收购发放双倍钻石 (×2.0)！', duration: 0 }
+  ];
+
+  const PRODUCTS = {
+    egg:     { name: '鸡蛋',   icon: '🥚', price: 12 },
+    wool:    { name: '羊毛',   icon: '🧶', price: 22 },
+    milk:    { name: '鲜奶',   icon: '🥛', price: 36 },
+    hayBale: { name: '干草捆', icon: '🌾', price: 24 },
+    cake:    { name: '蛋糕',   icon: '🍰', price: 32 },
+    sweater: { name: '毛衣',   icon: '🧥', price: 58 },
+    cheese:  { name: '奶酪',   icon: '🧀', price: 96 }
+  };
+
+  let audioCtx = null, muted = false;
+  function initAudio() {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, dur = 0.08, type = 'sine', vol = 0.08, slideTo = null) {
+    if (muted || !audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+  const sfx = {
+    mow: () => playTone(165 + Math.random()*45, 0.05, 'triangle', 0.05, 110),
+    coin: () => playTone(780, 0.08, 'sine', 0.08, 1180),
+    gem: () => { playTone(880, 0.09, 'sine', 0.09, 1320); setTimeout(() => playTone(1320, 0.12, 'sine', 0.09, 1760), 80); },
+    pop: () => playTone(480, 0.08, 'sine', 0.08, 690),
+    hit: () => playTone(190, 0.09, 'sawtooth', 0.1, 95),
+    upgrade: () => { playTone(520, 0.1, 'triangle', 0.1, 780); setTimeout(() => playTone(780, 0.14, 'triangle', 0.1, 1040), 90); },
+    shout: () => { playTone(440, 0.13, 'triangle', 0.08, 587); setTimeout(() => playTone(587, 0.16, 'triangle', 0.08, 659), 95); },
+    heal: () => playTone(600, 0.14, 'sine', 0.09, 920),
+    bale: () => playTone(260, 0.11, 'triangle', 0.08, 420)
+  };
+
+  let state, grassTufts = [], floatTexts = [], soundWaves = [], particles = [], tireTracks = [], smokePuffs = [];
+  let activeModalAd = null, benchOpen = false, whOpen = false, activeHelperRole = null, dayEndOpen = false, talentOpen = false, saveOpen = false;
+  let adPadCooldowns = {}, globalTime = 0, autoSaveTimer = 0, lastSavedAt = '';
+
+  function createInitialState() {
+    const pens = PEN_CONFIGS.map(cfg => {
+      const p = { ...cfg, level: 0, troughLv: 0, troughGrass: cfg.unlocked ? 16 : 0, qtyLv: 1, animals: [], groundEggs: [] };
+      if (cfg.unlocked) { spawnAnimalInPen(p); spawnAnimalInPen(p); }
+      return p;
+    });
+    const machines = MACHINE_CONFIGS.map(cfg => ({ ...cfg, unlocked: false, level: 1, inBuf: 0, outBuf: 0, timer: 0, overclocked: false, dropHold: 0 }));
+    const shelves = SHELF_SLOTS.map(s => ({ ...s, items: [] }));
+    const helperGroups = {};
+    for (const rKey in HELPER_ROLES) helperGroups[rKey] = { count: 0, speedLv: 1, units: [] };
+
+    return {
+      dayCount: 1,
+      dayTime: (2 / 14) * DAY_PART_LEN,
+      settledToday: false, wasNight: false, wasStaffOnDuty: true,
+      stage2Unlocked: false,
+      talents: { speed: 0, wage: 0, shelf: 0, grass: 0 },
+      daily: { revenue: 0, diamonds: 0, sold: { egg: 0, wool: 0, milk: 0, hayBale: 0, cake: 0, sweater: 0, cheese: 0 } },
+      warehouse: { level: 1, cap: 120, grass: 0, items: { egg: 0, wool: 0, milk: 0, hayBale: 0, cake: 0, sweater: 0, cheese: 0 } },
+      baler: { level: 1, hopper: 0, outBuf: 0, timer: 0, overclocked: false, dropHold: 0 },
+      gold: 60, diamonds: 0, grassLv: 1,
+      plots: GRASS_PLOTS.map(p => ({ ...p })),
+      pens, machines, shelves, helperGroups,
+      mower: { atkLv: 1, radLv: 1, grassBinLv: 1, cargoLv: 1 },
+      player: {
+        x: 820, y: 920, vx: 0, vy: 0, dir: 0, walkPhase: 0, bladeAngle: 0,
+        inMower: false, onStreet: false, shoutCD: 0, attackCD: 0, swingFlash: 0,
+        grass: 0, pills: 0,
+        bag: { egg: 0, wool: 0, milk: 0, hayBale: 0, cake: 0, sweater: 0, cheese: 0 },
+        mowTick: 0, cashierTimer: 0, trackTick: 0, smokeTick: 0
+      },
+      truck: { state: 'away', stayLeft: 0, maxStay: 35, cd: 8, maxCD: 40, doubleNext: false },
+      cashStacks: [], droppedLoot: [], customers: [], thieves: [], passersby: [],
+      fieldAds: [], fieldAdSpawnTimer: 3.5,
+      passiveCustTimer: 9.5, passerSpawnTimer: 1.3,
+      buffs: { speed: 0, drone: 0, frenzy: 0 },
+      droneObj: { x: 520, y: 840, angle: 0, tick: 0 },
+      padHold: { id: null, progress: 0 },
+      touristBus: null, zoom: 1.0
+    };
+  }
+
+  // =========================================================================
+  // 1B. CLOUD / LOCAL SAVE & LOAD ENGINE (V8.12)
+  // =========================================================================
+  function serializeGameState() {
+    const helperData = {};
+    for (const k in state.helperGroups) {
+      helperData[k] = { count: state.helperGroups[k].count, speedLv: state.helperGroups[k].speedLv };
+    }
+    return {
+      v: 812,
+      savedAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+      meta: { day: state.dayCount, gold: state.gold, diamonds: state.diamonds, pct: getStageCompletionPct() },
+      dayCount: state.dayCount,
+      dayTime: state.dayTime,
+      settledToday: state.settledToday,
+      stage2Unlocked: state.stage2Unlocked,
+      gold: state.gold,
+      diamonds: state.diamonds,
+      grassLv: state.grassLv,
+      zoom: state.zoom,
+      talents: { ...state.talents },
+      daily: { revenue: state.daily.revenue, diamonds: state.daily.diamonds, sold: { ...state.daily.sold } },
+      warehouse: { level: state.warehouse.level, cap: state.warehouse.cap, grass: state.warehouse.grass, items: { ...state.warehouse.items } },
+      baler: { level: state.baler.level, hopper: state.baler.hopper, outBuf: state.baler.outBuf, timer: state.baler.timer },
+      mower: { ...state.mower },
+      truck: { ...state.truck },
+      buffs: { ...state.buffs },
+      plots: state.plots.map(p => p.unlocked),
+      tuftsHp: grassTufts.map(g => Math.round(g.hp)),
+      pens: state.pens.map(p => ({
+        key: p.key, unlocked: p.unlocked, level: p.level, troughLv: p.troughLv,
+        troughGrass: p.troughGrass, qtyLv: p.qtyLv,
+        groundEggs: p.groundEggs.map(e => ({ x: Math.round(e.x), y: Math.round(e.y) })),
+        animals: p.animals.map(a => ({ x: Math.round(a.x), y: Math.round(a.y), dir: a.dir, state: a.state, cd: a.cd, woolGrow: a.woolGrow }))
+      })),
+      machines: state.machines.map(m => ({ key: m.key, unlocked: m.unlocked, level: m.level, inBuf: m.inBuf, outBuf: m.outBuf, timer: m.timer })),
+      shelves: state.shelves.map(s => ({ id: s.id, unlocked: s.unlocked, items: [...s.items] })),
+      helpers: helperData,
+      player: {
+        x: Math.round(state.player.x), y: Math.round(state.player.y), dir: state.player.dir,
+        grass: state.player.grass, pills: state.player.pills, bag: { ...state.player.bag }
+      },
+      cashStacks: state.cashStacks.map(c => ({ x: c.x, y: c.y, amount: c.amount }))
+    };
+  }
+
+  function applyGameState(data) {
+    if (!data || typeof data !== 'object' || !data.player || !Array.isArray(data.pens)) return false;
+    state = createInitialState();
+    state.dayCount = data.dayCount || 1;
+    state.dayTime = typeof data.dayTime === 'number' ? data.dayTime : (2 / 14) * DAY_PART_LEN;
+    state.settledToday = Boolean(data.settledToday);
+    state.wasNight = isNightTime();
+    state.wasStaffOnDuty = isStaffShiftHour();
+    state.stage2Unlocked = Boolean(data.stage2Unlocked);
+    state.gold = Number(data.gold) || 0;
+    state.diamonds = Number(data.diamonds) || 0;
+    state.grassLv = Math.max(1, Math.min(GRASS_QUALITIES.length, data.grassLv || 1));
+    if (data.zoom) { state.zoom = data.zoom; document.getElementById('btnZoom').textContent = `🔍 ${state.zoom.toFixed(2)}x`; }
+    if (data.talents) Object.assign(state.talents, data.talents);
+    if (data.daily) {
+      state.daily.revenue = data.daily.revenue || 0;
+      state.daily.diamonds = data.daily.diamonds || 0;
+      if (data.daily.sold) Object.assign(state.daily.sold, data.daily.sold);
+    }
+    if (data.warehouse) {
+      state.warehouse.level = data.warehouse.level || 1;
+      state.warehouse.cap = data.warehouse.cap || 120;
+      state.warehouse.grass = data.warehouse.grass || 0;
+      if (data.warehouse.items) Object.assign(state.warehouse.items, data.warehouse.items);
+    }
+    if (data.baler) {
+      state.baler.level = Math.max(1, Math.min(BALER_LEVELS.length, data.baler.level || 1));
+      state.baler.hopper = data.baler.hopper || 0;
+      state.baler.outBuf = data.baler.outBuf || 0;
+      state.baler.timer = data.baler.timer || 0;
+    }
+    if (data.mower) Object.assign(state.mower, data.mower);
+    if (data.truck) Object.assign(state.truck, data.truck);
+    if (data.buffs) Object.assign(state.buffs, data.buffs);
+    if (Array.isArray(data.plots)) {
+      state.plots.forEach((p, idx) => { if (typeof data.plots[idx] === 'boolean') p.unlocked = data.plots[idx]; });
+    }
+    for (const dp of data.pens) {
+      const pen = state.pens.find(p => p.key === dp.key);
+      if (!pen) continue;
+      pen.unlocked = Boolean(dp.unlocked);
+      pen.level = dp.level || 0;
+      pen.troughLv = dp.troughLv || 0;
+      pen.troughGrass = dp.troughGrass || 0;
+      pen.qtyLv = dp.qtyLv || 1;
+      pen.groundEggs = Array.isArray(dp.groundEggs) ? dp.groundEggs.map(e => ({ x: e.x, y: e.y })) : [];
+      const r = getPenRect(pen);
+      pen.animals = Array.isArray(dp.animals) ? dp.animals.map(a => ({
+        id: Math.random().toString(36).slice(2, 8),
+        x: Math.max(r.x + 24, Math.min(r.x + r.w - 24, a.x || r.x + r.w/2)),
+        y: Math.max(r.y + 24, Math.min(r.y + r.h - 24, a.y || r.y + r.h/2)),
+        tx: r.x + r.w/2, ty: r.y + r.h/2, dir: a.dir || 1,
+        hopPhase: Math.random()*6, state: a.state || 'hungry', cd: a.cd || 0,
+        sickTimer: 180 + Math.random()*140, roamTimer: 1.5, woolGrow: a.woolGrow || 0
+      })) : [];
+    }
+    if (Array.isArray(data.machines)) {
+      for (const dm of data.machines) {
+        const m = state.machines.find(x => x.key === dm.key);
+        if (!m) continue;
+        m.unlocked = Boolean(dm.unlocked); m.level = dm.level || 1;
+        m.inBuf = dm.inBuf || 0; m.outBuf = dm.outBuf || 0; m.timer = dm.timer || 0;
+      }
+    }
+    if (Array.isArray(data.shelves)) {
+      for (const ds of data.shelves) {
+        const s = state.shelves.find(x => x.id === ds.id);
+        if (!s) continue;
+        s.unlocked = Boolean(ds.unlocked);
+        s.items = Array.isArray(ds.items) ? ds.items.filter(k => PRODUCTS[k]) : [];
+      }
+    }
+    if (data.helpers) {
+      for (const rKey in HELPER_ROLES) {
+        const dh = data.helpers[rKey];
+        if (!dh) continue;
+        state.helperGroups[rKey].count = dh.count || 0;
+        state.helperGroups[rKey].speedLv = dh.speedLv || 1;
+        state.helperGroups[rKey].units = [];
+        for (let i = 0; i < state.helperGroups[rKey].count; i++) spawnHelperUnit(rKey);
+      }
+    }
+    state.player.x = Math.max(60, Math.min(WORLD_W - 60, data.player.x || 820));
+    state.player.y = Math.max(60, Math.min(WORLD_H - 60, data.player.y || 920));
+    state.player.dir = data.player.dir || 0;
+    state.player.grass = data.player.grass || 0;
+    state.player.pills = data.player.pills || 0;
+    if (data.player.bag) Object.assign(state.player.bag, data.player.bag);
+    if (Array.isArray(data.cashStacks)) state.cashStacks = data.cashStacks.map(c => ({ x: c.x, y: c.y, amount: c.amount }));
+
+    buildGrassField();
+    if (Array.isArray(data.tuftsHp) && data.tuftsHp.length === grassTufts.length) {
+      for (let i = 0; i < grassTufts.length; i++) grassTufts[i].hp = Math.min(grassTufts[i].maxHp, Math.max(0, data.tuftsHp[i]));
+    }
+    lastSavedAt = data.savedAt || '';
+    return true;
+  }
+
+  function saveToStorage(key, silent = true) {
+    try {
+      const payload = serializeGameState();
+      localStorage.setItem(key, JSON.stringify(payload));
+      lastSavedAt = payload.savedAt;
+      if (!silent) showToast(`💾 存档成功！（第${state.dayCount}天 · ${state.gold}G）`);
+      return payload;
+    } catch (_) {
+      if (!silent) showToast('⚠️ 本地存储空间受限，请改用复制云存档码！');
+      return null;
+    }
+  }
+
+  function loadFromStorage(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (_) { return null; }
+  }
+
+  function encodeCloudCode(obj) {
+    const json = JSON.stringify(obj);
+    return btoa(unescape(encodeURIComponent(json)));
+  }
+  function decodeCloudCode(str) {
+    const clean = str.trim();
+    const json = decodeURIComponent(escape(atob(clean)));
+    return JSON.parse(json);
+  }
+
+  function openSaveModal() {
+    if (saveOpen || activeModalAd || benchOpen || whOpen || activeHelperRole || dayEndOpen || talentOpen) return;
+    saveOpen = true;
+    renderSaveModal();
+    document.getElementById('saveModal').classList.add('open');
+  }
+  function closeSaveModal() {
+    saveOpen = false;
+    document.getElementById('saveModal').classList.remove('open');
+  }
+  function renderSaveModal() {
+    document.getElementById('saveStatusDesc').textContent =
+      `当前进度：第 ${state.dayCount} 天 · ${state.gold}G · 💎${state.diamonds} · 完成度 ${getStageCompletionPct()}%` +
+      (lastSavedAt ? `（上次自动保存：${lastSavedAt}）` : '');
+
+    const list = document.getElementById('saveSlotsList');
+    list.innerHTML = '';
+    for (let slot = 1; slot <= 3; slot++) {
+      const saved = loadFromStorage(SAVE_KEY_SLOT(slot));
+      const div = document.createElement('div');
+      div.className = 'row-card';
+      const info = saved && saved.meta
+        ? `第${saved.meta.day}天 · ${saved.meta.gold}G · 💎${saved.meta.diamonds} · 完成${saved.meta.pct}% (${saved.savedAt || ''})`
+        : '空槽位（可存为测试节点）';
+      div.innerHTML = `<div><b>🗂️ 测试存档槽 ${slot}</b><small>${info}</small></div>`;
+      const btnWrap = document.createElement('div');
+      btnWrap.style.display = 'flex'; btnWrap.style.gap = '6px';
+
+      const bSave = document.createElement('button');
+      bSave.className = 'btn-green'; bSave.textContent = '存入';
+      bSave.addEventListener('click', () => {
+        saveToStorage(SAVE_KEY_SLOT(slot), true);
+        initAudio(); sfx.upgrade(); renderSaveModal();
+        showToast(`💾 已保存到测试槽位 ${slot}！`);
+      });
+
+      const bLoad = document.createElement('button');
+      bLoad.className = 'btn-gem'; bLoad.textContent = '读取';
+      bLoad.disabled = !saved;
+      bLoad.addEventListener('click', () => {
+        if (!saved) return;
+        if (applyGameState(saved)) {
+          saveToStorage(SAVE_KEY_AUTO, true);
+          initAudio(); sfx.pop(); closeSaveModal();
+          showToast(`☁️ 已读取测试槽位 ${slot}（第${state.dayCount}天 · ${state.gold}G）！`);
+        }
+      });
+
+      btnWrap.appendChild(bSave); btnWrap.appendChild(bLoad);
+      div.appendChild(btnWrap); list.appendChild(div);
+    }
+  }
+
+  function getDayProgressHour() {
+    if (state.dayTime <= DAY_PART_LEN) return 6.0 + (state.dayTime / DAY_PART_LEN) * 14.0;
+    return 20.0 + ((state.dayTime - DAY_PART_LEN) / NIGHT_PART_LEN) * 10.0;
+  }
+  function getHourFloat() { return getDayProgressHour() % 24; }
+  function isNightTime() { return getDayProgressHour() >= 19.0; }
+  function isStaffShiftHour() { const h = getDayProgressHour(); return h >= 8.0 && h < 20.0; }
+  function getClockString() { const h = getHourFloat(); return `${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor((h%1)*60)).padStart(2,'0')}`; }
+  function getNightAlpha() {
+    const h = getDayProgressHour();
+    if (h < 18.0) return 0;
+    if (h < 19.5) return ((h - 18.0) / 1.5) * 0.52;
+    if (h < 28.6) return 0.52;
+    return ((30.0 - h) / 1.4) * 0.52;
+  }
+
+  function getBalerCfg() { return BALER_LEVELS[state.baler.level - 1]; }
+  function getShelfCapacity() { return 6 + state.talents.shelf * 2; }
+  function getTotalDailyWages() {
+    let sum = 0;
+    for (const k in state.helperGroups) sum += state.helperGroups[k].count * HELPER_ROLES[k].wage;
+    return Math.round(sum * (1 - state.talents.wage * 0.10));
+  }
+  function getDailyNetProfit() { return state.daily.revenue - getTotalDailyWages(); }
+
+  function pickLine(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function spawnHelperUnit(roleKey) {
+    const grp = state.helperGroups[roleKey], idx = grp.units.length, onShift = isStaffShiftHour();
+    let sx = SHOP_ENTRANCE_X + (idx*24 - 12), sy = ROAD_RECT.y + 30;
+    if (onShift) {
+      if (roleKey === 'vet') { sx = PHARMACY_POS.x + 20; sy = PHARMACY_POS.y + 30; }
+      else if (roleKey === 'workshop') { sx = WORKSHOP_HELPER_POS.x + idx*24; sy = WORKSHOP_HELPER_POS.y - 36; }
+      else if (roleKey === 'cashier') { sx = CASHIER_POS.x + (idx === 0 ? 18 : -18); sy = CASHIER_POS.y + 24; }
+      else if (roleKey === 'security') { sx = SHOP_ENTRANCE_X + (idx === 0 ? -40 : 40); sy = SHOP_RECT.y + 220; }
+      else if (roleKey.startsWith('pen_')) { const pen = state.pens.find(p => 'pen_' + p.key === roleKey), r = getPenRect(pen); sx = r.x + 36 + idx*22; sy = r.y + r.h/2; }
+      else { sx = 640; sy = 760 + idx*30; }
+    }
+    grp.units.push({
+      x: sx, y: sy, tx: sx, ty: sy,
+      phase: onShift ? 'idle' : 'offDuty', offMap: !onShift,
+      carryKey: null, carryAmt: 0, carryRole: null, targetMachine: null,
+      walkPhase: Math.random()*6, attackCD: 0,
+      speechText: onShift ? pickLine(STAFF_IN_LINES) : '',
+      speechTimer: onShift ? 3.4 : 0
+    });
+  }
+
+  function getStageCompletionPct() {
+    let cur = 0, total = 48;
+    for (const pl of state.plots) if (pl.id > 0 && pl.unlocked) cur += 1;
+    cur += (state.grassLv - 1);
+    cur += (state.baler.level - 1);
+    for (const p of state.pens) { if (p.key !== 'chicken' && p.unlocked) cur += 1; cur += p.level; cur += (p.qtyLv - 1); }
+    for (const m of state.machines) if (m.unlocked) { cur += 1; cur += (m.level - 1); }
+    for (const s of state.shelves) if (s.id > 0 && s.unlocked) cur += 1;
+    for (const k in state.helperGroups) if (state.helperGroups[k].count > 0) cur += 1;
+    return Math.min(100, Math.round((cur / total) * 100));
+  }
+  function isTruckUnlocked() { return getStageCompletionPct() >= 50; }
+  function getWarehouseTotal() { let s = state.warehouse.grass; for (const k in state.warehouse.items) s += state.warehouse.items[k]; return s; }
+  function depositPlayerToWarehouse(includeGrass = false) {
+    const wh = state.warehouse, pl = state.player; let moved = 0;
+    for (const k in pl.bag) while (pl.bag[k] > 0 && getWarehouseTotal() < wh.cap) { pl.bag[k]--; wh.items[k]++; moved++; }
+    if (includeGrass) while (pl.grass > 0 && getWarehouseTotal() < wh.cap) { pl.grass--; wh.grass++; moved++; }
+    return moved;
+  }
+
+  function recordSale(prodKey, qty, goldEarned) {
+    state.daily.revenue += goldEarned;
+    if (prodKey && state.daily.sold[prodKey] !== undefined) state.daily.sold[prodKey] += qty;
+    if (!state.stage2Unlocked && getDailyNetProfit() >= STAGE2_NET_PROFIT_GOAL) {
+      state.stage2Unlocked = true; sfx.upgrade();
+      showToast(`🎉 恭喜！单日净利润突破 ${STAGE2_NET_PROFIT_GOAL}G，第 2 关「风车花田」已解锁！`);
+    }
+  }
+
+  function getPenRect(pen) {
+    const sz = pen.sizes[pen.level];
+    return { x: pen.footprint.x, y: pen.footprint.y + Math.floor((pen.footprint.h - sz.h)/2), w: sz.w, h: sz.h };
+  }
+  function spawnAnimalInPen(pen) {
+    const r = getPenRect(pen);
+    pen.animals.push({
+      id: Math.random().toString(36).slice(2, 8),
+      x: r.x + 48 + Math.random()*(r.w-96), y: r.y + 42 + Math.random()*(r.h-84),
+      tx: r.x + r.w/2, ty: r.y + r.h/2, dir: Math.random() < 0.5 ? 1 : -1,
+      hopPhase: Math.random()*6, state: 'hungry', cd: 0,
+      sickTimer: 180 + Math.random()*140, roamTimer: 1 + Math.random()*2, woolGrow: 0
+    });
+  }
+  function buildGrassField() {
+    grassTufts = [];
+    const sp = 30, q = GRASS_QUALITIES[state.grassLv - 1];
+    for (const plot of state.plots) {
+      const cols = Math.floor((plot.w - 28)/sp), rows = Math.floor((plot.h - 28)/sp);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        grassTufts.push({ plotId: plot.id, x: plot.x+22+c*sp+((r%2)*6-3), y: plot.y+22+r*sp, hp: q.hp, maxHp: q.hp, sway: Math.random()*6.28, hitFlash: 0, scaleBounce: 0 });
+      }
+    }
+  }
+  function resyncGrassMaxHP() {
+    const q = GRASS_QUALITIES[state.grassLv - 1];
+    for (const g of grassTufts) { const r = g.maxHp > 0 ? g.hp/g.maxHp : 1; g.maxHp = q.hp; g.hp = Math.max(0, r*q.hp); }
+  }
+  function spawnGrassFieldAd() {
+    if (state.fieldAds.length >= 2) return;
+    const ul = state.plots.filter(p => p.unlocked); if (!ul.length) return;
+    const plot = ul[Math.floor(Math.random()*ul.length)];
+    const ex = new Set(state.fieldAds.map(f => f.adDef.id));
+    const pool = FIELD_AD_CATALOG.filter(a => !ex.has(a.id));
+    const adDef = (pool.length ? pool : FIELD_AD_CATALOG)[Math.floor(Math.random()*(pool.length || FIELD_AD_CATALOG.length))];
+    state.fieldAds.push({ uid: 'fad_'+Math.random().toString(36).slice(2,8), adDef, x: plot.x+50+Math.random()*(plot.w-100), y: plot.y+50+Math.random()*(plot.h-100), life: 40, maxLife: 40 });
+    showToast(`✨ 草地刷新限时商业化道具：${adDef.icon} ${adDef.label}（40秒后消失）！`);
+  }
+  function spawnGrassParticles(x, y, color, count = 4) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random()*6.28, spd = 42 + Math.random()*85;
+      particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd-46, rot: Math.random()*3.14, vrot: (Math.random()-0.5)*10, color, size: 4+Math.random()*3, life: 0.5+Math.random()*0.25, maxLife: 0.75 });
+    }
+  }
+
+  function getFarmProgressScore() {
+    let s = 0;
+    for (const p of state.pens) if (p.unlocked) s += (p.key === 'chicken' ? 0 : 2) + p.level*1.5 + (p.qtyLv-1)*1.2;
+    for (const m of state.machines) if (m.unlocked) s += 2 + (m.level-1)*1.5;
+    return s;
+  }
+  function getDemandMultiplierRange() {
+    const sc = getFarmProgressScore();
+    return { minPct: 100, maxPct: Math.min(300, Math.round(140 + sc*14)), baseQty: 1 + Math.floor(sc/4.5) };
+  }
+  function rollCustomerDemandQty() {
+    const { minPct, maxPct, baseQty } = getDemandMultiplierRange();
+    const pct = minPct + Math.random()*(maxPct - minPct);
+    return { qty: Math.max(1, Math.min(6, Math.round(baseQty*(pct/100)))), pct: Math.round(pct) };
+  }
+  function getUnlockedProductKeys() {
+    const ks = [];
+    for (const p of state.pens) if (p.unlocked) ks.push(p.prodKey);
+    for (const m of state.machines) if (m.unlocked) ks.push(m.outKey);
+    if (state.baler.outBuf > 0 || state.player.bag.hayBale > 0 || state.shelves.some(s => s.unlocked && s.items.includes('hayBale'))) {
+      ks.push('hayBale');
+    }
+    return ks;
+  }
+  function getProductSellPrice(k) { return Math.round(PRODUCTS[k].price * GRASS_QUALITIES[state.grassLv-1].valMult); }
+
+  function getMaxGrassBin() { return 20 + (state.mower.grassBinLv - 1) * 10; }
+  function getMaxCargo() { return 14 + (state.mower.cargoLv - 1) * 8; }
+  function getTotalBagCount() { let s = 0; for (const k in state.player.bag) s += state.player.bag[k]; return s; }
+
+  function getMowerAtk() { const b = 10 + (state.mower.atkLv-1)*16 + Math.pow(state.mower.atkLv-1, 1.65)*8; return state.buffs.frenzy > 0 ? b*2.5 : b; }
+  function getMowerRadius() { return 36 + (state.mower.radLv - 1)*9; }
+  function getPlayerSpeed() {
+    const base = (state.player.inMower ? 205 : 185) * (1 + state.talents.speed * 0.10);
+    return state.buffs.speed > 0 ? base * 1.65 : base;
+  }
+
+  function addFloat(x, y, text, color = '#fff7d6') { floatTexts.push({ x, y, text, color, life: 1.15, maxLife: 1.15 }); }
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+
+  function resolveFenceCollisions(entity, radius = 14) {
+    for (const pen of state.pens) {
+      if (!pen.unlocked) continue;
+      const r = getPenRect(pen), gt = r.y + r.h/2 - 28, gb = r.y + r.h/2 + 28, th = 8;
+      const walls = [
+        { x: r.x, y: r.y - th/2, w: r.w, h: th }, { x: r.x, y: r.y + r.h - th/2, w: r.w, h: th },
+        { x: r.x + r.w - th/2, y: r.y, w: th, h: r.h },
+        { x: r.x - th/2, y: r.y, w: th, h: Math.max(0, gt - r.y) },
+        { x: r.x - th/2, y: gb, w: th, h: Math.max(0, (r.y + r.h) - gb) }
+      ];
+      for (const w of walls) {
+        const cx = Math.max(w.x, Math.min(entity.x, w.x + w.w)), cy = Math.max(w.y, Math.min(entity.y, w.y + w.h));
+        const dx = entity.x - cx, dy = entity.y - cy, d = Math.hypot(dx, dy);
+        if (d < radius) { if (d > 0.001) { entity.x += (dx/d)*(radius-d); entity.y += (dy/d)*(radius-d); } else entity.x -= radius; }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 2. MODALS
+  // =========================================================================
+  function openTalentModal() {
+    if (talentOpen || activeModalAd || benchOpen || whOpen || activeHelperRole || dayEndOpen || saveOpen) return;
+    talentOpen = true; renderTalentModal(); document.getElementById('talentModal').classList.add('open');
+  }
+  function closeTalentModal() { talentOpen = false; adPadCooldowns['talent'] = 3.0; document.getElementById('talentModal').classList.remove('open'); }
+  function renderTalentModal() {
+    document.getElementById('tlTitle').textContent = `牧场永久天赋 · 当前 ${state.diamonds} 💎`;
+    const list = document.getElementById('tlList'); list.innerHTML = '';
+    for (const t of DIAMOND_TALENTS) {
+      const lv = state.talents[t.key], maxed = lv >= t.maxLv, cost = maxed ? 0 : t.costs[lv];
+      const div = document.createElement('div'); div.className = 'row-card';
+      div.innerHTML = `<div><b>${t.name} (Lv.${lv}/${t.maxLv})</b><small>${t.desc}</small></div>`;
+      const btn = document.createElement('button'); btn.className = 'btn-gem';
+      btn.textContent = maxed ? '已满级' : `升级 ${cost}💎`;
+      btn.disabled = maxed || state.diamonds < cost;
+      btn.addEventListener('click', () => {
+        if (maxed || state.diamonds < cost) return;
+        state.diamonds -= cost; state.talents[t.key]++;
+        initAudio(); sfx.gem(); renderTalentModal(); saveToStorage(SAVE_KEY_AUTO, true);
+        showToast(`💎 永久天赋「${t.name}」升至 Lv.${state.talents[t.key]}！`);
+      });
+      div.appendChild(btn); list.appendChild(div);
+    }
+  }
+
+  function openDayEndModal() {
+    if (dayEndOpen) return;
+    dayEndOpen = true;
+    const wages = getTotalDailyWages(), net = state.daily.revenue - wages;
+    const compPct = getStageCompletionPct();
+    const revPct = Math.max(0, Math.min(100, Math.round((net / STAGE2_NET_PROFIT_GOAL)*100)));
+
+    document.getElementById('deBadge').textContent = `📜 第 ${state.dayCount} 天 20:00 营业结算`;
+    document.getElementById('deTitle').textContent = state.stage2Unlocked ? '🎉 20:00 日结算（第2关已解锁）' : '牧场 20:00 结算报表';
+
+    const soldTags = [], wageTags = [], whTags = [];
+    for (const k in state.daily.sold) if (state.daily.sold[k] > 0) soldTags.push(`<span class="report-tag">${PRODUCTS[k].icon} ${PRODUCTS[k].name} ×${state.daily.sold[k]}</span>`);
+    for (const k in state.helperGroups) { const c = state.helperGroups[k].count; if (c > 0) wageTags.push(`<span class="report-tag">${HELPER_ROLES[k].icon} ${HELPER_ROLES[k].name}×${c}</span>`); }
+    if (state.warehouse.grass > 0) whTags.push(`<span class="report-tag">🌿 牧草 ×${state.warehouse.grass}</span>`);
+    for (const k in state.warehouse.items) if (state.warehouse.items[k] > 0) whTags.push(`<span class="report-tag">${PRODUCTS[k].icon} ${PRODUCTS[k].name} ×${state.warehouse.items[k]}</span>`);
+
+    document.getElementById('deBody').innerHTML = `
+      <div class="report-sec">
+        <h4>🛍️ 今日售出商品</h4>
+        <div class="report-grid">${soldTags.length ? soldTags.join('') : '<span class="report-tag">今日暂无商品售出</span>'}</div>
+      </div>
+      <div class="report-sec">
+        <h4>💰 收支与钻石明细（20:00 员工下班结薪）</h4>
+        <div class="report-line"><span>今日总营业额</span><span class="pos">+${state.daily.revenue}G</span></div>
+        <div class="report-line"><span>员工薪资消耗${state.talents.wage>0?` (天赋-${state.talents.wage*10}%)`:''}</span><span class="neg">-${wages}G</span></div>
+        ${wageTags.length ? `<div class="report-grid" style="margin:4px 0 6px;">${wageTags.join('')}</div>` : ''}
+        <div class="report-line" style="border-top:1px dashed #cfa972;padding-top:4px;margin-top:4px;">
+          <span>今日净利润（计入过关门槛）</span><span class="${net>=0?'pos':'neg'}">${net>=0?'+':''}${net}G</span>
+        </div>
+        <div class="report-line"><span>今日批发收货获钻</span><span class="gemtxt">💎 +${state.daily.diamonds}</span></div>
+      </div>
+      <div class="report-sec">
+        <h4>🏚️ 仓库库存 (${getWarehouseTotal()}/${state.warehouse.cap}) · 草加工 ${state.baler.hopper}草 / ${state.baler.outBuf}捆</h4>
+        <div class="report-grid">${whTags.length ? whTags.join('') : '<span class="report-tag">仓库空空如也</span>'}</div>
+      </div>
+      <div class="report-sec">
+        <h4>🏆 第 2 关·风车花田解锁条件（单日净利润 ≥ ${STAGE2_NET_PROFIT_GOAL}G）</h4>
+        <div class="report-line"><span>今日净利进度</span><span>${net} / ${STAGE2_NET_PROFIT_GOAL}G (${revPct}%)</span></div>
+        <div class="report-line"><span>当前关卡升级完成度</span><span>${compPct}%（50%解锁批发收货，80%+冲关）</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${revPct}%"></div></div>
+      </div>
+    `;
+    document.getElementById('dayEndModal').classList.add('open');
+  }
+
+  function finishDaySettlement(sleepToMorning) {
+    if (!dayEndOpen) return;
+    dayEndOpen = false;
+    document.getElementById('dayEndModal').classList.remove('open');
+    const wages = getTotalDailyWages();
+    state.gold = Math.max(0, state.gold - wages);
+    state.daily.revenue = 0; state.daily.diamonds = 0;
+    for (const k in state.daily.sold) state.daily.sold[k] = 0;
+    state.settledToday = true;
+    sfx.coin();
+
+    if (sleepToMorning) {
+      for (const g of grassTufts) g.hp = Math.min(g.maxHp, g.hp + g.maxHp * 0.52);
+      state.dayCount++;
+      state.dayTime = (1.65 / 14) * DAY_PART_LEN;
+      state.settledToday = false; state.wasNight = false;
+      showToast(`☀️ 第 ${state.dayCount} 天 07:40！露水已滋润草场，员工 08:00 到岗！`);
+    } else {
+      showToast(`🌙 20:00 结算完毕（工资 -${wages}G），夜间露水已开启（草地回血 ×1.55）！`);
+    }
+    saveToStorage(SAVE_KEY_AUTO, true);
+  }
+
+  function openWarehouseModal() {
+    if (whOpen || activeModalAd || benchOpen || activeHelperRole || dayEndOpen || talentOpen || saveOpen || (adPadCooldowns['wh_manage']||0) > 0) return;
+    whOpen = true; renderWarehouseModal(); document.getElementById('warehouseModal').classList.add('open');
+  }
+  function closeWarehouseModal() { whOpen = false; adPadCooldowns['wh_manage'] = 3.0; document.getElementById('warehouseModal').classList.remove('open'); }
+  function renderWarehouseModal() {
+    const wh = state.warehouse;
+    document.getElementById('whTitle').textContent = `牧场仓库 Lv.${wh.level} (${getWarehouseTotal()}/${wh.cap})`;
+    const upgCost = Math.round(180 * Math.pow(1.9, wh.level - 1));
+    const upgBtn = document.getElementById('whUpgradeCapBtn');
+    upgBtn.textContent = `📦 扩容+80 (${upgCost}G)`; upgBtn.disabled = state.gold < upgCost;
+    const list = document.getElementById('whList'); list.innerHTML = '';
+    const entries = [{ key: 'grass', name: '牧草', icon: GRASS_QUALITIES[state.grassLv-1].icon, count: wh.grass }];
+    for (const k in PRODUCTS) entries.push({ key: k, name: PRODUCTS[k].name, icon: PRODUCTS[k].icon, count: wh.items[k] });
+    for (const e of entries) {
+      const div = document.createElement('div'); div.className = 'row-card';
+      div.innerHTML = `<div><b>${e.icon} ${e.name}</b><small>仓库库存：${e.count} 件</small></div>`;
+      const takeBtn = document.createElement('button'); takeBtn.className = 'btn-green';
+      takeBtn.textContent = e.key === 'grass' ? '取出到草箱' : '取出到背包';
+      takeBtn.disabled = e.count <= 0 || (e.key === 'grass' ? state.player.grass >= getMaxGrassBin() : getTotalBagCount() >= getMaxCargo());
+      takeBtn.addEventListener('click', () => {
+        if (e.key === 'grass') {
+          const take = Math.min(getMaxGrassBin() - state.player.grass, e.count); if (take <= 0) return;
+          wh.grass -= take; state.player.grass += take;
+        } else {
+          const take = Math.min(getMaxCargo() - getTotalBagCount(), e.count); if (take <= 0) return;
+          wh.items[e.key] -= take; state.player.bag[e.key] += take;
+        }
+        sfx.pop(); renderWarehouseModal();
+      });
+      div.appendChild(takeBtn); list.appendChild(div);
+    }
+  }
+
+  function openHelperModal(roleKey) {
+    if (activeHelperRole || activeModalAd || benchOpen || whOpen || dayEndOpen || talentOpen || saveOpen || (adPadCooldowns['hm_'+roleKey]||0) > 0) return;
+    activeHelperRole = roleKey; renderHelperModal(); document.getElementById('helperModal').classList.add('open');
+  }
+  function closeHelperModal() { if (!activeHelperRole) return; adPadCooldowns['hm_'+activeHelperRole] = 3.0; activeHelperRole = null; document.getElementById('helperModal').classList.remove('open'); }
+  function renderHelperModal() {
+    const rKey = activeHelperRole, cfg = HELPER_ROLES[rKey], grp = state.helperGroups[rKey];
+    document.getElementById('hmTitle').textContent = `${cfg.icon} ${cfg.name}管理`;
+    document.getElementById('hmDesc').textContent = `${cfg.desc}（日薪：${cfg.wage}G/人，20:00 扣除）`;
+    const list = document.getElementById('hmList'); list.innerHTML = '';
+
+    const hireCost = Math.round(cfg.baseHire * Math.pow(1.65, grp.count));
+    const r1 = document.createElement('div'); r1.className = 'row-card';
+    r1.innerHTML = `<div><b>👥 雇员人数 (${grp.count}/${cfg.maxCount})</b><small>增雇后地图上将新增一名实体雇员</small></div>`;
+    const b1 = document.createElement('button'); b1.className = 'btn-green';
+    b1.textContent = grp.count >= cfg.maxCount ? '已满员' : `增雇 +1 (${hireCost}G)`;
+    b1.disabled = grp.count >= cfg.maxCount || state.gold < hireCost;
+    b1.addEventListener('click', () => {
+      if (grp.count >= cfg.maxCount || state.gold < hireCost) return;
+      state.gold -= hireCost; grp.count++; spawnHelperUnit(rKey);
+      initAudio(); sfx.upgrade(); renderHelperModal(); saveToStorage(SAVE_KEY_AUTO, true);
+      showToast(`${cfg.icon} 新增 1 名${cfg.name}（共 ${grp.count} 名）！`);
+    });
+    r1.appendChild(b1); list.appendChild(r1);
+
+    const spdCost = Math.round(cfg.baseSpdCost * Math.pow(1.75, grp.speedLv - 1));
+    const r2 = document.createElement('div'); r2.className = 'row-card';
+    r2.innerHTML = `<div><b>⚡ 移速与效率 Lv.${grp.speedLv}/5</b><small>当前速度倍率 ×${(1 + (grp.speedLv-1)*0.28).toFixed(2)}</small></div>`;
+    const b2 = document.createElement('button'); b2.className = 'btn-green';
+    b2.textContent = grp.speedLv >= 5 ? '已满级' : `升级 (${spdCost}G)`;
+    b2.disabled = grp.speedLv >= 5 || state.gold < spdCost;
+    b2.addEventListener('click', () => {
+      if (grp.speedLv >= 5 || state.gold < spdCost) return;
+      state.gold -= spdCost; grp.speedLv++;
+      initAudio(); sfx.upgrade(); renderHelperModal(); saveToStorage(SAVE_KEY_AUTO, true);
+      showToast(`${cfg.icon} ${cfg.name}速度升至 Lv.${grp.speedLv}！`);
+    });
+    r2.appendChild(b2); list.appendChild(r2);
+  }
+
+  function openAdModal(adDef, fieldUid) {
+    if (activeModalAd || benchOpen || whOpen || activeHelperRole || dayEndOpen || talentOpen || saveOpen || (adPadCooldowns[fieldUid||adDef.id]||0) > 0) return;
+    activeModalAd = { adDef, fieldUid };
+    document.getElementById('adTitle').textContent = `${adDef.icon} ${adDef.title}`;
+    document.getElementById('adDesc').textContent = adDef.desc;
+    document.getElementById('adModal').classList.add('open');
+  }
+  function closeAdModal(confirmed) {
+    if (!activeModalAd) return;
+    const { adDef, fieldUid } = activeModalAd; activeModalAd = null;
+    document.getElementById('adModal').classList.remove('open');
+    adPadCooldowns[fieldUid || adDef.id] = 4.0;
+    if (confirmed) {
+      initAudio(); sfx.upgrade();
+      if (fieldUid) { const idx = state.fieldAds.findIndex(f => f.uid === fieldUid); if (idx >= 0) state.fieldAds.splice(idx, 1); }
+      if (adDef.id === 'speed') { state.buffs.speed = adDef.duration; showToast('⚡ 极速疾跑已激活（3分钟）！'); }
+      else if (adDef.id === 'drone') { state.buffs.drone = adDef.duration; showToast('🛸 自动割草无人机起飞（3分钟）！'); }
+      else if (adDef.id === 'frenzy') { state.buffs.frenzy = adDef.duration; showToast('🔥 狂暴刀片已激活（1分钟）！'); }
+      else if (adDef.id === 'rush') {
+        if (isNightTime()) { state.dayTime = (2.5 / 14) * DAY_PART_LEN; state.wasNight = false; }
+        state.touristBus = { x: 80, y: 1672, phase: 'arrive', timer: 0 };
+        showToast('🚌 旅游团大巴正驶来！');
+      } else if (adDef.id === 'truck2x') {
+        state.truck.state = 'ready'; state.truck.stayLeft = state.truck.maxStay; state.truck.cd = 0; state.truck.doubleNext = true;
+        showToast('💎 批发收货车已立刻返航（限时35秒），本次收购双倍钻石！');
+      }
+    }
+  }
+  function openBenchModal() {
+    if (benchOpen || activeModalAd || whOpen || activeHelperRole || dayEndOpen || talentOpen || saveOpen || (adPadCooldowns['bench']||0) > 0) return;
+    benchOpen = true; renderBenchModal(); document.getElementById('benchModal').classList.add('open');
+  }
+  function closeBenchModal() { benchOpen = false; adPadCooldowns['bench'] = 3.5; document.getElementById('benchModal').classList.remove('open'); }
+  function renderBenchModal() {
+    const list = document.getElementById('benchList');
+    const rows = [
+      { key: 'atk',   title: `⚔️ 刀片攻击 Lv.${state.mower.atkLv}`, desc: `当前攻击 ${Math.round(getMowerAtk())}`, cost: Math.round(60 * Math.pow(1.85, state.mower.atkLv - 1)) },
+      { key: 'rad',   title: `⭕ 割草范围 Lv.${state.mower.radLv}`, desc: `当前半径 ${getMowerRadius()}px`, cost: Math.round(75 * Math.pow(1.9, state.mower.radLv - 1)) },
+      { key: 'bin',   title: `🌿 割草机独立草箱 Lv.${state.mower.grassBinLv}`, desc: `专装鲜草 · 当前上限 ${getMaxGrassBin()} 份`, cost: Math.round(55 * Math.pow(1.8, state.mower.grassBinLv - 1)) },
+      { key: 'cargo', title: `🎒 农牧产物背包 Lv.${state.mower.cargoLv}`, desc: `专装蛋/毛/奶/干草捆/成品 · 上限 ${getMaxCargo()} 件`, cost: Math.round(65 * Math.pow(1.85, state.mower.cargoLv - 1)) }
+    ];
+    list.innerHTML = '';
+    for (const r of rows) {
+      const div = document.createElement('div'); div.className = 'row-card';
+      div.innerHTML = `<div><b>${r.title}</b><small>${r.desc}</small></div>`;
+      const btn = document.createElement('button'); btn.className = 'btn-green'; btn.textContent = `升级 ${r.cost}G`; btn.disabled = state.gold < r.cost;
+      btn.addEventListener('click', () => {
+        if (state.gold < r.cost) return; state.gold -= r.cost;
+        if (r.key === 'atk') state.mower.atkLv++;
+        if (r.key === 'rad') state.mower.radLv++;
+        if (r.key === 'bin') state.mower.grassBinLv++;
+        if (r.key === 'cargo') state.mower.cargoLv++;
+        initAudio(); sfx.upgrade(); renderBenchModal(); saveToStorage(SAVE_KEY_AUTO, true);
+      });
+      div.appendChild(btn); list.appendChild(div);
+    }
+  }
+
+  // =========================================================================
+  // 3. TRAFFIC, MULTI-SHELF THIEVES & STAFF LINES
+  // =========================================================================
+  const TRAFFIC_TYPES = [
+    { type: 'car',   riders: 4, speed: 128, laneY: 1692, color: '#d9534f', weight: 18 },
+    { type: 'trike', riders: 3, speed: 96,  laneY: 1632, color: '#f0ad4e', weight: 22 },
+    { type: 'bike',  riders: 1, speed: 82,  laneY: 1575, color: '#4ea8de', weight: 25 },
+    { type: 'walk',  riders: 1, speed: 48,  laneY: 1540, color: '#7cb342', weight: 35 }
+  ];
+  function shopHasAnyGoods() { return state.shelves.some(s => s.unlocked && s.items.length > 0); }
+  function canSpawnThieves() {
+    const unlockedShelves = state.shelves.filter(s => s.unlocked).length;
+    return shopHasAnyGoods() && (unlockedShelves >= 2 || state.dayCount >= 2);
+  }
+
+  function spawnPasserby() {
+    if (isNightTime()) return;
+    const tw = TRAFFIC_TYPES.reduce((a, b) => a + b.weight, 0);
+    let r = Math.random()*tw, ch = TRAFFIC_TYPES[3];
+    for (const t of TRAFFIC_TYPES) { r -= t.weight; if (r <= 0) { ch = t; break; } }
+    const fl = Math.random() < 0.5;
+    state.passersby.push({
+      ...ch,
+      x: fl ? 55 : WORLD_W - 55,
+      y: ch.laneY + (Math.random()*10 - 5),
+      dir: fl ? 1 : -1, lured: false, stopTimer: 0, phase: Math.random()*6,
+      shirtColor: ['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8'][Math.floor(Math.random()*5)],
+      hairColor: ['#3b281c','#5e3c23','#222','#8c5228'][Math.floor(Math.random()*4)]
+    });
+  }
+
+  function spawnCustomerEntering(sx, sy, isTourist = false) {
+    if (canSpawnThieves() && state.thieves.length < 2 && Math.random() < 0.20) {
+      state.thieves.push({
+        id: 'th_' + Math.random().toString(36).slice(2, 7),
+        x: sx, y: sy, hp: 3, maxHp: 3,
+        state: 'sneaking', stolen: [],
+        targetLoot: 3 + (Math.random() < 0.5 ? 1 : 0),
+        targetShelfId: null, lastShelfId: null, stealCD: 0,
+        walkPhase: 0, hitFlash: 0
+      });
+      showToast('⚠️ 警报！小偷混进商店准备扫货了！快去拦截或雇佣保安！');
+      return;
+    }
+    if (state.customers.length >= 26) return;
+    const ks = getUnlockedProductKeys(), wk = ks[Math.floor(Math.random()*ks.length)] || 'egg';
+    const { qty, pct } = rollCustomerDemandQty();
+    state.customers.push({
+      id: Math.random().toString(36).slice(2, 8), x: sx, y: sy,
+      tx: SHOP_RECT.x + 80 + Math.random()*440, ty: SHOP_RECT.y + 55 + Math.random()*180,
+      state: 'browsing', browseTimer: 2.2 + Math.random()*2.4,
+      wantKey: wk, wantQty: qty, wantPct: pct, gotQty: 0, waitTimer: 14,
+      angry: false, isTourist, walkPhase: Math.random()*6,
+      shirt: isTourist ? '#ff7043' : ['#4f86f7','#e86a92','#4db682','#f4a261','#9b72cf'][Math.floor(Math.random()*5)],
+      hair: ['#3b281c','#5e3c23','#222','#8c5228'][Math.floor(Math.random()*4)]
+    });
+  }
+
+  function damageThief(th, attackerX, attackerY) {
+    th.hp--; th.hitFlash = 1; sfx.hit();
+    const dx = th.x - attackerX, dy = th.y - attackerY, d = Math.hypot(dx, dy) || 1;
+    th.x = Math.max(SHOP_RECT.x + 20, Math.min(SHOP_RECT.x + SHOP_RECT.w - 20, th.x + (dx/d)*28));
+    th.y = Math.max(SHOP_RECT.y + 30, Math.min(ROAD_RECT.y + 40, th.y + (dy/d)*28));
+    if (th.stolen.length > 0) {
+      const dropped = th.stolen.pop();
+      state.droppedLoot.push({ x: th.x + (Math.random()*24-12), y: th.y + (Math.random()*24-12), key: dropped });
+      addFloat(th.x, th.y - 26, `💥 掉落 ${PRODUCTS[dropped].icon}！`, '#ffe066');
+    } else addFloat(th.x, th.y - 26, '💥 命中！', '#ff8a80');
+    if (th.hp <= 0) {
+      while (th.stolen.length > 0) state.droppedLoot.push({ x: th.x + (Math.random()*30-15), y: th.y + (Math.random()*30-15), key: th.stolen.pop() });
+      th.state = 'defeated'; addFloat(th.x, th.y - 40, '🏳️ 饶命！溜了！', '#fff');
+    }
+  }
+
+  function updateThieves(dt) {
+    const pl = state.player;
+    if (pl.attackCD > 0) pl.attackCD = Math.max(0, pl.attackCD - dt);
+    if (pl.swingFlash > 0) pl.swingFlash = Math.max(0, pl.swingFlash - dt*5);
+    for (let i = state.thieves.length - 1; i >= 0; i--) {
+      const th = state.thieves[i];
+      if (th.hitFlash > 0) th.hitFlash = Math.max(0, th.hitFlash - dt*5);
+      if (th.stealCD > 0) th.stealCD = Math.max(0, th.stealCD - dt);
+      th.walkPhase += dt * 11;
+
+      if (th.state === 'defeated') {
+        if (moveToward(th, SHOP_ENTRANCE_X, ROAD_RECT.y + 55, 165, dt) < 22) state.thieves.splice(i, 1);
+        continue;
+      }
+      if (dist(pl.x, pl.y, th.x, th.y) <= 46 && pl.attackCD <= 0) {
+        pl.attackCD = 0.45; pl.swingFlash = 1; damageThief(th, pl.x, pl.y);
+        if (th.state === 'defeated') continue;
+      }
+
+      let threat = null, minTD = 115;
+      const dPl = dist(pl.x, pl.y, th.x, th.y); if (dPl < minTD) { minTD = dPl; threat = pl; }
+      for (const su of state.helperGroups.security.units) {
+        if (!su.offMap) { const dSu = dist(su.x, su.y, th.x, th.y); if (dSu < minTD) { minTD = dSu; threat = su; } }
+      }
+      if (threat) {
+        const ex = th.x - threat.x, ey = th.y - threat.y, ed = Math.hypot(ex, ey) || 1;
+        const toX = SHOP_ENTRANCE_X - th.x, toY = (ROAD_RECT.y + 45) - th.y, td = Math.hypot(toX, toY) || 1;
+        const vx = (ex/ed)*0.72 + (toX/td)*0.28, vy = (ey/ed)*0.72 + (toY/td)*0.28, vn = Math.hypot(vx, vy) || 1;
+        th.x = Math.max(SHOP_RECT.x + 18, Math.min(SHOP_RECT.x + SHOP_RECT.w - 18, th.x + (vx/vn)*122*dt));
+        th.y = Math.max(SHOP_RECT.y + 24, Math.min(ROAD_RECT.y + 60, th.y + (vy/vn)*122*dt));
+        if (th.y >= ROAD_RECT.y + 38) {
+          if (th.stolen.length > 0) showToast(`🦹 小偷带着 ${th.stolen.length} 件商品逃跑了！`);
+          state.thieves.splice(i, 1);
+        }
+        continue;
+      }
+
+      if (th.state === 'sneaking') {
+        if (th.stolen.length >= th.targetLoot) { th.state = 'fleeing'; continue; }
+        const stocked = state.shelves.filter(s => s.unlocked && s.items.length > 0);
+        if (!stocked.length) { th.state = 'fleeing'; continue; }
+
+        let sh = stocked.find(s => s.id === th.targetShelfId);
+        if (!sh) {
+          const others = stocked.filter(s => s.id !== th.lastShelfId);
+          const pool = others.length ? others : stocked;
+          sh = pool[Math.floor(Math.random() * pool.length)];
+          th.targetShelfId = sh.id;
+        }
+        if (moveToward(th, sh.cx, sh.cy + 26, 98, dt) < 18 && th.stealCD <= 0) {
+          if (sh.items.length > 0) {
+            const item = sh.items.pop();
+            th.stolen.push(item);
+            th.lastShelfId = sh.id;
+            th.targetShelfId = null;
+            th.stealCD = 0.5;
+            addFloat(th.x, th.y - 24, `🦹 顺走${PRODUCTS[item].icon} (${th.stolen.length}/${th.targetLoot})`, '#ff6e6e');
+            if (th.stolen.length >= th.targetLoot) th.state = 'fleeing';
+          } else {
+            th.targetShelfId = null;
+          }
+        }
+      } else if (th.state === 'fleeing') {
+        if (moveToward(th, SHOP_ENTRANCE_X, ROAD_RECT.y + 45, 118, dt) < 20) {
+          if (th.stolen.length > 0) showToast(`🦹 小偷满载 ${th.stolen.length} 件商品溜走了！`);
+          state.thieves.splice(i, 1);
+        }
+      }
+    }
+
+    for (let i = state.droppedLoot.length - 1; i >= 0; i--) {
+      const dl = state.droppedLoot[i];
+      if (dist(pl.x, pl.y, dl.x, dl.y) <= 34 && getTotalBagCount() < getMaxCargo()) {
+        state.droppedLoot.splice(i, 1); pl.bag[dl.key]++; sfx.pop(); addFloat(dl.x, dl.y - 16, `追回 ${PRODUCTS[dl.key].icon}`, '#a8ff9e');
+      }
+    }
+  }
+
+  function performStreetAutoShout() {
+    const pl = state.player; sfx.shout();
+    soundWaves.push({ x: pl.x, y: pl.y, r: 22, maxR: SHOUT_RANGE, alpha: 0.95 });
+    addFloat(pl.x, pl.y - 34, '📣 新鲜特产来逛逛！', '#ffe066');
+    let totalNew = 0;
+    for (const p of state.passersby) {
+      if (p.lured) continue;
+      if (dist(pl.x, pl.y, p.x, p.y) <= SHOUT_RANGE) {
+        if (Math.random() < 0.68) {
+          p.lured = true; p.stopTimer = p.type === 'walk' ? 0.1 : 1.3; totalNew += p.riders;
+          addFloat(p.x, p.y - 28, `✨ 招来 +${p.riders}人进店！`, '#ffe066');
+          for (let i = 0; i < p.riders; i++) spawnCustomerEntering(p.x + (Math.random()*24-12), p.y - 14 - i*6, false);
+        } else addFloat(p.x, p.y - 22, '路过~', '#ddd');
+      }
+    }
+    if (totalNew > 0) showToast(`📣 街头吆喝成功！吸引 ${totalNew} 位顾客进店！`);
+  }
+
+  function makeHelperPad(roleKey, x, y) {
+    const cfg = HELPER_ROLES[roleKey], grp = state.helperGroups[roleKey];
+    if (grp.count === 0) {
+      return { id: 'hire_'+roleKey, x, y, r: 25, icon: cfg.icon, label: `雇${cfg.name}`, sub: `${cfg.baseHire}G`, cost: cfg.baseHire, color: '#2f7ec4', action: () => { grp.count = 1; spawnHelperUnit(roleKey); sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`${cfg.icon} ${cfg.name}已上岗！`); } };
+    }
+    return { id: 'hm_'+roleKey, x, y, r: 25, icon: cfg.icon, label: `${cfg.name}×${grp.count}`, sub: `速Lv.${grp.speedLv}`, cost: 0, color: '#1b6ca8', action: () => openHelperModal(roleKey) };
+  }
+
+  function getActivePads() {
+    const pads = [];
+    for (const pl of state.plots) {
+      if (!pl.unlocked && (pl.id === 0 || state.plots[pl.id - 1].unlocked)) {
+        pads.push({ id: 'plot_'+pl.id, x: pl.x+pl.w/2, y: pl.y+pl.h/2, r: 34, icon: '🌱', label: pl.name, sub: `${pl.cost}G`, cost: pl.cost, color: '#4c9a3d', action: () => { pl.unlocked = true; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); addFloat(pl.x+pl.w/2, pl.y+pl.h/2, `解锁 ${pl.name}！`, '#b7f58c'); } });
+      }
+    }
+    if (state.grassLv < GRASS_QUALITIES.length) {
+      const nq = GRASS_QUALITIES[state.grassLv];
+      pads.push({ id: 'grass_qual', x: PAVILION_POS.x, y: PAVILION_POS.y, r: 32, icon: nq.icon, label: `草质Lv.${nq.lv}`, sub: `${nq.cost}G`, cost: nq.cost, color: '#5d9e38', action: () => { state.grassLv++; resyncGrassMaxHP(); sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`🌿 草质升至 ${nq.name}！全牧场售价 ×${nq.valMult}`); } });
+    }
+    pads.push(makeHelperPad('mower', MOWER_HELPER_POS.x, MOWER_HELPER_POS.y));
+    pads.push({ id: 'bench', x: BENCH_POS.x, y: BENCH_POS.y, r: 30, icon: '🔧', label: '割草工坊', sub: '草箱/背包', cost: 0, color: '#c47b27', action: () => openBenchModal() });
+    pads.push(makeHelperPad('vet', VET_HELPER_POS.x, VET_HELPER_POS.y));
+
+    if (state.baler.level < BALER_LEVELS.length) {
+      const nb = BALER_LEVELS[state.baler.level];
+      pads.push({
+        id: 'upg_baler', x: BALER_UPG_POS.x, y: BALER_UPG_POS.y, r: 23, icon: '🌾',
+        label: `草加工Lv.${nb.lv}`, sub: `${nb.cost}G`, cost: nb.cost, color: '#d4872c',
+        action: () => { state.baler.level++; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`🌾 草加工机升至 Lv.${nb.lv}！草仓扩容至 ${nb.hopperCap}`); }
+      });
+    }
+
+    pads.push({
+      id: 'wh_deposit', x: WH_DEPOSIT_POS.x, y: WH_DEPOSIT_POS.y, r: 25, icon: '📥',
+      label: '存入仓库', sub: '存产物包', cost: 0, color: '#8c5a2b',
+      action: () => { const n = depositPlayerToWarehouse(false); if (n > 0) { sfx.pop(); addFloat(WH_DEPOSIT_POS.x, WH_DEPOSIT_POS.y - 26, `📥 存入 ${n} 件`, '#ffe082'); } else showToast('产物背包为空或仓库已满！余草请投草加工机'); }
+    });
+    pads.push({ id: 'wh_manage', x: WH_MANAGE_POS.x, y: WH_MANAGE_POS.y, r: 25, icon: '📤', label: '仓库管理', sub: `${getWarehouseTotal()}/${state.warehouse.cap}`, cost: 0, color: '#a86420', action: () => openWarehouseModal() });
+
+    const sheepPen = state.pens.find(p => p.key === 'sheep');
+    for (const pen of state.pens) {
+      const fp = pen.footprint;
+      if (!pen.unlocked) {
+        if (pen.key === 'cow' && sheepPen && !sheepPen.unlocked) continue;
+        pads.push({ id: 'unlock_'+pen.key, x: fp.x+fp.w/2, y: fp.y+fp.h/2, r: 36, icon: pen.animalIcon, label: `解锁${pen.name}`, sub: `${pen.unlockCost}G`, cost: pen.unlockCost, color: '#d4872c', action: () => { pen.unlocked = true; pen.troughGrass = 16; spawnAnimalInPen(pen); spawnAnimalInPen(pen); sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`${pen.animalIcon} ${pen.name} 已开放！`); } });
+        continue;
+      }
+      const r = getPenRect(pen), px1 = fp.x + fp.w + 46, px2 = fp.x + fp.w + 118;
+      if (pen.level < 2) { const c = pen.expandCosts[pen.level]; pads.push({ id: `exp_${pen.key}`, x: px1, y: fp.y+38, r: 24, icon: '📐', label: `扩建Lv.${pen.level+2}`, sub: `${c}G`, cost: c, color: '#d4872c', action: () => { pen.level++; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`${pen.animalIcon} ${pen.name} 扩建至 Lv.${pen.level+1}！`); } }); }
+      const cap = pen.sizes[pen.level].cap;
+      if (pen.level >= 1 && pen.animals.length < cap) { const cost = Math.round(pen.animalBaseCost * Math.pow(pen.animalCostMult, pen.animals.length - 1)); pads.push({ id: `buy_${pen.key}`, x: px2, y: fp.y+38, r: 24, icon: pen.animalIcon, label: '+1 动物', sub: `${cost}G`, cost, color: '#4c9a3d', action: () => { spawnAnimalInPen(pen); sfx.pop(); saveToStorage(SAVE_KEY_AUTO, true); addFloat(r.x+r.w/2, r.y+r.h/2, `+1 ${pen.animalIcon}`, '#b7f58c'); } }); }
+      if (pen.troughLv < 2) { const c = pen.troughCosts[pen.troughLv]; pads.push({ id: `trough_${pen.key}`, x: fp.x-58, y: fp.y+fp.h/2+62, r: 22, icon: '🪵', label: `食槽Lv.${pen.troughLv+2}`, sub: `${c}G`, cost: c, color: '#8c6239', action: () => { pen.troughLv++; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); addFloat(fp.x-58, fp.y+fp.h/2, `食槽扩容至 ${pen.troughCaps[pen.troughLv]}`, '#ffe082'); } }); }
+      if (pen.qtyLv < 4) { const c = pen.qtyCosts[pen.qtyLv - 1]; pads.push({ id: `qty_${pen.key}`, x: px1, y: fp.y+128, r: 24, icon: '📦', label: `产量×${pen.qtyLv+1}`, sub: `${c}G`, cost: c, color: '#7e57c2', action: () => { pen.qtyLv++; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`${pen.animalIcon} 单次产量升至 ×${pen.qtyLv}！`); } }); }
+      pads.push(makeHelperPad('pen_' + pen.key, px1, fp.y + 216));
+    }
+
+    for (const m of state.machines) {
+      if (!m.unlocked) pads.push({ id: `unlock_m_${m.key}`, x: m.cx, y: m.cy + 76, r: 23, icon: m.icon, label: `建${m.name}`, sub: `${m.unlockCost}G`, cost: m.unlockCost, color: '#c47b27', action: () => { m.unlocked = true; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`${m.icon} ${m.name} 建成！站圈 0.95s 可投料！`); } });
+      else if (m.level < 3) { const c = m.upgCosts[m.level - 1]; pads.push({ id: `upg_m_${m.key}`, x: m.cx, y: m.cy + 76, r: 22, icon: '⬆️', label: `升Lv.${m.level+1}`, sub: `${c}G`, cost: c, color: '#7e57c2', action: () => { m.level++; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`${m.icon} ${m.name} 升至 Lv.${m.level}！`); } }); }
+    }
+    pads.push(makeHelperPad('workshop', WORKSHOP_HELPER_POS.x, WORKSHOP_HELPER_POS.y));
+    for (const s of state.shelves) if (!s.unlocked) pads.push({ id: `shelf_${s.id}`, x: s.cx, y: s.cy, r: 27, icon: '🪵', label: `开货架#${s.id+1}`, sub: `${s.cost}G`, cost: s.cost, color: '#d4872c', action: () => { s.unlocked = true; sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); showToast(`🪵 货架 #${s.id+1} 已启用！`); } });
+    pads.push(makeHelperPad('cashier', CASHIER_HELPER_POS.x, CASHIER_HELPER_POS.y));
+    pads.push(makeHelperPad('security', SECURITY_HELPER_POS.x, SECURITY_HELPER_POS.y));
+    pads.push({ id: 'talent', x: TALENT_PAD_POS.x, y: TALENT_PAD_POS.y, r: 26, icon: '💎', label: '钻石天赋', sub: `${state.diamonds}💎`, cost: 0, color: '#0096c7', action: () => openTalentModal() });
+
+    for (const ad of STATIC_AD_PADS) {
+      if (ad.id === 'truck2x' && !isTruckUnlocked()) continue;
+      pads.push({ id: 'ad_'+ad.id, x: ad.cx, y: ad.cy, r: 26, icon: ad.icon, label: ad.label, sub: '🎬 看广告', cost: 0, color: '#e69d1f', isAd: true, action: () => openAdModal(ad, null) });
+    }
+    for (const fad of state.fieldAds) pads.push({ id: fad.uid, x: fad.x, y: fad.y, r: 30, icon: fad.adDef.icon, label: fad.adDef.label, sub: `🎬 ${Math.ceil(fad.life)}s`, cost: 0, color: fad.adDef.color, isAd: true, isFieldAd: true, fieldAdRef: fad, action: () => openAdModal(fad.adDef, fad.uid) });
+    return pads;
+  }
+
+  function updateVisibleHelpers(dt) {
+    const onShift = isStaffShiftHour();
+    const hasShopCustomers = state.customers.some(c => c.state !== 'leaving');
+    const shelfCap = getShelfCapacity();
+
+    for (const rKey in state.helperGroups) {
+      const grp = state.helperGroups[rKey];
+      const spd = 115 * (1 + (grp.speedLv - 1)*0.28);
+      for (let idx = 0; idx < grp.units.length; idx++) {
+        const u = grp.units[idx];
+        if (u.speechTimer > 0) u.speechTimer = Math.max(0, u.speechTimer - dt);
+
+        const shouldWork = onShift || (rKey === 'cashier' && hasShopCustomers && !u.offMap);
+
+        if (!shouldWork) {
+          if (!u.offMap) {
+            if (u.phase !== 'goingHome') {
+              u.phase = 'goingHome';
+              u.speechText = pickLine(STAFF_OUT_LINES);
+              u.speechTimer = 4.2;
+            }
+            if (moveToward(u, SHOP_ENTRANCE_X + (idx*20-10), ROAD_RECT.y + 42, spd*1.15, dt) < 22) {
+              u.offMap = true; u.carryKey = null; u.carryAmt = 0; u.carryRole = null;
+            }
+          }
+          continue;
+        } else if (u.offMap) {
+          u.offMap = false; u.x = SHOP_ENTRANCE_X + (idx*24 - 12); u.y = ROAD_RECT.y + 30; u.phase = 'idle';
+          u.speechText = pickLine(STAFF_IN_LINES);
+          u.speechTimer = 3.8;
+        }
+
+        if (rKey === 'mower') {
+          if (u.phase === 'idle' || u.phase === 'toGrass') {
+            const pl = state.plots.find(p => p.unlocked) || state.plots[0];
+            if (u.phase === 'idle') { u.tx = pl.x+50+Math.random()*(pl.w-100); u.ty = pl.y+50+Math.random()*(pl.h-100); u.phase = 'toGrass'; }
+            if (moveToward(u, u.tx, u.ty, spd, dt) < 14) {
+              u.carryKey = 'grass'; u.carryAmt = 5 + grp.speedLv * 2;
+              spawnGrassParticles(u.x, u.y, GRASS_QUALITIES[state.grassLv-1].light, 4);
+              const tp = state.pens.find(p => p.unlocked && p.troughGrass < p.troughCaps[p.troughLv]);
+              if (tp) {
+                u.tx = tp.footprint.x - 58; u.ty = tp.footprint.y + tp.footprint.h/2; u.targetPen = tp; u.phase = 'toTrough';
+              } else {
+                u.tx = BALER_POS.cx; u.ty = BALER_POS.cy + 14; u.targetPen = null; u.phase = 'toBaler';
+              }
+            }
+          } else if (u.phase === 'toTrough') {
+            if (moveToward(u, u.tx, u.ty, spd, dt) < 18) {
+              if (u.targetPen && u.targetPen.unlocked) {
+                const space = u.targetPen.troughCaps[u.targetPen.troughLv] - u.targetPen.troughGrass;
+                const give = Math.min(space, u.carryAmt);
+                u.targetPen.troughGrass += give;
+                if (give > 0) addFloat(u.targetPen.footprint.x-58, u.targetPen.footprint.y+110, `🚜 +${give}🌿`, '#b7f58c');
+              }
+              u.carryKey = null; u.carryAmt = 0; u.phase = 'idle';
+            }
+          } else if (u.phase === 'toBaler') {
+            if (moveToward(u, u.tx, u.ty, spd, dt) < 22) {
+              const bCfg = getBalerCfg();
+              const give = Math.min(u.carryAmt, bCfg.hopperCap - state.baler.hopper);
+              if (give > 0) {
+                state.baler.hopper += give;
+                addFloat(BALER_POS.cx, BALER_POS.cy - 24, `🚜 投料+${give}🌿`, '#ffe082');
+              }
+              u.carryKey = null; u.carryAmt = 0; u.phase = 'idle';
+            }
+          }
+        } else if (rKey === 'vet') {
+          let sickTarget = null;
+          for (const p of state.pens) if (p.unlocked) { const s = p.animals.find(a => a.state === 'sick'); if (s) { sickTarget = s; break; } }
+          if (sickTarget) { if (moveToward(u, sickTarget.x, sickTarget.y, spd*1.12, dt) < 22) { sickTarget.state = 'hungry'; addFloat(sickTarget.x, sickTarget.y-22, '🩺 兽医治愈！', '#8ef5a8'); } }
+          else moveToward(u, PHARMACY_POS.x + 28, PHARMACY_POS.y + 28, spd*0.7, dt);
+        } else if (rKey === 'security') {
+          if (u.attackCD > 0) u.attackCD = Math.max(0, u.attackCD - dt);
+          const th = state.thieves.find(t => t.state !== 'defeated');
+          if (th) { if (moveToward(u, th.x, th.y, spd*1.28, dt) < 34 && u.attackCD <= 0) { u.attackCD = 0.55; damageThief(th, u.x, u.y); } }
+          else { const px = SHOP_RECT.x + 220 + idx*280 + Math.sin(globalTime*0.9 + idx)*70; moveToward(u, px, SHOP_RECT.y + 220, spd*0.65, dt); }
+        } else if (rKey === 'cashier') {
+          moveToward(u, CASHIER_POS.x + (idx === 0 ? 16 : -16), CASHIER_POS.y - 4, spd, dt);
+        } else if (rKey === 'workshop') {
+          if (u.carryKey) {
+            if (u.carryRole === 'feedMachine' && u.targetMachine) {
+              const tm = u.targetMachine;
+              if (moveToward(u, tm.cx, tm.cy + 22, spd, dt) < 22) {
+                const add = Math.min(u.carryAmt, 8 - tm.inBuf);
+                tm.inBuf += add;
+                if (u.carryAmt > add) state.warehouse.items[u.carryKey] += (u.carryAmt - add);
+                addFloat(tm.cx, tm.cy - 20, `⚙️ 填料+${add}`, '#ffe082');
+                u.carryKey = null; u.carryAmt = 0; u.carryRole = null; u.targetMachine = null;
+              }
+            } else {
+              const sh = state.shelves.find(s => s.unlocked && s.items.length < shelfCap);
+              const dx = sh ? sh.cx : WH_DEPOSIT_POS.x, dy = sh ? sh.cy + 20 : WH_DEPOSIT_POS.y;
+              if (moveToward(u, dx, dy, spd, dt) < 20) {
+                if (sh && sh.items.length < shelfCap) { sh.items.push(u.carryKey); addFloat(sh.cx, sh.cy-20, `⚙️ 上架${PRODUCTS[u.carryKey].icon}`, '#a8e6ff'); }
+                else if (getWarehouseTotal() < state.warehouse.cap) { state.warehouse.items[u.carryKey]++; addFloat(WH_DEPOSIT_POS.x, WH_DEPOSIT_POS.y-20, '⚙️ 存仓+1', '#ffe082'); }
+                u.carryKey = null; u.carryAmt = 0; u.carryRole = null;
+              }
+            }
+          } else {
+            const readyM = state.machines.find(m => m.unlocked && m.outBuf > 0);
+            const hungryM = state.machines.find(m => m.unlocked && m.inBuf < 6 && state.warehouse.items[m.inKey] > 0);
+            if (readyM) {
+              if (moveToward(u, readyM.cx, readyM.cy + 24, spd, dt) < 20) { readyM.outBuf--; u.carryKey = readyM.outKey; u.carryAmt = 1; u.carryRole = 'toShelf'; }
+            } else if (state.baler.outBuf > 0 && (state.shelves.some(s => s.unlocked && s.items.length < shelfCap) || getWarehouseTotal() < state.warehouse.cap)) {
+              if (moveToward(u, BALER_POS.cx, BALER_POS.cy + 20, spd, dt) < 22) {
+                if (state.baler.outBuf > 0) { state.baler.outBuf--; u.carryKey = 'hayBale'; u.carryAmt = 1; u.carryRole = 'toShelf'; }
+              }
+            } else if (hungryM) {
+              if (moveToward(u, WH_MANAGE_POS.x, WH_MANAGE_POS.y, spd, dt) < 24) {
+                const take = Math.min(3, state.warehouse.items[hungryM.inKey], 8 - hungryM.inBuf);
+                if (take > 0) { state.warehouse.items[hungryM.inKey] -= take; u.carryKey = hungryM.inKey; u.carryAmt = take; u.carryRole = 'feedMachine'; u.targetMachine = hungryM; }
+              }
+            } else moveToward(u, WORKSHOP_HELPER_POS.x, WORKSHOP_HELPER_POS.y - 30, spd*0.6, dt);
+          }
+        } else if (rKey.startsWith('pen_')) {
+          const pen = state.pens.find(p => 'pen_' + p.key === rKey), r = getPenRect(pen);
+          if (u.carryKey) {
+            const mach = state.machines.find(m => m.key === pen.machineKey && m.unlocked && m.inBuf < 8);
+            const sh = state.shelves.find(s => s.unlocked && s.items.length < shelfCap);
+            const dx = mach ? mach.cx : (sh ? sh.cx : WH_DEPOSIT_POS.x);
+            const dy = mach ? mach.cy + 22 : (sh ? sh.cy + 20 : WH_DEPOSIT_POS.y);
+            if (moveToward(u, dx, dy, spd, dt) < 22) {
+              let rem = u.carryAmt;
+              if (mach && mach.inBuf < 8) {
+                const put = Math.min(rem, 8 - mach.inBuf);
+                mach.inBuf += put; rem -= put;
+                addFloat(mach.cx, mach.cy - 20, `🧑‍🌾 供料+${put}${pen.prodIcon}`, '#ffe082');
+              }
+              if (rem > 0 && sh && sh.items.length < shelfCap) {
+                const put = Math.min(rem, shelfCap - sh.items.length);
+                for (let k = 0; k < put; k++) sh.items.push(u.carryKey);
+                rem -= put;
+                addFloat(sh.cx, sh.cy - 20, `🧑‍🌾 上架+${put}${pen.prodIcon}`, '#a8e6ff');
+              }
+              if (rem > 0 && getWarehouseTotal() < state.warehouse.cap) {
+                const put = Math.min(rem, state.warehouse.cap - getWarehouseTotal());
+                state.warehouse.items[u.carryKey] += put;
+                addFloat(WH_DEPOSIT_POS.x, WH_DEPOSIT_POS.y - 20, `🧑‍🌾 存仓+${put}`, '#ffe082');
+              }
+              u.carryKey = null; u.carryAmt = 0;
+            }
+          } else {
+            let found = false;
+            if (pen.harvestType === 'egg' && pen.groundEggs.length > 0) {
+              const eg = pen.groundEggs[0]; found = true;
+              if (moveToward(u, eg.x, eg.y, spd, dt) < 18) { pen.groundEggs.shift(); u.carryKey = 'egg'; u.carryAmt = 1; }
+            } else {
+              const rd = pen.animals.find(a => a.state === 'ready');
+              if (rd) { found = true; if (moveToward(u, rd.x, rd.y, spd, dt) < 22) { rd.state = 'hungry'; rd.woolGrow = 0; u.carryKey = pen.prodKey; u.carryAmt = pen.qtyLv; } }
+            }
+            if (!found) moveToward(u, r.x + 42, r.y + r.h/2, spd*0.6, dt);
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. MAIN UPDATE LOOP
+  // =========================================================================
+  const keys = {};
+  let pointerDrag = { active: false, sx: 0, sy: 0, cx: 0, cy: 0 };
+  window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimap'), mctx = miniCanvas.getContext('2d');
+  canvas.addEventListener('pointerdown', e => { initAudio(); pointerDrag = { active: true, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY }; });
+  window.addEventListener('pointermove', e => { if (pointerDrag.active) { pointerDrag.cx = e.clientX; pointerDrag.cy = e.clientY; } });
+  window.addEventListener('pointerup', () => { pointerDrag.active = false; });
+
+  function update(dt) {
+    globalTime += dt;
+    for (const k in adPadCooldowns) if (adPadCooldowns[k] > 0) adPadCooldowns[k] = Math.max(0, adPadCooldowns[k] - dt);
+    const modalOpen = Boolean(activeModalAd || benchOpen || whOpen || activeHelperRole || dayEndOpen || talentOpen || saveOpen);
+    if (modalOpen) return;
+
+    autoSaveTimer += dt;
+    if (autoSaveTimer >= 5.0) { autoSaveTimer = 0; saveToStorage(SAVE_KEY_AUTO, true); }
+
+    state.dayTime += dt;
+    if (state.dayTime >= DAY_LENGTH) {
+      state.dayTime -= DAY_LENGTH; state.dayCount++; state.settledToday = false;
+      saveToStorage(SAVE_KEY_AUTO, true);
+      showToast(`☀️ 第 ${state.dayCount} 天天亮啦！草场已回春，员工 08:00 上班！`);
+    }
+    const curHour = getDayProgressHour();
+    if (curHour >= 20.0 && !state.settledToday) { openDayEndModal(); return; }
+    const shiftNow = isStaffShiftHour();
+    if (shiftNow && !state.wasStaffOnDuty) showToast('🕗 08:00 员工到岗上班啦！');
+    state.wasStaffOnDuty = shiftNow;
+
+    const night = isNightTime();
+    if (night && !state.wasNight) showToast('🌙 19:00 夜幕降临！露水加速牧草回血 (×1.55)，20:00 进行日结算。');
+    state.wasNight = night;
+
+    if (state.buffs.speed > 0) state.buffs.speed = Math.max(0, state.buffs.speed - dt);
+    if (state.buffs.drone > 0) state.buffs.drone = Math.max(0, state.buffs.drone - dt);
+    if (state.buffs.frenzy > 0) state.buffs.frenzy = Math.max(0, state.buffs.frenzy - dt);
+
+    state.fieldAdSpawnTimer -= dt;
+    if (state.fieldAdSpawnTimer <= 0) { spawnGrassFieldAd(); state.fieldAdSpawnTimer = 24 + Math.random()*14; }
+    for (let i = state.fieldAds.length - 1; i >= 0; i--) {
+      const f = state.fieldAds[i]; f.life -= dt;
+      if (f.life <= 0) { spawnGrassParticles(f.x, f.y, '#ffe066', 8); state.fieldAds.splice(i, 1); }
+    }
+
+    const pl = state.player;
+    let mx = 0, my = 0;
+    if (keys['w'] || keys['arrowup']) my -= 1; if (keys['s'] || keys['arrowdown']) my += 1;
+    if (keys['a'] || keys['arrowleft']) mx -= 1; if (keys['d'] || keys['arrowright']) mx += 1;
+    if (pointerDrag.active) { const dx = pointerDrag.cx - pointerDrag.sx, dy = pointerDrag.cy - pointerDrag.sy, d = Math.hypot(dx, dy); if (d > 10) { mx = dx/d; my = dy/d; } }
+    const len = Math.hypot(mx, my);
+    if (len > 0.01) {
+      mx /= len; my /= len; const spd = getPlayerSpeed();
+      pl.vx = mx*spd; pl.vy = my*spd;
+      pl.x = Math.max(55, Math.min(WORLD_W - 55, pl.x + pl.vx*dt));
+      pl.y = Math.max(55, Math.min(WORLD_H - 55, pl.y + pl.vy*dt));
+      pl.dir = Math.atan2(my, mx); pl.walkPhase += dt*(pl.inMower ? 16 : 12);
+      resolveFenceCollisions(pl, 14);
+      if (pl.inMower) {
+        pl.trackTick -= dt; if (pl.trackTick <= 0) { pl.trackTick = 0.09; tireTracks.push({ x: pl.x, y: pl.y, dir: pl.dir, life: 2.2 }); }
+        pl.smokeTick -= dt; if (pl.smokeTick <= 0) { pl.smokeTick = 0.22; smokePuffs.push({ x: pl.x - Math.cos(pl.dir)*18, y: pl.y - Math.sin(pl.dir)*18, r: 4, life: 0.65, maxLife: 0.65 }); }
+      }
+    } else { pl.vx = 0; pl.vy = 0; }
+
+    pl.inMower = (pl.x >= GRASS_FRAME.x && pl.x <= GRASS_FRAME.x + GRASS_FRAME.w && pl.y >= GRASS_FRAME.y && pl.y <= GRASS_FRAME.y + GRASS_FRAME.h);
+    if (pl.inMower) pl.bladeAngle += dt*(state.buffs.frenzy > 0 ? 28 : 16);
+
+    pl.onStreet = (pl.y >= ROAD_RECT.y - 10 && pl.y <= ROAD_RECT.y + ROAD_RECT.h);
+    if (pl.shoutCD > 0) pl.shoutCD = Math.max(0, pl.shoutCD - dt);
+    if (pl.onStreet && !night && pl.shoutCD <= 0) { performStreetAutoShout(); pl.shoutCD = 6.0; }
+
+    const q = GRASS_QUALITIES[state.grassLv - 1];
+    const regenRate = (q.hp / q.regrow) * (1 + state.talents.grass * 0.15) * (night ? 1.55 : 1.0);
+    pl.mowTick -= dt;
+    const canMowNow = pl.inMower && pl.mowTick <= 0 && pl.grass < getMaxGrassBin();
+    let mowedAny = false; const mowRad = getMowerRadius(), atk = getMowerAtk();
+    for (const g of grassTufts) {
+      if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt*5);
+      if (g.scaleBounce > 0) g.scaleBounce = Math.max(0, g.scaleBounce - dt*6);
+      if (g.hp < g.maxHp) g.hp = Math.min(g.maxHp, g.hp + regenRate*dt);
+      if (canMowNow && g.hp > 0.5 && state.plots[g.plotId].unlocked && dist(pl.x, pl.y, g.x, g.y) <= mowRad) {
+        g.hp = Math.max(0, g.hp - atk); g.hitFlash = 1; g.scaleBounce = 1; mowedAny = true;
+        spawnGrassParticles(g.x, g.y, q.light, g.hp <= 0.5 ? 5 : 2);
+        if (g.hp <= 0.5) {
+          const add = Math.min(1, getMaxGrassBin() - pl.grass);
+          if (add > 0) { pl.grass += add; addFloat(g.x, g.y - 12, `+1${q.icon}`, '#c8ff9e'); }
+        }
+      }
+    }
+    if (mowedAny) { pl.mowTick = 0.22; sfx.mow(); }
+
+    if (state.buffs.drone > 0) {
+      const dr = state.droneObj; dr.angle += dt*1.4;
+      const ul = state.plots.filter(p => p.unlocked), tp = ul[Math.floor(dr.angle/3) % ul.length] || state.plots[0];
+      dr.x += (tp.x + tp.w/2 + Math.cos(dr.angle*1.7)*tp.w*0.36 - dr.x)*Math.min(1, dt*3.5);
+      dr.y += (tp.y + tp.h/2 + Math.sin(dr.angle*1.3)*tp.h*0.36 - dr.y)*Math.min(1, dt*3.5);
+      dr.tick -= dt;
+      if (dr.tick <= 0 && pl.grass < getMaxGrassBin()) {
+        dr.tick = 0.25;
+        for (const g of grassTufts) if (g.hp > 0.5 && state.plots[g.plotId].unlocked && dist(dr.x, dr.y, g.x, g.y) < 48) {
+          g.hp = Math.max(0, g.hp - atk*1.3); g.hitFlash = 1;
+          if (g.hp <= 0.5) { spawnGrassParticles(g.x, g.y, q.light, 4); const add = Math.min(1, getMaxGrassBin() - pl.grass); if (add > 0) pl.grass += add; }
+        }
+      }
+    }
+
+    const bCfg = getBalerCfg();
+    const dBaler = dist(pl.x, pl.y, BALER_POS.cx, BALER_POS.cy);
+    state.baler.overclocked = dBaler < 56;
+    if (dBaler < 52) {
+      if (pl.grass > 0 && state.baler.hopper < bCfg.hopperCap) {
+        state.baler.dropHold += dt / DROP_HOLD_DURATION;
+        if (state.baler.dropHold >= 1) {
+          state.baler.dropHold = 0;
+          const give = Math.min(pl.grass, bCfg.hopperCap - state.baler.hopper);
+          pl.grass -= give; state.baler.hopper += give; sfx.pop();
+          addFloat(BALER_POS.cx, BALER_POS.cy - 28, `确认投草 +${give}🌿`, '#ffe082');
+        }
+      } else {
+        state.baler.dropHold = 0;
+      }
+      if (state.baler.outBuf > 0 && getTotalBagCount() < getMaxCargo()) {
+        const take = Math.min(state.baler.outBuf, getMaxCargo() - getTotalBagCount());
+        state.baler.outBuf -= take; pl.bag.hayBale += take; sfx.pop();
+        addFloat(BALER_POS.cx, BALER_POS.cy - 18, `+${take}🌾干草捆`, '#ffe699');
+      }
+    } else {
+      state.baler.dropHold = 0;
+    }
+    if (state.baler.hopper >= 10 && state.baler.outBuf < bCfg.outCap) {
+      state.baler.timer += dt * (state.baler.overclocked ? 1.8 : 1.0);
+      if (Math.random() < dt * 2.2) smokePuffs.push({ x: BALER_POS.cx + 18, y: BALER_POS.cy - 36, r: 4.5, life: 0.9, maxLife: 0.9 });
+      if (state.baler.timer >= bCfg.baseCD) {
+        state.baler.timer = 0; state.baler.hopper -= 10; state.baler.outBuf++;
+        sfx.bale(); addFloat(BALER_POS.cx, BALER_POS.cy - 24, '压成 +1🌾', '#ffe082');
+      }
+    } else if (state.baler.hopper < 10) {
+      state.baler.timer = 0;
+    }
+
+    if (dist(pl.x, pl.y, PHARMACY_POS.x, PHARMACY_POS.y) < 44 && pl.pills < 2) { pl.pills = 2; sfx.pop(); addFloat(PHARMACY_POS.x, PHARMACY_POS.y - 26, '💊 领满 2 颗药', '#ff99aa'); }
+
+    for (const pen of state.pens) {
+      if (!pen.unlocked) continue;
+      const r = getPenRect(pen), tx = pen.footprint.x - 58, ty = pen.footprint.y + pen.footprint.h/2, tCap = pen.troughCaps[pen.troughLv];
+      if (pl.grass > 0 && dist(pl.x, pl.y, tx, ty) < 48 && pen.troughGrass < tCap) {
+        const give = Math.min(pl.grass, tCap - pen.troughGrass); pl.grass -= give; pen.troughGrass += give; sfx.pop();
+        addFloat(tx, ty - 22, `+${give}🌿 食槽`, '#b8f285');
+      }
+      if (pen.harvestType === 'egg') {
+        for (let i = pen.groundEggs.length - 1; i >= 0; i--) {
+          const eg = pen.groundEggs[i];
+          if (dist(pl.x, pl.y, eg.x, eg.y) <= 26 && getTotalBagCount() < getMaxCargo()) { pen.groundEggs.splice(i, 1); pl.bag.egg++; sfx.pop(); addFloat(eg.x, eg.y - 12, '+1🥚', '#fff5ba'); }
+        }
+      }
+      const eggCap = pen.eggCaps ? pen.eggCaps[pen.level] + (pen.qtyLv - 1)*2 : 999;
+      const mealCost = pen.grassPerMeal * pen.qtyLv;
+      for (const a of pen.animals) {
+        if (a.state === 'sick' && pl.pills > 0 && dist(pl.x, pl.y, a.x, a.y) <= 36) { pl.pills--; a.state = 'hungry'; sfx.heal(); addFloat(a.x, a.y - 20, '💚 治愈！', '#8ef5a8'); }
+        if (a.state === 'ready' && dist(pl.x, pl.y, a.x, a.y) <= 36 && getTotalBagCount() < getMaxCargo()) {
+          const cnt = Math.min(pen.qtyLv, getMaxCargo() - getTotalBagCount()); pl.bag[pen.prodKey] += cnt; a.state = 'hungry'; a.woolGrow = 0; sfx.pop();
+          addFloat(a.x, a.y - 20, `${pen.harvestType==='shear'?'✂️':'🪣'} +${cnt}${pen.prodIcon}`, '#fff5ba');
+        }
+        if (night) continue;
+        if (a.state !== 'sick') { a.sickTimer -= dt; if (a.sickTimer <= 0) { if (Math.random() < 0.45) a.state = 'sick'; a.sickTimer = 180 + Math.random()*140; } }
+        if (a.state === 'hungry') {
+          const eggFull = (pen.harvestType === 'egg' && pen.groundEggs.length >= eggCap);
+          if (!eggFull && pen.troughGrass >= mealCost) {
+            const ex = r.x + 26, ey = Math.max(r.y+24, Math.min(r.y+r.h-24, ty)), d = dist(a.x, a.y, ex, ey);
+            if (d > 14) { a.dir = ex >= a.x ? 1 : -1; a.x += ((ex-a.x)/d)*78*dt; a.y += ((ey-a.y)/d)*78*dt; a.hopPhase += dt*12; }
+            else { pen.troughGrass -= mealCost; a.state = 'producing'; a.cd = pen.prodCD; a.woolGrow = 0; addFloat(a.x, a.y - 18, `😋 -${mealCost}🌿`, '#d4ff9c'); }
+          } else roamAnimal(a, r, dt, 24);
+        } else if (a.state === 'producing') {
+          roamAnimal(a, r, dt, 34); a.cd -= dt; a.woolGrow = Math.min(1, 1 - a.cd/pen.prodCD);
+          if (a.cd <= 0) {
+            if (pen.harvestType === 'egg') {
+              for (let k = 0; k < pen.qtyLv; k++) if (pen.groundEggs.length < eggCap) pen.groundEggs.push({ x: Math.max(r.x+24, Math.min(r.x+r.w-24, a.x+(Math.random()*28-14))), y: Math.max(r.y+24, Math.min(r.y+r.h-24, a.y+(Math.random()*28-14))) });
+              a.state = 'hungry';
+            } else { a.state = 'ready'; a.woolGrow = 1; }
+          }
+        } else if (a.state === 'ready') roamAnimal(a, r, dt, 18);
+      }
+    }
+
+    for (const m of state.machines) {
+      if (!m.unlocked) continue;
+      const d = dist(pl.x, pl.y, m.cx, m.cy); m.overclocked = d < 54;
+      if (d < 48) {
+        if (pl.bag[m.inKey] > 0 && m.inBuf < 8) {
+          m.dropHold += dt / DROP_HOLD_DURATION;
+          if (m.dropHold >= 1) {
+            m.dropHold = 0;
+            const g = Math.min(pl.bag[m.inKey], 8 - m.inBuf);
+            pl.bag[m.inKey] -= g; m.inBuf += g; sfx.pop();
+            addFloat(m.cx, m.cy - 28, `确认投料 +${g}${PRODUCTS[m.inKey].icon}`, '#ffe082');
+          }
+        } else {
+          m.dropHold = 0;
+        }
+        if (m.outBuf > 0 && getTotalBagCount() < getMaxCargo()) {
+          const t = Math.min(m.outBuf, getMaxCargo()-getTotalBagCount());
+          m.outBuf -= t; pl.bag[m.outKey] += t; sfx.pop();
+          addFloat(m.cx, m.cy-20, `+${t}${m.outIcon}`, '#ffe699');
+        }
+      } else {
+        m.dropHold = 0;
+      }
+      if (m.inBuf > 0 && m.outBuf < 8) {
+        m.timer += dt * (1 + (m.level-1)*0.4) * (m.overclocked ? 2.2 : 1);
+        if (Math.random() < dt*2.5) smokePuffs.push({ x: m.cx + 18, y: m.cy - 36, r: 4.5, life: 0.9, maxLife: 0.9 });
+        if (m.timer >= m.baseCD) { m.timer = 0; m.inBuf--; m.outBuf++; }
+      } else m.timer = 0;
+    }
+
+    const shelfCap = getShelfCapacity();
+    for (const s of state.shelves) if (s.unlocked && s.items.length < shelfCap && dist(pl.x, pl.y, s.cx, s.cy) < 42) {
+      for (const k of ['cheese','sweater','cake','milk','hayBale','wool','egg']) while (pl.bag[k] > 0 && s.items.length < shelfCap) { pl.bag[k]--; s.items.push(k); sfx.pop(); }
+    }
+
+    if (isTruckUnlocked()) {
+      if (state.truck.state === 'away') {
+        state.truck.cd -= dt;
+        if (state.truck.cd <= 0) { state.truck.state = 'ready'; state.truck.stayLeft = state.truck.maxStay; showToast('🚚💎 批发收货车抵达！限时停靠 35 秒，快去装货换钻石！'); }
+      } else {
+        state.truck.stayLeft -= dt;
+        if (state.truck.stayLeft <= 0) { state.truck.state = 'away'; state.truck.cd = state.truck.maxCD; showToast('🚚 批发收货车限时已到，返航中...'); }
+        else if (dist(pl.x, pl.y, TRUCK_DROP_POS.x, TRUCK_DROP_POS.y) < 48) {
+          let totalVal = 0, cnt = 0;
+          for (const k in pl.bag) if (pl.bag[k] > 0) { cnt += pl.bag[k]; totalVal += pl.bag[k]*getProductSellPrice(k); state.daily.sold[k] = (state.daily.sold[k]||0) + pl.bag[k]; pl.bag[k] = 0; }
+          if (cnt > 0) {
+            const gems = Math.max(1, Math.round((totalVal / 35) * (state.truck.doubleNext ? 2 : 1)));
+            state.diamonds += gems; state.daily.diamonds += gems; state.truck.doubleNext = false; state.truck.state = 'away'; state.truck.cd = state.truck.maxCD;
+            sfx.gem(); saveToStorage(SAVE_KEY_AUTO, true);
+            addFloat(TRUCK_DROP_POS.x, TRUCK_DROP_POS.y - 30, `💎 批发奖励 +${gems} 钻石！`, '#8be9ff');
+          }
+        }
+      }
+    }
+
+    updateVisibleHelpers(dt);
+    updateTrafficAndCustomers(dt, night);
+    updateThieves(dt);
+
+    for (let i = state.cashStacks.length - 1; i >= 0; i--) {
+      const cs = state.cashStacks[i];
+      if (dist(pl.x, pl.y, cs.x, cs.y) <= 38) { state.gold += cs.amount; state.cashStacks.splice(i, 1); sfx.coin(); addFloat(cs.x, cs.y - 18, `+${cs.amount}G`, '#ffe066'); }
+    }
+    updatePads(dt, false);
+
+    for (let i = floatTexts.length - 1; i >= 0; i--) { floatTexts[i].y -= 28*dt; floatTexts[i].life -= dt; if (floatTexts[i].life <= 0) floatTexts.splice(i, 1); }
+    for (let i = soundWaves.length - 1; i >= 0; i--) { soundWaves[i].r += 420*dt; soundWaves[i].alpha = Math.max(0, 1 - soundWaves[i].r/soundWaves[i].maxR); if (soundWaves[i].r >= soundWaves[i].maxR) soundWaves.splice(i, 1); }
+    for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.x += pt.vx*dt; pt.y += pt.vy*dt; pt.vy += 170*dt; pt.rot += pt.vrot*dt; pt.life -= dt; if (pt.life <= 0) particles.splice(i, 1); }
+    for (let i = tireTracks.length - 1; i >= 0; i--) { tireTracks[i].life -= dt; if (tireTracks[i].life <= 0) tireTracks.splice(i, 1); }
+    for (let i = smokePuffs.length - 1; i >= 0; i--) { const sm = smokePuffs[i]; sm.y -= 24*dt; sm.r += 7*dt; sm.life -= dt; if (sm.life <= 0) smokePuffs.splice(i, 1); }
+  }
+
+  function roamAnimal(a, r, dt, speed) {
+    a.roamTimer -= dt;
+    if (a.roamTimer <= 0 || dist(a.x, a.y, a.tx, a.ty) < 10) { a.tx = r.x + 26 + Math.random()*(r.w - 52); a.ty = r.y + 26 + Math.random()*(r.h - 52); a.roamTimer = 2.5 + Math.random()*3.5; }
+    const d = dist(a.x, a.y, a.tx, a.ty);
+    if (d > 2) { a.dir = a.tx >= a.x ? 1 : -1; a.x += ((a.tx-a.x)/d)*speed*dt; a.y += ((a.ty-a.y)/d)*speed*dt; a.hopPhase += dt*6; }
+  }
+  function updateTrafficAndCustomers(dt, night) {
+    if (!night) {
+      state.passerSpawnTimer -= dt; if (state.passerSpawnTimer <= 0 && state.passersby.length < 16) { spawnPasserby(); state.passerSpawnTimer = 1.6 + Math.random()*1.4; }
+      state.passiveCustTimer -= dt; if (state.passiveCustTimer <= 0) { state.passiveCustTimer = 9.0 + Math.random()*2.5; spawnCustomerEntering(SHOP_ENTRANCE_X + (Math.random()*160-80), ROAD_RECT.y + 18, false); }
+    }
+    for (let i = state.passersby.length - 1; i >= 0; i--) {
+      const p = state.passersby[i]; p.phase += dt*7;
+      if (p.stopTimer > 0 && !night) p.stopTimer -= dt; else p.x += p.dir*p.speed*(night ? 2.4 : 1)*dt;
+      if (p.x < -120 || p.x > WORLD_W + 120) state.passersby.splice(i, 1);
+    }
+    if (state.touristBus) {
+      const b = state.touristBus;
+      if (b.phase === 'arrive') { b.x += 260*dt; if (b.x >= SHOP_ENTRANCE_X) { b.phase = 'unload'; b.timer = 0; b.dropped = 0; } }
+      else if (b.phase === 'unload') { b.timer += dt; if (b.timer >= 0.22 && b.dropped < 14) { b.timer = 0; b.dropped++; spawnCustomerEntering(b.x+(Math.random()*60-30), b.y-36, true); } if (b.dropped >= 14) b.phase = 'leave'; }
+      else { b.x += 280*dt; if (b.x > WORLD_W + 220) state.touristBus = null; }
+    }
+    const qList = state.customers.filter(c => c.state === 'checkout'), front = qList[0] || null;
+    const atCashier = dist(state.player.x, state.player.y, CASHIER_POS.x, CASHIER_POS.y) < 48;
+    const cGrp = state.helperGroups.cashier;
+    const activeCashiers = cGrp.units.filter(u => !u.offMap && u.phase !== 'goingHome').length;
+    const checkoutRate = (atCashier ? 1 : 0) + activeCashiers * (1 + (cGrp.speedLv - 1)*0.28);
+    if (front && checkoutRate > 0) {
+      state.player.cashierTimer += dt * Math.min(3.5, checkoutRate);
+      if (state.player.cashierTimer >= 1.6) {
+        state.player.cashierTimer = 0; const pay = front.gotQty*getProductSellPrice(front.wantKey);
+        dropCashToStack(pay); recordSale(front.wantKey, front.gotQty, pay);
+        addFloat(CASHIER_POS.x, CASHIER_POS.y-28, `💵 +${pay}G`, '#ffe066'); sfx.coin();
+        front.state = 'leaving'; front.tx = SHOP_ENTRANCE_X; front.ty = ROAD_RECT.y + 40;
+      }
+    } else if (!front) state.player.cashierTimer = 0;
+    for (let i = state.customers.length - 1; i >= 0; i--) {
+      const c = state.customers[i];
+      if (c.state === 'browsing') { moveToward(c, c.tx, c.ty, 75, dt); c.browseTimer -= dt; if (c.browseTimer <= 0) c.state = 'seeking'; }
+      else if (c.state === 'seeking' || c.state === 'waiting') {
+        let sh = state.shelves.find(s => s.unlocked && s.items.includes(c.wantKey)) || state.shelves.find(s => s.unlocked);
+        if (sh && moveToward(c, sh.cx, sh.cy + 30, 82, dt) < 16) {
+          while (c.gotQty < c.wantQty) { const idx = sh.items.indexOf(c.wantKey); if (idx >= 0) { sh.items.splice(idx, 1); c.gotQty++; } else break; }
+          if (c.gotQty >= c.wantQty) c.state = 'toCashier';
+          else { c.state = 'waiting'; c.waitTimer -= dt; if (c.waitTimer <= 0) { if (c.gotQty > 0) c.state = 'toCashier'; else { c.angry = true; c.state = 'leaving'; c.tx = SHOP_ENTRANCE_X; c.ty = ROAD_RECT.y+40; addFloat(c.x, c.y-22, '💢 没货走了', '#ff8080'); } } }
+        }
+      } else if (c.state === 'toCashier') { if (moveToward(c, CASHIER_POS.x-42-Math.min(3,qList.length)*24, CASHIER_POS.y+10, 88, dt) < 14) c.state = 'checkout'; }
+      else if (c.state === 'leaving') { if (moveToward(c, c.tx, c.ty, 105, dt) < 20) state.customers.splice(i, 1); }
+    }
+  }
+  function moveToward(e, tx, ty, spd, dt) { const d = dist(e.x, e.y, tx, ty); if (d > 2) { e.x += ((tx-e.x)/d)*spd*dt; e.y += ((ty-e.y)/d)*spd*dt; e.walkPhase = (e.walkPhase||0)+dt*9; } return d; }
+  function dropCashToStack(amount) { const off = state.cashStacks.length; if (off >= 12) state.cashStacks[off-1].amount += amount; else state.cashStacks.push({ x: CASH_STACK_POS.x-16+(off%3)*18, y: CASH_STACK_POS.y-24+(Math.floor(off/3)%4)*16, amount }); }
+  function updatePads(dt, modalOpen) {
+    if (modalOpen) { state.padHold = { id: null, progress: 0 }; return; }
+    const pads = getActivePads(); let hit = null;
+    for (const pad of pads) if (dist(state.player.x, state.player.y, pad.x, pad.y) <= pad.r + 6) { hit = pad; break; }
+    if (!hit) { state.padHold = { id: null, progress: 0 }; return; }
+    const cdKey = hit.isFieldAd ? hit.id : (hit.isAd ? hit.id.slice(3) : hit.id);
+    if ((adPadCooldowns[cdKey] || 0) > 0) return;
+    if (hit.cost > 0 && state.gold < hit.cost) { state.padHold = { id: hit.id, progress: 0 }; return; }
+    if (state.padHold.id !== hit.id) state.padHold = { id: hit.id, progress: 0 };
+    state.padHold.progress += dt / PAD_HOLD_DURATION;
+    if (state.padHold.progress >= 1) { state.padHold = { id: null, progress: 0 }; if (hit.cost > 0) state.gold -= hit.cost; hit.action(); }
+  }
+
+  // =========================================================================
+  // 5. V7.x COZY 2.5D RENDERERS
+  // =========================================================================
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x+r, y); c.lineTo(x+w-r, y); c.quadraticCurveTo(x+w, y, x+w, y+r);
+    c.lineTo(x+w, y+h-r); c.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    c.lineTo(x+r, y+h); c.quadraticCurveTo(x, y+h, x, y+h-r);
+    c.lineTo(x, y+r); c.quadraticCurveTo(x, y, x+r, y); c.closePath();
+  }
+
+  function drawDropConfirmRing(cx, cy, radius, progress) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = progress > 0 ? 'rgba(255,152,0,0.4)' : 'rgba(140,94,42,0.28)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    if (progress > 0) {
+      ctx.fillStyle = 'rgba(255,160,0,0.16)';
+      ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ff9800';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, progress));
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(38,25,14,0.88)';
+      roundRect(ctx, -34, -radius - 18, 68, 15, 6); ctx.fill();
+      ctx.fillStyle = '#ffe082'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('投料确认中...', 0, -radius - 7);
+    }
+    ctx.restore();
+  }
+
+  function draw25DBaler() {
+    const b = state.baler, cfg = getBalerCfg();
+    drawDropConfirmRing(BALER_POS.cx, BALER_POS.cy, 52, b.dropHold);
+    ctx.save(); ctx.translate(BALER_POS.cx, BALER_POS.cy);
+    ctx.fillStyle = 'rgba(40,26,12,0.22)'; roundRect(ctx, -45, -28, 92, 68, 10); ctx.fill();
+    ctx.fillStyle = b.overclocked ? '#ffefc2' : '#f7ebd2';
+    ctx.strokeStyle = b.overclocked ? '#ff8c00' : '#8c5e2a'; ctx.lineWidth = b.overclocked ? 3 : 2.2;
+    roundRect(ctx, -44, -33, 88, 66, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c98223';
+    roundRect(ctx, -48, -41, 96, 16, 6); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#5c4033'; roundRect(ctx, 14, -49, 10, 11, 2); ctx.fill();
+    ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🌾', 0, -4);
+    ctx.fillStyle = '#3a2b1c'; ctx.font = 'bold 10px sans-serif';
+    ctx.fillText(`草加工 Lv.${b.level}`, 0, 12);
+    ctx.font = 'bold 9.5px sans-serif'; ctx.fillStyle = '#5c3d16';
+    ctx.fillText(`仓${b.hopper}/${cfg.hopperCap}→${b.outBuf}捆`, 0, 25);
+    if (b.timer > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(ctx, -30, -22, 60, 5, 2.5); ctx.fill();
+      ctx.fillStyle = '#ff9800'; roundRect(ctx, -30, -22, 60 * (b.timer / cfg.baseCD), 5, 2.5); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw25DMachine(m) {
+    if (m.unlocked) drawDropConfirmRing(m.cx, m.cy, 48, m.dropHold);
+    ctx.save(); ctx.translate(m.cx, m.cy);
+    ctx.fillStyle = 'rgba(40,26,12,0.22)'; roundRect(ctx, -45, -28, 92, 68, 10); ctx.fill();
+    ctx.fillStyle = m.unlocked ? (m.overclocked ? '#ffefc2' : '#f7ebd2') : 'rgba(130,105,70,0.28)';
+    ctx.strokeStyle = m.overclocked ? '#ff8c00' : '#8c5e2a'; ctx.lineWidth = m.overclocked ? 3 : 2.2;
+    roundRect(ctx, -44, -33, 88, 66, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = m.unlocked ? (m.key==='bakery'?'#c85a3b':(m.key==='loom'?'#4a7eb3':'#d49a2a')) : '#8c8172';
+    roundRect(ctx, -48, -41, 96, 16, 6); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4; ctx.stroke();
+    if (m.unlocked) { ctx.fillStyle = '#5c4033'; roundRect(ctx, 14, -49, 10, 11, 2); ctx.fill(); }
+    ctx.font = '19px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(m.icon, 0, -4);
+    ctx.fillStyle = '#3a2b1c'; ctx.font = 'bold 10.5px sans-serif';
+    ctx.fillText(m.unlocked ? `${m.name} Lv.${m.level}` : `${m.name}(未建)`, 0, 12);
+    if (m.unlocked) {
+      ctx.font = '10px sans-serif'; ctx.fillText(`料:${m.inBuf} → 产:${m.outBuf}${m.outIcon}`, 0, 26);
+      if (m.timer > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(ctx, -30, -22, 60, 5, 2.5); ctx.fill();
+        ctx.fillStyle = '#ff9800'; roundRect(ctx, -30, -22, 60*(m.timer/m.baseCD), 5, 2.5); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawThief(th) {
+    const bob = Math.abs(Math.sin(th.walkPhase)) * 3;
+    ctx.save(); ctx.translate(th.x, th.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 11, 11, 4.5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(0, -bob);
+    ctx.fillStyle = th.hitFlash > 0.2 ? '#ff8a80' : '#263238';
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; roundRect(ctx, -8, -2, 16, 12, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#eceff1'; ctx.fillRect(-7, 1, 14, 2.5); ctx.fillRect(-7, 6, 14, 2.5);
+    ctx.fillStyle = '#ffdfc4'; ctx.beginPath(); ctx.arc(0, -7, 6.8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#111'; roundRect(ctx, -6.5, -10, 13, 4.5, 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-3.5, -8.5, 2, 1.5); ctx.fillRect(1.5, -8.5, 2, 1.5);
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(0, -10.5, 6.2, Math.PI, 0); ctx.fill();
+    if (th.stolen.length > 0) {
+      ctx.fillStyle = '#5d4037'; ctx.beginPath(); ctx.arc(10, 2, 6.5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#ffe082'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(th.stolen.length, 10, 5);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; roundRect(ctx, -16, -26, 32, 6, 3); ctx.fill();
+    ctx.fillStyle = '#ef5350'; roundRect(ctx, -16, -26, 32*(Math.max(0, th.hp)/th.maxHp), 6, 3); ctx.fill();
+    ctx.fillStyle = '#ff5252'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`🦹小偷 ${th.stolen.length}/${th.targetLoot}`, 0, -29);
+    ctx.restore();
+  }
+
+  function drawHelperUnit(u, roleKey) {
+    if (u.offMap) return;
+    const cfg = HELPER_ROLES[roleKey], bob = Math.abs(Math.sin(u.walkPhase || 0)) * 3;
+    ctx.save(); ctx.translate(u.x, u.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 11, 11, 4.5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(0, -bob);
+    ctx.fillStyle = cfg.shirt; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5; roundRect(ctx, -8, -3, 16, 13, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffdbb5'; ctx.beginPath(); ctx.arc(0, -8, 6.8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = cfg.hat; ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(0, -13, 10, 4.2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -14, 5.2, Math.PI, 0); ctx.fill(); ctx.stroke();
+    if (roleKey === 'vet') { ctx.fillStyle = '#e53935'; ctx.fillRect(-1.5, -18, 3, 6); ctx.fillRect(-3, -16.5, 6, 3); }
+    if (roleKey === 'security') { ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.arc(0, -15, 2, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = '#37474f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(9, 2); ctx.lineTo(14, -5); ctx.stroke(); }
+    ctx.restore();
+
+    if (u.speechTimer > 0 && u.speechText) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, u.speechTimer * 1.4);
+      ctx.font = 'bold 10px sans-serif';
+      const tw = Math.max(54, ctx.measureText(u.speechText).width + 14);
+      const isLeaving = u.phase === 'goingHome';
+      ctx.fillStyle = isLeaving ? 'rgba(28, 38, 68, 0.92)' : 'rgba(255, 250, 232, 0.95)';
+      ctx.strokeStyle = isLeaving ? '#7999e8' : '#c99450';
+      ctx.lineWidth = 1.6;
+      roundRect(ctx, -tw / 2, -44, tw, 18, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = isLeaving ? '#dce8ff' : '#3b2716';
+      ctx.textAlign = 'center';
+      ctx.fillText(u.speechText, 0, -32);
+      ctx.restore();
+    } else if (u.carryKey) {
+      ctx.fillStyle = 'rgba(255,250,232,0.92)'; ctx.beginPath(); ctx.arc(0, -24, 9, 0, Math.PI*2); ctx.fill();
+      ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(u.carryKey === 'grass' ? '🌿' : PRODUCTS[u.carryKey].icon, 0, -20);
+    }
+    ctx.restore();
+  }
+
+  function drawWarehouseBuilding() {
+    const r = WAREHOUSE_RECT;
+    ctx.save();
+    ctx.fillStyle = 'rgba(35,20,10,0.22)'; roundRect(ctx, r.x+4, r.y+6, r.w, r.h, 16); ctx.fill();
+    ctx.fillStyle = '#eedcc0'; ctx.strokeStyle = '#9c6833'; ctx.lineWidth = 3; roundRect(ctx, r.x, r.y, r.w, r.h, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b84333'; roundRect(ctx, r.x-6, r.y-8, r.w+12, 44, 12); ctx.fill();
+    ctx.strokeStyle = '#752319'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#fff8e7'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`🏚️ 仓库 Lv.${state.warehouse.level} (${getWarehouseTotal()}/${state.warehouse.cap})`, r.x + r.w/2, r.y + 19);
+    for (let i = 0; i < 4; i++) {
+      const cx = r.x + 22 + i*78, cy = r.y + 60;
+      ctx.fillStyle = '#c48a47'; ctx.strokeStyle = '#754b1c'; ctx.lineWidth = 1.6;
+      roundRect(ctx, cx, cy, 48, 36, 5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx+48, cy+36); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawStage2Gate() {
+    const g = STAGE2_GATE_POS;
+    ctx.save(); ctx.translate(g.x, g.y);
+    ctx.fillStyle = state.stage2Unlocked ? 'rgba(94,196,75,0.25)' : 'rgba(120,95,65,0.22)';
+    roundRect(ctx, -84, -44, 168, 88, 14); ctx.fill();
+    ctx.strokeStyle = state.stage2Unlocked ? '#4caf50' : '#a88454'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#3b2716'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(state.stage2Unlocked ? '🌻 第2关·风车花田已解锁！' : '🔒 通往第2关·风车花田', 0, -12);
+    ctx.fillStyle = state.stage2Unlocked ? '#2b7a24' : '#854600'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(`需单日净利 ≥ ${STAGE2_NET_PROFIT_GOAL}G`, 0, 8);
+    ctx.fillText(`今日净利:${getDailyNetProfit()}G | 完成:${getStageCompletionPct()}%`, 0, 26);
+    ctx.restore();
+  }
+
+  function drawTree(t) {
+    ctx.save(); ctx.translate(t.x, t.y); ctx.scale(t.s, t.s);
+    ctx.fillStyle = 'rgba(20,40,15,0.25)'; ctx.beginPath(); ctx.ellipse(4, 18, 26, 12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#734a26'; roundRect(ctx, -6, 0, 12, 18, 3); ctx.fill();
+    ctx.fillStyle = '#38762c'; ctx.beginPath(); ctx.arc(0, -4, 24, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#4e963a'; ctx.beginPath(); ctx.arc(-4, -10, 19, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#6db84d'; ctx.beginPath(); ctx.arc(-7, -15, 11, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  function drawWoodenFence(r) {
+    const gt = r.y + r.h/2 - 28, gb = r.y + r.h/2 + 28;
+    ctx.strokeStyle = 'rgba(55,35,12,0.22)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(r.x+3, gt+4); ctx.lineTo(r.x+3, r.y+4); ctx.lineTo(r.x+r.w+3, r.y+4);
+    ctx.lineTo(r.x+r.w+3, r.y+r.h+4); ctx.lineTo(r.x+3, r.y+r.h+4); ctx.lineTo(r.x+3, gb+4); ctx.stroke();
+    ctx.strokeStyle = '#8f5a2b'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(r.x, gt); ctx.lineTo(r.x, r.y); ctx.lineTo(r.x+r.w, r.y);
+    ctx.lineTo(r.x+r.w, r.y+r.h); ctx.lineTo(r.x, r.y+r.h); ctx.lineTo(r.x, gb); ctx.stroke();
+    ctx.strokeStyle = '#b57b43'; ctx.lineWidth = 2.5; ctx.stroke();
+    const dp = (px, py, big=false) => { const sz = big ? 7 : 5; ctx.fillStyle = '#6b3f19'; ctx.beginPath(); ctx.arc(px, py+2, sz, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#c2884c'; ctx.beginPath(); ctx.arc(px, py, sz-1, 0, Math.PI*2); ctx.fill(); };
+    for (let x = r.x; x <= r.x + r.w; x += 48) { dp(x, r.y); dp(x, r.y + r.h); }
+    for (let y = r.y; y <= r.y + r.h; y += 44) { dp(r.x + r.w, y); if (y < gt || y > gb) dp(r.x, y); }
+    dp(r.x, gt, true); dp(r.x, gb, true);
+  }
+  function draw25DPad(pad) {
+    const canAfford = pad.cost === 0 || state.gold >= pad.cost;
+    const blink = pad.isFieldAd && pad.fieldAdRef.life < 8 && Math.floor(globalTime * 8) % 2 === 0;
+    const hw = pad.r + 12, hh = pad.r - 1;
+    ctx.save(); ctx.translate(pad.x, pad.y);
+    if (blink) ctx.globalAlpha = 0.45;
+    if (pad.isFieldAd) {
+      const pulse = 1 + Math.sin(globalTime * 5) * 0.06; ctx.scale(pulse, pulse);
+      ctx.fillStyle = 'rgba(255,213,79,0.28)'; ctx.beginPath(); ctx.arc(0, 0, pad.r + 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#5c3400'; roundRect(ctx, -hw, -hh+4, hw*2, hh*2, 14); ctx.fill();
+      ctx.fillStyle = '#fff5d1'; ctx.strokeStyle = pad.color; ctx.lineWidth = 3.5; roundRect(ctx, -hw, -hh, hw*2, hh*2, 14); ctx.fill(); ctx.stroke();
+      const ratio = Math.max(0, pad.fieldAdRef.life / pad.fieldAdRef.maxLife);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; roundRect(ctx, -hw+8, hh-9, (hw-8)*2, 5, 2.5); ctx.fill();
+      ctx.fillStyle = pad.color; roundRect(ctx, -hw+8, hh-9, (hw-8)*2*ratio, 5, 2.5); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(35,24,12,0.34)'; roundRect(ctx, -hw, -hh+5, hw*2, hh*2, 12); ctx.fill();
+      ctx.fillStyle = pad.isAd ? '#fff3cc' : (canAfford ? '#fdf5e2' : '#cfc5b2');
+      ctx.strokeStyle = canAfford ? pad.color : '#8c8170'; ctx.lineWidth = 3;
+      roundRect(ctx, -hw, -hh, hw*2, hh*2, 12); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = canAfford ? pad.color : '#999'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+      roundRect(ctx, -hw+4, -hh+4, hw*2-8, hh*2-8, 8); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (state.padHold.id === pad.id && state.padHold.progress > 0) {
+      ctx.fillStyle = 'rgba(255,160,0,0.36)'; const fh = (hh*2)*state.padHold.progress; roundRect(ctx, -hw, hh-fh, hw*2, fh, 10); ctx.fill();
+      ctx.strokeStyle = '#ff9800'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, pad.r + 7, -Math.PI/2, -Math.PI/2 + Math.PI*2*state.padHold.progress); ctx.stroke();
+    }
+    ctx.fillStyle = '#332110'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${pad.icon || ''} ${pad.label}`, 0, -2);
+    ctx.fillStyle = pad.isAd ? '#b85c00' : (canAfford ? '#2a6b24' : '#853232');
+    ctx.fillText(pad.sub, 0, 12);
+    ctx.restore();
+  }
+  function drawGrassTuft(g, q, night) {
+    const ratio = g.maxHp > 0 ? g.hp/g.maxHp : 0, sway = Math.sin(globalTime*2.4+g.sway)*2.4;
+    ctx.save(); ctx.translate(g.x, g.y);
+    if (g.scaleBounce > 0) ctx.scale(1+g.scaleBounce*0.16, 1-g.scaleBounce*0.18);
+    if (ratio <= 0.12) { ctx.fillStyle = 'rgba(42,66,26,0.5)'; ctx.beginPath(); ctx.ellipse(0,3,8,4,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle = q.dark; ctx.fillRect(-4,-1,2.5,4); ctx.fillRect(1,-2,2.5,5); }
+    else {
+      const h = ratio > 0.7 ? 19 : ratio > 0.38 ? 12.5 : 7;
+      ctx.fillStyle = 'rgba(20,45,12,0.22)'; ctx.beginPath(); ctx.ellipse(0,4,10,4.5,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = g.hitFlash > 0.2 ? '#fff4b8' : q.dark; blade(-8,3,-10+sway*0.7,3-h*0.85,-3,3); blade(3,3,9+sway*0.8,3-h*0.8,9,3);
+      ctx.fillStyle = g.hitFlash > 0.2 ? '#fff9d6' : q.mid; blade(-5,4,-4+sway,4-h*1.05,1,4); blade(0,4,4+sway,4-h*0.95,6,4);
+      ctx.fillStyle = g.hitFlash > 0.2 ? '#ffffff' : q.light; blade(-2,4,0+sway*1.15,4-h*1.12,3,4);
+      if (night && ratio < 0.99 && Math.sin(globalTime*4 + g.sway) > 0.5) { ctx.fillStyle = '#b3e5fc'; ctx.beginPath(); ctx.arc(sway*0.8, 3-h*0.85, 2.0, 0, Math.PI*2); ctx.fill(); }
+      else if (ratio > 0.7 && q.accent) { ctx.fillStyle = q.accent; ctx.beginPath(); ctx.arc(sway*0.9, 4-h*0.95, 2.3, 0, Math.PI*2); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+  function blade(x1,y1,tx,ty,x2,y2) { ctx.beginPath(); ctx.moveTo(x1,y1); ctx.quadraticCurveTo((x1+tx)/2,(y1+ty)/2-2,tx,ty); ctx.quadraticCurveTo((x2+tx)/2,(y2+ty)/2-2,x2,y2); ctx.closePath(); ctx.fill(); }
+  function drawAnimal(a, pen, night) {
+    const sleeping = night && a.state !== 'sick';
+    const hop = (sleeping || a.state === 'sick') ? 0 : Math.abs(Math.sin(a.hopPhase))*3.5;
+    const shiver = a.state === 'sick' ? Math.sin(globalTime*34)*1.8 : 0;
+    const breath = sleeping ? 1 + Math.sin(globalTime*2.5+a.hopPhase)*0.04 : 1;
+    ctx.save(); ctx.translate(a.x+shiver, a.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0,10,13,5.5,0,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(0,-hop); ctx.scale(a.dir*breath, sleeping ? 0.88 : 1);
+    if (pen.key === 'chicken') {
+      ctx.fillStyle = '#fff9ec'; ctx.strokeStyle = '#c4a97d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0,1,11,9,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f2e2c4'; ctx.beginPath(); ctx.ellipse(-2,2,6,4,-0.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff9ec'; ctx.beginPath(); ctx.arc(7,-6,6,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.arc(6,-12,2.6,0,Math.PI*2); ctx.arc(9,-11,2.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#ff9800'; ctx.beginPath(); ctx.moveTo(12,-7); ctx.lineTo(17,-5); ctx.lineTo(12,-3); ctx.closePath(); ctx.fill();
+      if (sleeping) { ctx.strokeStyle = '#222'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(8,-7); ctx.lineTo(11,-7); ctx.stroke(); }
+      else { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(9.5,-7,1.3,0,Math.PI*2); ctx.fill(); }
+    } else if (pen.key === 'sheep') {
+      if (!sleeping) { ctx.fillStyle = '#3d332c'; ctx.fillRect(-8,5,3,7); ctx.fillRect(4,5,3,7); }
+      ctx.fillStyle = '#e8dfd1'; ctx.beginPath(); ctx.ellipse(0,0,12,9,0,0,Math.PI*2); ctx.fill();
+      const wg = a.state === 'ready' ? 1 : a.woolGrow;
+      if (wg > 0.15) { const r = 4.5+wg*5.2; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#dfd5c5'; ctx.lineWidth = 1.2; for (const [ox,oy] of [[-7,-3],[0,-6],[7,-3],[-6,3],[1,4],[7,2]]) { ctx.beginPath(); ctx.arc(ox,oy,r,0,Math.PI*2); ctx.fill(); ctx.stroke(); } }
+      ctx.fillStyle = '#4a3f38'; ctx.beginPath(); ctx.ellipse(11,-2,6,5,0,0,Math.PI*2); ctx.fill();
+      if (sleeping) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(11,-3); ctx.lineTo(14.5,-3); ctx.stroke(); }
+      else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(13,-3,1.4,0,Math.PI*2); ctx.fill(); }
+    } else {
+      if (!sleeping) { ctx.fillStyle = '#4a3d35'; ctx.fillRect(-10,6,3.5,7); ctx.fillRect(5,6,3.5,7); }
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#999'; ctx.lineWidth = 1.4; roundRect(ctx,-14,-8,26,17,7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3d332d'; ctx.beginPath(); ctx.ellipse(-5,-2,5,4,0.3,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(4,3,4,3,-0.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(13,-4,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9c29c'; ctx.fillRect(10,-13,2.5,4); ctx.fillRect(15,-13,2.5,4);
+      ctx.fillStyle = '#f7b2b7'; ctx.beginPath(); ctx.ellipse(17,-1,4.5,3.5,0,0,Math.PI*2); ctx.fill();
+      if (sleeping) { ctx.strokeStyle = '#222'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(12.5,-6); ctx.lineTo(15.5,-6); ctx.stroke(); }
+      else { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(14,-6,1.3,0,Math.PI*2); ctx.fill(); }
+    }
+    ctx.restore();
+    if (a.state === 'sick') { ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🤒', 0, -20); }
+    else if (sleeping) { ctx.fillStyle = '#c9dcff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💤', 8, -18+Math.sin(globalTime*2.2+a.hopPhase)*3); }
+    else if (a.state === 'ready') { const p = 1+Math.sin(globalTime*7)*0.14; ctx.save(); ctx.translate(0,-24); ctx.scale(p,p); ctx.fillStyle='#fff8dc'; ctx.beginPath(); ctx.arc(0,0,11,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#f59f00'; ctx.lineWidth=2; ctx.stroke(); ctx.font='13px sans-serif'; ctx.textAlign='center'; ctx.fillText(pen.harvestType==='shear'?'✂️':'🪣',0,5); ctx.restore(); }
+    else if (a.state === 'producing') { const pct = Math.max(0, 1-a.cd/pen.prodCD); ctx.fillStyle='rgba(0,0,0,0.45)'; roundRect(ctx,-14,-22,28,5,2.5); ctx.fill(); ctx.fillStyle='#8ef582'; roundRect(ctx,-14,-22,28*pct,5,2.5); ctx.fill(); }
+    else if (a.state === 'hungry') { ctx.fillStyle='rgba(255,255,255,0.88)'; roundRect(ctx,-14,-26,28,14,5); ctx.fill(); ctx.fillStyle='#4c8c2b'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillText('饿了',0,-16); }
+    ctx.restore();
+  }
+  function drawPlayer(pl, night) {
+    ctx.save(); ctx.translate(pl.x, pl.y);
+    if (pl.swingFlash > 0) { ctx.strokeStyle = `rgba(255,215,64,${pl.swingFlash})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0,0,42,pl.dir-0.9,pl.dir+0.9); ctx.stroke(); }
+    if (pl.onStreet && !night) {
+      const ratio = 1 - Math.min(1, pl.shoutCD / 6.0);
+      ctx.strokeStyle = 'rgba(255,193,7,0.22)'; ctx.lineWidth = 2; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.arc(0,0,SHOUT_RANGE,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,193,7,0.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0,0,32,0,Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = '#ff9800'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0,0,32,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio); ctx.stroke();
+      ctx.fillStyle = 'rgba(38,25,14,0.88)'; roundRect(ctx,-38,22,76,16,6); ctx.fill();
+      ctx.fillStyle = '#ffe082'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`📣 自动吆喝 ${Math.ceil(pl.shoutCD)}s`, 0, 33);
+    } else {
+      ctx.strokeStyle = pl.inMower ? (state.buffs.frenzy>0?'rgba(255,160,0,0.75)':'rgba(138,226,52,0.52)') : 'rgba(255,255,255,0.38)';
+      ctx.lineWidth = state.buffs.frenzy>0 && pl.inMower ? 3 : 2; ctx.beginPath(); ctx.arc(0,0,pl.inMower?getMowerRadius():28,0,Math.PI*2); ctx.stroke();
+    }
+    const q = GRASS_QUALITIES[state.grassLv - 1];
+    if (pl.inMower) {
+      ctx.save(); ctx.rotate(pl.dir); ctx.translate(0, Math.sin(globalTime*40)*0.8);
+      ctx.fillStyle = 'rgba(0,0,0,0.24)'; roundRect(ctx,-24,-14,48,32,8); ctx.fill();
+      ctx.fillStyle = '#37474f'; roundRect(ctx,-27,-10,12,20,4); ctx.fill();
+      const binPct = Math.min(1, pl.grass / getMaxGrassBin());
+      if (binPct > 0) { ctx.fillStyle = q.light; roundRect(ctx,-25,-8, 8*binPct + 1, 16, 2); ctx.fill(); }
+      ctx.save(); ctx.translate(16,0); ctx.fillStyle = '#455a64'; ctx.beginPath(); ctx.arc(0,0,14,0,Math.PI*2); ctx.fill();
+      ctx.rotate(pl.bladeAngle); ctx.strokeStyle = state.buffs.frenzy>0?'#ffd54f':'#eceff1'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(-11,0); ctx.lineTo(11,0); ctx.moveTo(0,-11); ctx.lineTo(0,11); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#222'; roundRect(ctx,-16,-16,11,5,2); ctx.fill(); roundRect(ctx,-16,11,11,5,2); ctx.fill(); roundRect(ctx,4,-15,9,4,2); ctx.fill(); roundRect(ctx,4,11,9,4,2); ctx.fill();
+      ctx.fillStyle = '#e53935'; ctx.strokeStyle = '#8e1b18'; ctx.lineWidth = 2; roundRect(ctx,-18,-11,30,22,6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb300'; ctx.fillRect(6,-6,5,12);
+      ctx.fillStyle = '#f4c56a'; ctx.strokeStyle = '#b37a24'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(-4,0,9.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9483b'; ctx.beginPath(); ctx.arc(-4,0,5.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#f4c56a'; ctx.beginPath(); ctx.arc(-4,0,3.8,0,Math.PI*2); ctx.fill(); ctx.restore();
+    } else {
+      const bob = Math.abs(Math.sin(pl.walkPhase))*3.5, swing = Math.sin(pl.walkPhase)*4;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0,12,12,5,0,0,Math.PI*2); ctx.fill();
+      ctx.save(); ctx.translate(0,-bob);
+      ctx.fillStyle = '#5d3a1a'; ctx.beginPath(); ctx.arc(-4,9+swing*0.5,3.5,0,Math.PI*2); ctx.arc(4,9-swing*0.5,3.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#3b6ea5'; ctx.strokeStyle = '#24476e'; ctx.lineWidth = 1.6; roundRect(ctx,-9,-3,18,13,5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.arc(-10,2-swing*0.4,3.6,0,Math.PI*2); ctx.arc(10,2+swing*0.4,3.6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#ffdbb5'; ctx.beginPath(); ctx.arc(0,-8,7.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#f4c56a'; ctx.strokeStyle = '#b37a24'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(0,-13,12,5,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9483b'; ctx.fillRect(-6,-16,12,3);
+      ctx.fillStyle = '#f4c56a'; ctx.beginPath(); ctx.arc(0,-16,6,Math.PI,0); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    const bagTotal = getTotalBagCount();
+    const visualCount = pl.inMower ? pl.grass : (bagTotal > 0 ? bagTotal : pl.grass);
+    if (visualCount > 0) {
+      const layers = Math.min(6, Math.ceil(visualCount / 3));
+      const isGrassMode = pl.inMower || bagTotal === 0;
+      for (let i = 0; i < layers; i++) {
+        ctx.fillStyle = isGrassMode ? q.mid : '#ffe082';
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.2;
+        roundRect(ctx, -10, -26 - i*5, 20, 6, 3); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(38,25,14,0.88)'; roundRect(ctx, -24, -42 - layers*5, 48, 14, 6); ctx.fill();
+      ctx.fillStyle = isGrassMode ? '#a8f5b8' : '#ffe89e'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(isGrassMode ? `🌿${pl.grass}/${getMaxGrassBin()}` : `🎒${bagTotal}/${getMaxCargo()}`, 0, -32 - layers*5);
+    }
+    ctx.restore();
+  }
+  function drawCustomer(c) {
+    const bob = Math.abs(Math.sin(c.walkPhase||0))*2.5;
+    ctx.save(); ctx.translate(c.x, c.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0,10,10,4.5,0,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(0,-bob);
+    ctx.fillStyle = c.shirt; ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4; roundRect(ctx,-8,-2,16,12,5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffdfc4'; ctx.beginPath(); ctx.arc(0,-7,6.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = c.hair; ctx.beginPath(); ctx.arc(0,-9.5,6.2,Math.PI,0); ctx.fill();
+    if (c.isTourist) { ctx.fillStyle = '#ffd54f'; ctx.fillRect(-7,-12,14,3); }
+    if (c.gotQty > 0) { ctx.fillStyle = '#d9a05b'; ctx.fillRect(7,0,7,8); ctx.strokeStyle='#7a4f25'; ctx.lineWidth=1; ctx.strokeRect(7,0,7,8); }
+    ctx.restore();
+    if (c.state !== 'browsing' && c.state !== 'leaving') {
+      const rem = Math.max(0, c.wantQty - c.gotQty);
+      ctx.fillStyle = '#fffdf7'; roundRect(ctx,-28,-36,56,20,7); ctx.fill();
+      ctx.strokeStyle = c.state==='waiting'?'#e53935':'#b89a70'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#222'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(rem>0?`${PRODUCTS[c.wantKey].icon}×${rem}`:'💵结账', 0, -22);
+    } else if (c.state === 'browsing') {
+      ctx.fillStyle = 'rgba(255,253,245,0.9)'; roundRect(ctx,-18,-34,36,17,6); ctx.fill();
+      ctx.fillStyle = '#555'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('逛逛..', 0, -22);
+    }
+    ctx.restore();
+  }
+
+  function drawVehicleOrWalker(p) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.dir, 1);
+    if (p.type === 'car') {
+      ctx.fillStyle = 'rgba(0,0,0,0.26)'; roundRect(ctx, -50, -18, 102, 46, 12); ctx.fill();
+      ctx.fillStyle = '#1f2933';
+      roundRect(ctx, -36, -24, 18, 6, 2); ctx.fill(); roundRect(ctx, 18, -24, 18, 6, 2); ctx.fill();
+      roundRect(ctx, -36, 18, 18, 6, 2); ctx.fill(); roundRect(ctx, 18, 18, 18, 6, 2); ctx.fill();
+      ctx.fillStyle = p.color; ctx.strokeStyle = '#6d1f1c'; ctx.lineWidth = 2.2;
+      roundRect(ctx, -48, -22, 96, 44, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b3e5fc'; roundRect(ctx, -24, -17, 50, 34, 7); ctx.fill();
+      ctx.fillStyle = '#ef9a9a'; roundRect(ctx, -16, -15, 26, 30, 5); ctx.fill();
+      ctx.fillStyle = '#fff59d'; roundRect(ctx, 43, -17, 5, 9, 2); ctx.fill(); roundRect(ctx, 43, 8, 5, 9, 2); ctx.fill();
+      ctx.fillStyle = '#ff5252'; roundRect(ctx, -48, -17, 4, 8, 2); ctx.fill(); roundRect(ctx, -48, 9, 4, 8, 2); ctx.fill();
+    } else if (p.type === 'trike') {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; roundRect(ctx, -35, -14, 72, 34, 8); ctx.fill();
+      ctx.fillStyle = '#222';
+      roundRect(ctx, -28, -18, 13, 5, 2); ctx.fill(); roundRect(ctx, -28, 13, 13, 5, 2); ctx.fill();
+      roundRect(ctx, 22, -3, 12, 6, 2); ctx.fill();
+      ctx.fillStyle = '#f0b429'; ctx.strokeStyle = '#8c5a00'; ctx.lineWidth = 2;
+      roundRect(ctx, -34, -16, 44, 32, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff3cd'; roundRect(ctx, -28, -12, 32, 24, 4); ctx.fill();
+      ctx.fillStyle = '#37474f'; roundRect(ctx, 10, -11, 20, 22, 5); ctx.fill();
+      ctx.fillStyle = '#b3e5fc'; roundRect(ctx, 18, -9, 9, 18, 3); ctx.fill();
+      ctx.fillStyle = '#ffdfc4'; ctx.beginPath(); ctx.arc(12, 0, 5.5, 0, Math.PI*2); ctx.fill();
+    } else if (p.type === 'bike') {
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0, 10, 18, 5, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#222'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(-13, 4, 7, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(13, 4, 7, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = p.color; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-13, 4); ctx.lineTo(-2, -4); ctx.lineTo(13, 4); ctx.moveTo(-2, -4); ctx.lineTo(8, -9); ctx.stroke();
+      ctx.fillStyle = p.shirtColor; ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.3;
+      roundRect(ctx, -8, -14, 15, 11, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffdfc4'; ctx.beginPath(); ctx.arc(1, -19, 6.2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = p.hairColor; ctx.beginPath(); ctx.arc(1, -21, 5.8, Math.PI, 0); ctx.fill();
+    } else {
+      const bob = Math.abs(Math.sin(p.phase)) * 2.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0, 10, 10, 4.5, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = p.shirtColor; ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4;
+      roundRect(ctx, -8, -2 - bob, 16, 12, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffdfc4'; ctx.beginPath(); ctx.arc(0, -7 - bob, 6.5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = p.hairColor; ctx.beginPath(); ctx.arc(0, -9.5 - bob, 6.2, Math.PI, 0); ctx.fill();
+    }
+    ctx.restore();
+    if (p.riders > 1) {
+      const yOff = p.type === 'car' ? -38 : -30;
+      ctx.fillStyle = 'rgba(0,0,0,0.72)'; roundRect(ctx, p.x-16, p.y+yOff, 32, 15, 6); ctx.fill();
+      ctx.fillStyle = '#ffe066'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${p.riders}人`, p.x, p.y+yOff+11);
+    }
+  }
+
+  function drawTouristBus(b) {
+    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.26)'; roundRect(ctx, -96, -26, 194, 66, 14); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    roundRect(ctx, -68, -33, 24, 7, 2); ctx.fill(); roundRect(ctx, 44, -33, 24, 7, 2); ctx.fill();
+    roundRect(ctx, -68, 26, 24, 7, 2); ctx.fill(); roundRect(ctx, 44, 26, 24, 7, 2); ctx.fill();
+    ctx.fillStyle = '#ff9800'; ctx.strokeStyle = '#a85200'; ctx.lineWidth = 2.8;
+    roundRect(ctx, -93, -31, 186, 62, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e1f5fe';
+    for (let i = -78; i <= 48; i += 22) { roundRect(ctx, i, -24, 17, 16, 3); ctx.fill(); }
+    roundRect(ctx, 72, -24, 15, 48, 4); ctx.fill();
+    ctx.fillStyle = '#fff3e0'; roundRect(ctx, -24, -10, 48, 20, 6); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('旅游观光大巴 (14人)', -8, 20);
+    ctx.restore();
+  }
+
+  function drawPharmacyBuilding(x, y) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle='rgba(35,20,10,0.22)'; roundRect(ctx,-40,-24,84,58,12); ctx.fill();
+    ctx.fillStyle='#fff7f8'; ctx.strokeStyle='#d9536f'; ctx.lineWidth=2.8; roundRect(ctx,-38,-28,76,56,12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#e56b84'; roundRect(ctx,-42,-34,84,15,6); ctx.fill();
+    ctx.fillStyle='#e53935'; ctx.fillRect(-4,-12,8,22); ctx.fillRect(-11,-5,22,8);
+    ctx.fillStyle='#3a2b1c'; ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.fillText(`药房 ${state.player.pills}/2`,0,23); ctx.restore();
+  }
+
+  function render() {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const z = state.zoom;
+    const camX = Math.max(0, Math.min(WORLD_W - w/z, state.player.x - w/(2*z)));
+    const camY = Math.max(0, Math.min(WORLD_H - h/z, state.player.y - h/(2*z)));
+    const night = isNightTime();
+    const shelfCap = getShelfCapacity();
+
+    ctx.save(); ctx.scale(z, z); ctx.translate(-camX, -camY);
+
+    ctx.fillStyle = '#7db556'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    for (const fl of FLOWERS) { ctx.fillStyle = fl.c; ctx.beginPath(); ctx.arc(fl.x, fl.y, 2.6, 0, Math.PI*2); ctx.fill(); }
+
+    ctx.fillStyle = '#c4a472'; roundRect(ctx, 706, 76, 1344, 1418, 28); ctx.fill();
+    ctx.fillStyle = '#e3caa0'; roundRect(ctx, 712, 82, 1332, 1406, 24); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(62, 110, 40, 0.55)'; ctx.lineWidth = 4;
+    roundRect(ctx, GRASS_FRAME.x, GRASS_FRAME.y, GRASS_FRAME.w, GRASS_FRAME.h, 18); ctx.stroke();
+
+    for (let y = 1350; y <= 1480; y += 26) {
+      ctx.fillStyle = '#cfc2ad'; ctx.beginPath(); ctx.ellipse(SHOP_ENTRANCE_X-24, y, 16, 8, 0.1, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(SHOP_ENTRANCE_X+24, y+8, 16, 8, -0.1, 0, Math.PI*2); ctx.fill();
+    }
+
+    for (const pl of state.plots) {
+      ctx.fillStyle = pl.unlocked ? '#59943e' : '#4a6b3e'; roundRect(ctx, pl.x, pl.y, pl.w, pl.h, 14); ctx.fill();
+      ctx.strokeStyle = pl.unlocked ? '#3e6e28' : 'rgba(255,255,255,0.28)'; ctx.lineWidth = 3; ctx.setLineDash(pl.unlocked?[]:[8,6]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const tr of tireTracks) { ctx.save(); ctx.translate(tr.x, tr.y); ctx.rotate(tr.dir); ctx.fillStyle = `rgba(45,70,28,${Math.min(0.28, tr.life*0.14)})`; ctx.fillRect(-4,-10,7,3); ctx.fillRect(-4,7,7,3); ctx.restore(); }
+    const q = GRASS_QUALITIES[state.grassLv - 1];
+    for (const g of grassTufts) { if (state.plots[g.plotId].unlocked && g.x > camX-30 && g.x < camX+w/z+30 && g.y > camY-30 && g.y < camY+h/z+30) drawGrassTuft(g, q, night); }
+
+    for (const pen of state.pens) {
+      const fp = pen.footprint;
+      ctx.strokeStyle = 'rgba(110,82,46,0.35)'; ctx.lineWidth = 2; ctx.setLineDash([7,6]); roundRect(ctx, fp.x, fp.y, fp.w, fp.h, 12); ctx.stroke(); ctx.setLineDash([]);
+      if (!pen.unlocked) { ctx.fillStyle = 'rgba(90,70,45,0.14)'; roundRect(ctx, fp.x, fp.y, fp.w, fp.h, 12); ctx.fill(); continue; }
+      const r = getPenRect(pen); ctx.fillStyle = '#a8cf74'; roundRect(ctx, r.x, r.y, r.w, r.h, 10); ctx.fill();
+      drawWoodenFence(r);
+      ctx.fillStyle = '#3a2b1c'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`${pen.animalIcon} ${pen.name} Lv.${pen.level+1} 耗草${pen.grassPerMeal*pen.qtyLv} 产量×${pen.qtyLv} (${pen.animals.length}/${pen.sizes[pen.level].cap})${night?' 💤':''}`, r.x+10, r.y+22);
+      const tx = fp.x - 58, ty = fp.y + fp.h/2, tCap = pen.troughCaps[pen.troughLv];
+      ctx.fillStyle = 'rgba(35,20,10,0.22)'; roundRect(ctx, tx-25, ty-25, 52, 58, 8); ctx.fill();
+      ctx.fillStyle = '#7d5029'; ctx.strokeStyle = '#523216'; ctx.lineWidth = 2; roundRect(ctx, tx-24, ty-28, 48, 56, 8); ctx.fill(); ctx.stroke();
+      const pct = Math.min(1, pen.troughGrass / tCap); ctx.fillStyle = q.mid; roundRect(ctx, tx-18, ty+22-44*pct, 36, 44*pct, 5); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${Math.floor(pen.troughGrass)}/${tCap}`, tx, ty+42);
+      for (const eg of pen.groundEggs) { ctx.fillStyle='rgba(0,0,0,0.14)'; ctx.beginPath(); ctx.ellipse(eg.x,eg.y+5,6,3,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff8e1'; ctx.strokeStyle='#d9c29c'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(eg.x,eg.y,5.5,7,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+      for (const a of pen.animals) drawAnimal(a, pen, night);
+    }
+
+    for (const m of state.machines) draw25DMachine(m);
+    drawWarehouseBuilding();
+
+    ctx.fillStyle = '#f2e4c9'; roundRect(ctx, SHOP_RECT.x, SHOP_RECT.y, SHOP_RECT.w, SHOP_RECT.h, 16); ctx.fill();
+    ctx.strokeStyle = '#b88948'; ctx.lineWidth = 3.5; ctx.stroke();
+    for (let ax = SHOP_RECT.x + 8; ax < SHOP_RECT.x + SHOP_RECT.w - 16; ax += 28) { ctx.fillStyle = ((ax/28)|0)%2===0?'#d9534f':'#fff5e1'; ctx.fillRect(ax, SHOP_RECT.y, Math.min(28, SHOP_RECT.x+SHOP_RECT.w-8-ax), 16); }
+    ctx.fillStyle = '#5c3d16'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`🏪 牧场商店区（每架上限 ${shelfCap} 件 · 支持干草捆与全部产物）`, SHOP_RECT.x+16, SHOP_RECT.y+36);
+    for (const s of state.shelves) {
+      if (!s.unlocked) continue;
+      ctx.fillStyle = 'rgba(40,24,10,0.2)'; roundRect(ctx, s.cx-46, s.cy-18, 94, 46, 8); ctx.fill();
+      ctx.fillStyle = '#8c5a2b'; roundRect(ctx, s.cx-46, s.cy-22, 92, 44, 8); ctx.fill();
+      ctx.fillStyle = '#d4a36a'; roundRect(ctx, s.cx-41, s.cy-17, 82, 34, 5); ctx.fill();
+      for (let i = 0; i < Math.min(6, s.items.length); i++) { ctx.font='15px sans-serif'; ctx.textAlign='center'; ctx.fillText(PRODUCTS[s.items[i]].icon, s.cx-24+(i%3)*24, s.cy-2+Math.floor(i/3)*16); }
+      ctx.fillStyle = '#3a2b1c'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${s.items.length}/${shelfCap}`, s.cx, s.cy+34);
+    }
+
+    ctx.fillStyle = 'rgba(30,20,10,0.22)'; roundRect(ctx, CASHIER_POS.x-33, CASHIER_POS.y-22, 68, 54, 10); ctx.fill();
+    ctx.fillStyle = '#5c7c9e'; ctx.strokeStyle = '#39526b'; ctx.lineWidth = 2; roundRect(ctx, CASHIER_POS.x-32, CASHIER_POS.y-26, 64, 52, 10); ctx.fill(); ctx.stroke();
+    ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💵', CASHIER_POS.x, CASHIER_POS.y+8);
+    ctx.fillStyle = '#26384a'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(state.helperGroups.cashier.count > 0 ? `收银(${state.helperGroups.cashier.count}人)` : '收银台(1.6s)', CASHIER_POS.x, CASHIER_POS.y+40);
+    if (state.player.cashierTimer > 0) { ctx.fillStyle='rgba(0,0,0,0.35)'; roundRect(ctx,CASHIER_POS.x-28,CASHIER_POS.y-36,56,6,3); ctx.fill(); ctx.fillStyle='#4caf50'; roundRect(ctx,CASHIER_POS.x-28,CASHIER_POS.y-36,56*(state.player.cashierTimer/1.6),6,3); ctx.fill(); }
+    ctx.strokeStyle = '#d49a1a'; ctx.lineWidth = 2; ctx.setLineDash([5,4]); roundRect(ctx, CASH_STACK_POS.x-32, CASH_STACK_POS.y-34, 64, 72, 10); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#8c5b00'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('钞票区', CASH_STACK_POS.x, CASH_STACK_POS.y+50);
+    for (const cs of state.cashStacks) { ctx.fillStyle='#43a047'; ctx.strokeStyle='#1b5e20'; ctx.lineWidth=1.2; roundRect(ctx,cs.x-9,cs.y-5,18,10,2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#c8e6c9'; ctx.fillRect(cs.x-2,cs.y-5,4,10); }
+
+    ctx.fillStyle = isTruckUnlocked() ? '#dce3e8' : 'rgba(130,145,160,0.32)';
+    roundRect(ctx, TRUCK_RECT.x, TRUCK_RECT.y, TRUCK_RECT.w, TRUCK_RECT.h, 16); ctx.fill();
+    ctx.strokeStyle = isTruckUnlocked() ? '#4cc9f0' : '#7e93a6'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#2d4052'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+    if (!isTruckUnlocked()) {
+      ctx.fillText(`🔒 批发收货区（总完成度 ≥50% 解锁）`, TRUCK_RECT.x+14, TRUCK_RECT.y+28);
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`当前完成度：${getStageCompletionPct()}% / 50% · 解锁后限时收购换 💎 钻石`, TRUCK_RECT.x + TRUCK_RECT.w/2, TRUCK_RECT.y + 88);
+    } else {
+      ctx.fillText('🚚💎 批发收货（限时停靠35s · 换取钻石）', TRUCK_RECT.x+14, TRUCK_RECT.y+24);
+      ctx.save(); ctx.translate(TRUCK_RECT.x + 295, TRUCK_RECT.y + 84); ctx.globalAlpha = state.truck.state==='ready'?1:0.35;
+      ctx.fillStyle='rgba(0,0,0,0.22)'; roundRect(ctx,-45,-20,92,48,7); ctx.fill();
+      ctx.fillStyle='#e0f7fa'; ctx.strokeStyle='#0097a7'; ctx.lineWidth=2; roundRect(ctx,-45,-22,62,44,6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#0288d1'; roundRect(ctx,17,-16,28,32,6); ctx.fill(); ctx.stroke(); ctx.globalAlpha=1; ctx.restore();
+      ctx.fillStyle = state.truck.state==='ready'?'#006064':'#c44536'; ctx.font='bold 11.5px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(state.truck.state==='ready' ? `⏳ 剩余 ${Math.ceil(state.truck.stayLeft)}s${state.truck.doubleNext?' · 🔥双倍':''}` : `返航中 ${Math.ceil(state.truck.cd)}s`, TRUCK_RECT.x + 295, TRUCK_RECT.y + 132);
+      ctx.strokeStyle='#0097a7'; ctx.lineWidth=2.5; ctx.setLineDash([5,4]); roundRect(ctx,TRUCK_DROP_POS.x-32,TRUCK_DROP_POS.y-24,64,48,12); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#006064'; ctx.font='bold 11px sans-serif'; ctx.fillText('装货换💎', TRUCK_DROP_POS.x, TRUCK_DROP_POS.y+4);
+    }
+
+    for (const dl of state.droppedLoot) {
+      ctx.fillStyle = 'rgba(255,238,88,0.45)'; ctx.beginPath(); ctx.arc(dl.x, dl.y, 12, 0, Math.PI*2); ctx.fill();
+      ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(PRODUCTS[dl.key].icon, dl.x, dl.y + 6);
+    }
+
+    drawPharmacyBuilding(PHARMACY_POS.x, PHARMACY_POS.y);
+    draw25DBaler();
+    drawStage2Gate();
+
+    ctx.fillStyle = '#c9bfae'; ctx.fillRect(ROAD_RECT.x, ROAD_RECT.y, ROAD_RECT.w, 84);
+    ctx.fillStyle = '#4e545e'; ctx.fillRect(ROAD_RECT.x, ROAD_RECT.y + 84, ROAD_RECT.w, ROAD_RECT.h - 84);
+    ctx.strokeStyle = '#f5d76e'; ctx.lineWidth = 3.5; ctx.setLineDash([26, 20]);
+    ctx.beginPath(); ctx.moveTo(ROAD_RECT.x, ROAD_RECT.y + 154); ctx.lineTo(ROAD_RECT.x + ROAD_RECT.w, ROAD_RECT.y + 154); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(58,43,28,0.78)'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(night ? '🌙 夜间街道无行人 · 露水滋润草场回血 ×1.55' : '🛣️ 牧场门前街道（走入街道后每 6 秒近距自动吆喝揽客）', SHOP_ENTRANCE_X, ROAD_RECT.y + 22);
+
+    for (const sw of soundWaves) { ctx.strokeStyle = `rgba(255,152,0,${sw.alpha})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI*2); ctx.stroke(); }
+    for (const p of state.passersby) drawVehicleOrWalker(p);
+    if (state.touristBus) drawTouristBus(state.touristBus);
+    for (const pad of getActivePads()) draw25DPad(pad);
+    for (const c of state.customers) drawCustomer(c);
+    for (const th of state.thieves) drawThief(th);
+    for (const rKey in state.helperGroups) for (const u of state.helperGroups[rKey].units) drawHelperUnit(u, rKey);
+
+    if (state.buffs.drone > 0) {
+      ctx.save(); ctx.translate(state.droneObj.x, state.droneObj.y);
+      ctx.fillStyle='#29b6f6'; ctx.beginPath(); ctx.arc(0,0,12,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+      ctx.font='15px sans-serif'; ctx.textAlign='center'; ctx.fillText('🛸',0,5); ctx.restore();
+    }
+
+    drawPlayer(state.player, night);
+
+    for (const sm of smokePuffs) { ctx.fillStyle = `rgba(255,250,240,${(sm.life/sm.maxLife)*0.55})`; ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI*2); ctx.fill(); }
+    for (const pt of particles) { ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot); ctx.globalAlpha = Math.max(0, pt.life/pt.maxLife); ctx.fillStyle = pt.color; ctx.fillRect(-pt.size/2,-pt.size/4,pt.size,pt.size*0.55); ctx.restore(); }
+    for (const t of DECOR_TREES) drawTree(t);
+
+    const nAlpha = getNightAlpha();
+    if (nAlpha > 0.01) {
+      ctx.fillStyle = `rgba(14,22,52,${nAlpha})`; ctx.fillRect(camX-40, camY-40, w/z+80, h/z+80);
+      const lights = [
+        { x: state.player.x, y: state.player.y, r: 155 },
+        { x: BALER_POS.cx, y: BALER_POS.cy, r: 130 },
+        { x: SHOP_RECT.x+380, y: SHOP_RECT.y+135, r: 245 },
+        { x: WAREHOUSE_RECT.x+170, y: WAREHOUSE_RECT.y+125, r: 175 },
+        { x: PHARMACY_POS.x, y: PHARMACY_POS.y, r: 135 }
+      ];
+      for (const m of state.machines) if (m.unlocked) lights.push({ x: m.cx, y: m.cy, r: 120 });
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const l of lights) {
+        const grad = ctx.createRadialGradient(l.x, l.y, 10, l.x, l.y, l.r);
+        grad.addColorStop(0, `rgba(255,210,115,${nAlpha*0.5})`); grad.addColorStop(1, 'rgba(255,210,115,0)');
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(l.x, l.y, l.r, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    for (const ft of floatTexts) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, ft.life/ft.maxLife);
+      ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#22180c'; ctx.fillText(ft.text, ft.x+1, ft.y+1);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+    }
+
+    ctx.restore();
+    renderMinimap();
+    renderHUD();
+  }
+
+  function renderMinimap() {
+    const sx = miniCanvas.width/WORLD_W, sy = miniCanvas.height/WORLD_H;
+    mctx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+    mctx.fillStyle = isNightTime() ? '#172236' : '#2e4229'; mctx.fillRect(0, 0, miniCanvas.width, miniCanvas.height);
+    for (const pl of state.plots) { mctx.fillStyle = pl.unlocked?'#6bc24e':'#3e5437'; mctx.fillRect(pl.x*sx, pl.y*sy, pl.w*sx, pl.h*sy); }
+    for (const f of state.fieldAds) { mctx.fillStyle='#ffd54f'; mctx.beginPath(); mctx.arc(f.x*sx, f.y*sy, 3, 0, Math.PI*2); mctx.fill(); }
+    for (const p of state.pens) { mctx.fillStyle = p.unlocked?'#b7d67e':'#635948'; mctx.fillRect(p.footprint.x*sx, p.footprint.y*sy, p.footprint.w*sx, p.footprint.h*sy); }
+    mctx.fillStyle = '#d99b1e'; mctx.fillRect((BALER_POS.cx-44)*sx, (BALER_POS.cy-33)*sy, 88*sx, 66*sy);
+    for (const m of state.machines) { mctx.fillStyle = m.unlocked ? '#e0b872' : '#736858'; mctx.fillRect((m.cx-44)*sx, (m.cy-33)*sy, 88*sx, 66*sy); }
+    mctx.fillStyle = '#c45b47'; mctx.fillRect(WAREHOUSE_RECT.x*sx, WAREHOUSE_RECT.y*sy, WAREHOUSE_RECT.w*sx, WAREHOUSE_RECT.h*sy);
+    mctx.fillStyle = '#f2d9a0'; mctx.fillRect(SHOP_RECT.x*sx, SHOP_RECT.y*sy, SHOP_RECT.w*sx, SHOP_RECT.h*sy);
+    mctx.fillStyle = isTruckUnlocked() ? '#4cc9f0' : '#6c7a89'; mctx.fillRect(TRUCK_RECT.x*sx, TRUCK_RECT.y*sy, TRUCK_RECT.w*sx, TRUCK_RECT.h*sy);
+    mctx.fillStyle = '#606670'; mctx.fillRect(ROAD_RECT.x*sx, ROAD_RECT.y*sy, ROAD_RECT.w*sx, ROAD_RECT.h*sy);
+    for (const th of state.thieves) { mctx.fillStyle='#ff1744'; mctx.beginPath(); mctx.arc(th.x*sx, th.y*sy, 3.5, 0, Math.PI*2); mctx.fill(); }
+    mctx.fillStyle = '#ffeb3b'; mctx.beginPath(); mctx.arc(state.player.x*sx, state.player.y*sy, 3.5, 0, Math.PI*2); mctx.fill();
+  }
+
+  function renderHUD() {
+    const night = isNightTime();
+    const clk = document.getElementById('hudClock');
+    clk.className = 'pill ' + (night ? 'night' : 'day');
+    clk.textContent = `${night ? '🌙' : '☀️'} 第${state.dayCount}天 · ${getClockString()}${isStaffShiftHour() ? ' (在岗)' : ' (露水)'}`;
+    document.getElementById('hudGold').textContent = state.gold;
+    document.getElementById('hudDiamonds').textContent = state.diamonds;
+    document.getElementById('hudGoal').textContent = state.stage2Unlocked
+      ? `🎉 第2关已解锁 (${getStageCompletionPct()}%)`
+      : `🏆 净利 ${getDailyNetProfit()}/${STAGE2_NET_PROFIT_GOAL}G (${getStageCompletionPct()}%)`;
+    const q = GRASS_QUALITIES[state.grassLv - 1];
+    document.getElementById('hudGrassLv').textContent = `${q.icon}Lv.${q.lv}`;
+    const dr = getDemandMultiplierRange();
+    document.getElementById('hudDemand').textContent = `${dr.minPct}%~${dr.maxPct}%`;
+    document.getElementById('hudCust').textContent = state.customers.length + (state.thieves.length ? ` (+${state.thieves.length}🦹)` : '');
+
+    const buffs = [];
+    if (state.buffs.speed > 0)  buffs.push(`<div class="pill buff">⚡ 疾跑 ${Math.ceil(state.buffs.speed)}s</div>`);
+    if (state.buffs.drone > 0)  buffs.push(`<div class="pill buff">🛸 无人机 ${Math.ceil(state.buffs.drone)}s</div>`);
+    if (state.buffs.frenzy > 0) buffs.push(`<div class="pill buff">🔥 狂暴 ${Math.ceil(state.buffs.frenzy)}s</div>`);
+    document.getElementById('hudBuffs').innerHTML = buffs.join('');
+
+    const binCur = state.player.grass, binMax = getMaxGrassBin();
+    const bagCur = getTotalBagCount(), bagMax = getMaxCargo();
+    let html = `<span class="inv-chip grass-bin ${binCur>=binMax?'full':''}">${q.icon} 草箱 ${binCur}/${binMax}</span>`;
+    html += `<span class="inv-chip ${bagCur>=bagMax?'full':''}">🎒 产物 ${bagCur}/${bagMax}</span>`;
+    html += `<span class="inv-chip">💊 ${state.player.pills}/2</span>`;
+    html += `<span class="inv-chip">🏚️ ${getWarehouseTotal()}/${state.warehouse.cap}</span>`;
+    for (const k in state.player.bag) if (state.player.bag[k] > 0) html += `<span class="inv-chip">${PRODUCTS[k].icon} ${state.player.bag[k]}</span>`;
+    document.getElementById('invBar').innerHTML = html;
+  }
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize);
+
+  // Cloud Save Modal Event Bindings
+  document.getElementById('btnCloudSave').addEventListener('click', () => { initAudio(); openSaveModal(); });
+  document.getElementById('saveCloseBtn').addEventListener('click', closeSaveModal);
+  document.getElementById('btnManualSaveNow').addEventListener('click', () => { initAudio(); saveToStorage(SAVE_KEY_AUTO, false); sfx.upgrade(); renderSaveModal(); });
+  document.getElementById('btnCopyCloud').addEventListener('click', () => {
+    const code = encodeCloudCode(serializeGameState());
+    const box = document.getElementById('cloudCodeInput');
+    box.value = code; box.select();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => document.execCommand('copy'));
+      else document.execCommand('copy');
+    } catch (_) {}
+    initAudio(); sfx.pop(); showToast('📋 云存档码已生成并复制到剪贴板！');
+  });
+  document.getElementById('btnImportCloud').addEventListener('click', () => {
+    const raw = document.getElementById('cloudCodeInput').value;
+    if (!raw.trim()) { showToast('请先在输入框粘贴云存档码！'); return; }
+    try {
+      const parsed = decodeCloudCode(raw);
+      if (applyGameState(parsed)) {
+        saveToStorage(SAVE_KEY_AUTO, true);
+        initAudio(); sfx.upgrade(); closeSaveModal();
+        showToast(`☁️ 云存档导入成功！（第${state.dayCount}天 · ${state.gold}G）`);
+      } else showToast('❌ 存档码格式无效，请检查是否复制完整！');
+    } catch (_) { showToast('❌ 存档码解析失败，请确认粘贴完整！'); }
+  });
+  document.getElementById('btnExportFile').addEventListener('click', () => {
+    const data = JSON.stringify(serializeGameState(), null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `cozy_mow_ranch_day${state.dayCount}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    showToast('⬇️ 已导出 .json 存档文件！');
+  });
+  document.getElementById('btnImportFile').addEventListener('click', () => document.getElementById('saveFileInput').click());
+  document.getElementById('saveFileInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (applyGameState(parsed)) {
+          saveToStorage(SAVE_KEY_AUTO, true);
+          initAudio(); sfx.upgrade(); closeSaveModal();
+          showToast(`☁️ 文件存档导入成功！（第${state.dayCount}天 · ${state.gold}G）`);
+        } else showToast('❌ 文件内容不是有效的牧场存档！');
+      } catch (_) { showToast('❌ 读取 .json 存档失败！'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('hudGemBtn').addEventListener('click', () => { initAudio(); openTalentModal(); });
+  document.getElementById('tlCloseBtn').addEventListener('click', closeTalentModal);
+  document.getElementById('adConfirmBtn').addEventListener('click', () => closeAdModal(true));
+  document.getElementById('adCancelBtn').addEventListener('click', () => closeAdModal(false));
+  document.getElementById('benchCloseBtn').addEventListener('click', closeBenchModal);
+  document.getElementById('whCloseBtn').addEventListener('click', closeWarehouseModal);
+  document.getElementById('whDepositAllBtn').addEventListener('click', () => { const n = depositPlayerToWarehouse(false); if (n > 0) sfx.pop(); renderWarehouseModal(); });
+  document.getElementById('whUpgradeCapBtn').addEventListener('click', () => {
+    const c = Math.round(180 * Math.pow(1.9, state.warehouse.level - 1));
+    if (state.gold < c) return;
+    state.gold -= c; state.warehouse.level++; state.warehouse.cap += 80;
+    initAudio(); sfx.upgrade(); saveToStorage(SAVE_KEY_AUTO, true); renderWarehouseModal();
+  });
+  document.getElementById('hmCloseBtn').addEventListener('click', closeHelperModal);
+  document.getElementById('deNightBtn').addEventListener('click', () => finishDaySettlement(false));
+  document.getElementById('deSleepBtn').addEventListener('click', () => finishDaySettlement(true));
+
+  document.getElementById('btnToggleDay').addEventListener('click', () => {
+    initAudio();
+    if (!state.settledToday && getDayProgressHour() < 20.0) {
+      state.dayTime = DAY_PART_LEN + 0.1; openDayEndModal();
+    } else {
+      for (const g of grassTufts) g.hp = Math.min(g.maxHp, g.hp + g.maxHp * 0.52);
+      state.dayCount++; state.dayTime = (1.8 / 14) * DAY_PART_LEN; state.settledToday = false; state.wasNight = false;
+      saveToStorage(SAVE_KEY_AUTO, true);
+      showToast(`☀️ 已跳至第 ${state.dayCount} 天 07:48，露水已滋润草场，员工即将到岗！`);
+    }
+  });
+  document.getElementById('btnZoom').addEventListener('click', () => {
+    const lv = [0.75, 1.0, 1.25]; state.zoom = lv[(lv.indexOf(state.zoom)+1)%lv.length];
+    document.getElementById('btnZoom').textContent = `🔍 ${state.zoom.toFixed(2)}x`;
+  });
+  document.getElementById('btnMute').addEventListener('click', () => { muted = !muted; document.getElementById('btnMute').textContent = muted ? '🔇 静音' : '🔊 音效'; });
+  document.getElementById('btnTestGold').addEventListener('click', () => { initAudio(); state.gold += 1000; sfx.coin(); showToast('测试金币 +1000G'); });
+  document.getElementById('btnTestGem').addEventListener('click', () => { initAudio(); state.diamonds += 10; sfx.gem(); showToast('测试钻石 +10💎'); });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    try { localStorage.removeItem(SAVE_KEY_AUTO); } catch (_) {}
+    state = createInitialState(); buildGrassField();
+    showToast('已重置牧场并清空自动存档');
+  });
+
+  window.addEventListener('beforeunload', () => { if (state) saveToStorage(SAVE_KEY_AUTO, true); });
+
+  let lastTime = 0, rafId = null;
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+    lastTime = ts; update(dt); render();
+    rafId = requestAnimationFrame(loop);
+  }
+  window.onload = () => {
+    resize();
+    const autoSaved = loadFromStorage(SAVE_KEY_AUTO);
+    if (autoSaved && applyGameState(autoSaved)) {
+      showToast(`☁️ 已自动续档：第${state.dayCount}天 · ${state.gold}G（完成度 ${getStageCompletionPct()}%）`);
+    } else {
+      state = createInitialState(); buildGrassField();
+    }
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTime = performance.now(); rafId = requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>

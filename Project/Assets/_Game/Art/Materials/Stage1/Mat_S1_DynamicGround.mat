@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_S1_DynamicGround
+  m_Shader: {fileID: 4800000, guid: 1761b5abdceef2140bfa526b050eb892, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AsphaltTex:
+        m_Texture: {fileID: 2800000, guid: 95c0b0c01538f5442a90326f0705e00c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: c5867a34bcb471a499f4fd5319c08910, type: 3}
+        m_Scale: {x: 0.868, y: 1.0007}
+        m_Offset: {x: 0.0623, y: -0.0076}
+    - _DirtTex:
+        m_Texture: {fileID: 2800000, guid: b595e6caae6e8574ab0697a211a916e9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 2800000, guid: 9219ac64acd742140b9a49aefd8beb48, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SidewalkTex:
+        m_Texture: {fileID: 2800000, guid: 33c50c4f079d0d64bb0f4a08c6ca734c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SouthStreetTex:
+        m_Texture: {fileID: 2800000, guid: aec27fbabfd77b14bb51ddc150817530, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StoneTex:
+        m_Texture: {fileID: 2800000, guid: 42a0b99a439f4e54bbb1d4b87d45b8e2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WoodTex:
+        m_Texture: {fileID: 2800000, guid: 10e4f4173c4b37549a0ababead409150, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CornerRadius: 0.85
+    - _EdgeNoiseAmp: 0.18
+    - _EdgeSoftness: 0.1
+    - _NoiseScale: 0.8
+    - _ShadowStrength: 0.72
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _ChickenDirtA: {r: 0.769, g: 0.561, b: 0.314, a: 1}
+    - _ChickenDirtB: {r: 0.69, g: 0.475, b: 0.243, a: 1}
+    - _ChickenRect: {r: -3.55, g: 4.8, b: 6, a: 2.6}
+    - _CowRect: {r: -1.55, g: 20.2, b: 4, a: 2.6}
+    - _GrassColorA: {r: 0.482, g: 0.714, b: 0.231, a: 1}
+    - _GrassColorB: {r: 0.557, g: 0.784, b: 0.271, a: 1}
+    - _PastureColor: {r: 0.6, g: 0.77, b: 0.24, a: 1}
+    - _PastureTrample: {r: 0.76, g: 0.68, b: 0.4, a: 1}
+    - _ShadowTint: {r: 0.36, g: 0.48, b: 0.78, a: 1}
+    - _SheepRect: {r: -1.55, g: 12.5, b: 4, a: 2.6}
+  m_BuildTextureStacks: []

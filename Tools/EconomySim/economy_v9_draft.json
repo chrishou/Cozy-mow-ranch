@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "name": "Cozy Mow Ranch economy config",
+    "version": "v9.0-draft-sim1",
+    "note": "单一数据源草案：模拟器读取本文件；后续由配置表导出覆盖，demo 与团结引擎共用。"
+  },
+  "time": {
+    "dayLen": 300,
+    "dayPart": 270,
+    "startHour": 8.0,
+    "shiftStart": 8.0,
+    "shiftEnd": 20.0,
+    "nightGrowthMult": 1.55
+  },
+  "map": {
+    "distScale": 0.58,
+    "detour": 1.2,
+    "nodes": {
+      "plot0": [537, 857], "plot1": [272, 857], "plot2": [537, 412], "plot3": [272, 412],
+      "trough_cow": [882, 252], "trough_sheep": [882, 556], "trough_chicken": [882, 860],
+      "pen_cow": [1142, 252], "pen_sheep": [1142, 556], "pen_chicken": [1142, 860],
+      "m_cheese": [1565, 228], "m_loom": [1565, 532], "m_bakery": [1565, 836],
+      "baler": [560, 1188], "shop": [1180, 1175], "cashier": [1520, 1162], "street": [1190, 1600],
+      "warehouse": [1770, 925], "truck": [1620, 1414], "bench": [765, 715], "pavilion": [765, 220],
+      "pharmacy": [765, 465], "talent": [1340, 1375], "hut_mower": [765, 335], "hut_vet": [765, 575],
+      "hut_workshop": [1565, 992], "hut_security": [1040, 1375]
+    }
+  },
+  "player": {
+    "walkSpeed": 185,
+    "mowSpeed": 205,
+    "padHold": 1.15,
+    "dropHold": 0.95,
+    "mowTick": 0.22,
+    "tuftArea": 900,
+    "mowEfficiency": 0.7,
+    "startGold": 60,
+    "shoutCustomersPerSec": 0.4,
+    "shoutSessionSec": 10
+  },
+  "grass": {
+    "tuftsPerPlot": 91,
+    "plotCosts": [0, 110, 325, 800],
+    "matureThreshold": 0.75,
+    "qualityCosts": [0, 130, 390, 1000, 2400]
+  },
+  "grassModes": {
+    "A_oneHit_crit": {
+      "desc": "制作已确认方案：全草质一刀秒割；草质提供再生加速+售价倍率；刀片攻击线替换为金草暴击",
+      "oneHit": true,
+      "regrow": [60, 52, 45, 38, 32],
+      "valueMult": [1.0, 1.25, 1.55, 1.9, 2.3],
+      "yield": [1, 1, 1, 1, 1],
+      "hp": [1, 1, 1, 1, 1],
+      "critLine": true,
+      "atkLine": false
+    },
+    "B_hp_atk_chase": {
+      "desc": "制作原始意图（重平衡版）：草质提升血量+单棵产量，玩家需追升刀片攻击；草质不再提供全局售价倍率",
+      "oneHit": false,
+      "regrow": [60, 57, 54, 51, 48],
+      "valueMult": [1.0, 1.0, 1.0, 1.0, 1.0],
+      "yield": [1.0, 1.4, 1.8, 2.3, 2.8],
+      "hp": [10, 30, 65, 105, 150],
+      "critLine": false,
+      "atkLine": true
+    }
+  },
+  "mower": {
+    "radius": { "base": 36, "step": 9, "maxLv": 6, "costBase": 75, "costMult": 1.9 },
+    "bin": { "base": 20, "step": 10, "maxLv": 5, "costBase": 55, "costMult": 1.8 },
+    "cargo": { "base": 14, "step": 8, "maxLv": 5, "costBase": 65, "costMult": 1.85 },
+    "atk": { "maxLv": 6, "costBase": 60, "costMult": 1.85 },
+    "crit": { "rates": [0.05, 0.10, 0.15, 0.20, 0.25], "mult": 2, "costBase": 60, "costMult": 1.85 }
+  },
+  "pens": [
+    { "key": "chicken", "prod": "egg", "machine": "bakery", "unlock": 0, "requires": null,
+      "expand": [160, 475], "caps": [3, 5, 8], "animalBase": 70, "animalMult": 1.45,
+      "troughCaps": [40, 80, 140], "troughCosts": [90, 260], "meal": 4, "cd": 12,
+      "qtyCosts": [175, 475, 1200], "eggCaps": [8, 12, 16] },
+    { "key": "sheep", "prod": "wool", "machine": "loom", "unlock": 240, "requires": null,
+      "expand": [375, 1050], "caps": [2, 4, 7], "animalBase": 160, "animalMult": 1.5,
+      "troughCaps": [55, 110, 180], "troughCosts": [150, 410], "meal": 7, "cd": 15,
+      "qtyCosts": [325, 800, 1800] },
+    { "key": "cow", "prod": "milk", "machine": "cheese", "unlock": 675, "requires": "sheep",
+      "expand": [900, 2250], "caps": [2, 4, 7], "animalBase": 350, "animalMult": 1.55,
+      "troughCaps": [75, 145, 230], "troughCosts": [260, 700], "meal": 11, "cd": 18,
+      "qtyCosts": [550, 1300, 2900] }
+  ],
+  "animal": { "eatOverhead": 2.5, "mealScalesWithQty": false },
+  "products": {
+    "hayBale": 25, "egg": 20, "cake": 60, "wool": 45, "sweater": 136, "milk": 95, "cheese": 280
+  },
+  "machines": [
+    { "key": "bakery", "in": "egg", "out": "cake", "unlock": 190, "upg": [325, 800], "cd": 10, "hopper": [10, 20, 35] },
+    { "key": "loom", "in": "wool", "out": "sweater", "unlock": 475, "upg": [700, 1600], "cd": 13, "hopper": [8, 16, 28] },
+    { "key": "cheese", "in": "milk", "out": "cheese", "unlock": 1100, "upg": [1400, 3000], "cd": 16, "hopper": [6, 12, 20] }
+  ],
+  "machineCommon": { "inputPerCraft": 2, "speedPerLv": 0.4, "outCap": 8 },
+  "baler": { "hopper": [80, 140, 200], "outCap": [16, 22, 30], "cd": [3.0, 2.1, 1.3], "costs": [0, 160, 390], "grassPerBale": 10 },
+  "shop": { "shelfCosts": [0, 80, 210, 450, 900, 1700], "shelfCap": 6, "checkoutSec": 1.6, "maxCheckoutRate": 3.5 },
+  "warehouse": { "cap": 120, "step": 80, "costBase": 180, "costMult": 1.9, "buyWhenFullPct": 0.85 },
+  "customers": {
+    "passiveMin": 9.0, "passiveMax": 11.5, "maxInShop": 26, "browseSec": 6.4, "waitSec": 14,
+    "inStockWeight": 0.8
+  },
+  "thieves": { "enableDay": 3, "minShelves": 2, "chance": 0.10, "stealAvg": 3.5, "recoverWithSecurity": 0.9, "recoverWithout": 0.35 },
+  "sickness": { "min": 180, "max": 320, "chance": 0.45, "vetCureSec": 6 },
+  "helpers": {
+    "baseSpeed": 115, "speedPerLv": 0.28, "maxSpeedLv": 5, "hireMult": 1.65, "speedCostMult": 1.75,
+    "mowerCutRate": 1.2, "eggCarry": 1, "workshopCarry": 1, "workshopFeedCarry": 3,
+    "roles": {
+      "mower":       { "max": 3, "hire": 225,  "spd": 110, "wage": 18, "requires": null },
+      "pen_chicken": { "max": 2, "hire": 275,  "spd": 120, "wage": 20, "requires": "pen:chicken" },
+      "cashier":     { "max": 2, "hire": 300,  "spd": 130, "wage": 24, "requires": "shelves:2" },
+      "vet":         { "max": 2, "hire": 350,  "spd": 140, "wage": 26, "requires": "pen:sheep" },
+      "security":    { "max": 2, "hire": 320,  "spd": 145, "wage": 28, "requires": "thieves" },
+      "pen_sheep":   { "max": 2, "hire": 550,  "spd": 180, "wage": 28, "requires": "pen:sheep" },
+      "workshop":    { "max": 2, "hire": 750,  "spd": 220, "wage": 34, "requires": "machine" },
+      "pen_cow":     { "max": 2, "hire": 1100, "spd": 280, "wage": 40, "requires": "pen:cow" }
+    }
+  },
+  "truck": { "unlockPct": 50, "stay": 35, "cd": 40, "dailyCap": 5, "gemCoef": 0.12, "gemExp": 0.5, "gemCap": 15, "minWarehouseItems": 8 },
+  "talents": [
+    { "key": "speed", "costs": [7, 14, 23, 34, 50], "per": 0.10 },
+    { "key": "wage",  "costs": [9, 18, 30, 44, 60], "per": 0.10 },
+    { "key": "shelf", "costs": [11, 25, 46], "per": 2 },
+    { "key": "grass", "costs": [7, 14, 23, 34, 50], "per": 0.15 }
+  ],
+  "sim": { "days": 12, "dt": 0.25, "seeds": 6 }
+}

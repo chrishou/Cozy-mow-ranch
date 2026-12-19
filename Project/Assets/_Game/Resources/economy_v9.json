@@ -1,0 +1,1009 @@
+{
+    "meta": {
+        "project": "Cozy Mow Ranch (暖阳割草牧场)",
+        "version": "9.0.1-option-c",
+        "status": "LOCKED_SSOT",
+        "ssot_gdd_url": "https://docs.google.com/document/d/1BVH-UhuHGcEKcRJvQVTFxl9lKVAA1EsudIui4v-TMfs/edit",
+        "ssot_sheet_url": "https://docs.google.com/spreadsheets/d/1JtW3GI93SjoUt6vFerxf6l7y51548mEOjJFxIaRrcpk/edit",
+        "tuanjie_engine": "1.11.1 (2022.3.62t18) + URP Mobile Forward",
+        "map_aspect_ratio": "9:16"
+    },
+    "time_and_progression": {
+        "day_total_sec": 300,
+        "day_sec": 270,
+        "night_sec": 30,
+        "day_start_hour": 8,
+        "night_start_hour": 20,
+        "night_dew_regrow_mult": 1.55,
+        "settlement_ui": {
+            "mode": "lightweight_top_banner",
+            "double_profit_ad_expires_game_hour": 12
+        },
+        "stage2_gate": {
+            "min_completion_ratio": 0.75,
+            "min_net_per_min": 1350,
+            "metric": "net_per_minute"
+        },
+        "confirm_rings": {
+            "build_or_upgrade_sec": 1.15,
+            "machine_or_baler_feed_sec": 0.95
+        },
+        "player_base_speed_px_s": 300,
+        "cash_magnet_radius_px": 65,
+        "starting_gold": 60,
+        "mower_mount_speed_mult": 1.08,
+        "mount_mower_only_inside_plots": false,
+        "mount_mower_in_grass_frame": true,
+        "mower_auto_return_speed_px_s": 340,
+        "ranch_stars": [
+            { "star": 1, "name": "萌芽小院", "perk": "起步畜牧与步行客流", "shelf_bonus": 0, "cust_cd_mult": 1.0, "truck_gem_mult": 1.0 },
+            { "star": 2, "name": "暖阳鸡蛋铺", "perk": "解锁单车客流，来店提速 10%", "shelf_bonus": 0, "cust_cd_mult": 0.90, "truck_gem_mult": 1.0 },
+            { "star": 3, "name": "繁忙直营店", "perk": "解锁三轮车客流(3客)，货架容量 +1", "shelf_bonus": 1, "cust_cd_mult": 0.85, "truck_gem_mult": 1.0 },
+            { "star": 4, "name": "绵羊织布庄", "perk": "解锁小汽车客流(4客)，开放批量收购车", "shelf_bonus": 1, "cust_cd_mult": 0.80, "truck_gem_mult": 1.0 },
+            { "star": 5, "name": "黄金奶酪庄园", "perk": "收购车钻石 +20%，货架容量再 +1", "shelf_bonus": 2, "cust_cd_mult": 0.75, "truck_gem_mult": 1.20 }
+        ]
+    },
+    "grass_system": {
+        "option": "C_blade_paired_with_yield_and_mild_premium",
+        "mature_harvest_hp_ratio": 0.75,
+        "max_hits_hard_cap": 3,
+        "hit_interval_sec": 0.22,
+        "helper_fixed_yield_per_tuft": 1,
+        "helper_must_damage_real_tuft": true,
+        "tufts_per_plot": 235,
+        "total_tufts": 940,
+        "grid_per_plot": {
+            "cols": 23,
+            "rows": 10,
+            "pitch_px": 22
+        },
+        "plots": [
+            {
+                "id": "plot_1",
+                "name": "草场1(初始)",
+                "region": "top_right",
+                "unlock_cost": 0,
+                "tufts": 230,
+                "x": 686,
+                "y": 1448,
+                "w": 488,
+                "h": 212
+            },
+            {
+                "id": "plot_2",
+                "name": "草场2",
+                "region": "bottom_right",
+                "unlock_cost": 110,
+                "tufts": 230,
+                "x": 686,
+                "y": 1748,
+                "w": 488,
+                "h": 212
+            },
+            {
+                "id": "plot_3",
+                "name": "草场3",
+                "region": "top_left",
+                "unlock_cost": 325,
+                "tufts": 240,
+                "x": 104,
+                "y": 1448,
+                "w": 506,
+                "h": 212
+            },
+            {
+                "id": "plot_4",
+                "name": "草场4",
+                "region": "bottom_left",
+                "unlock_cost": 800,
+                "tufts": 240,
+                "x": 104,
+                "y": 1748,
+                "w": 506,
+                "h": 212
+            }
+        ],
+        "tiers": [
+            {
+                "lv": 1,
+                "name": "嫩绿牧草",
+                "hp": 10,
+                "player_yield": 1,
+                "price_mult": 1,
+                "regrow_day_sec": 130,
+                "mature_75_sec": 97.5,
+                "upgrade_cost": 0
+            },
+            {
+                "lv": 2,
+                "name": "三叶嫩草",
+                "hp": 32,
+                "player_yield": 1.2,
+                "price_mult": 1.15,
+                "regrow_day_sec": 118,
+                "mature_75_sec": 88.5,
+                "upgrade_cost": 130
+            },
+            {
+                "lv": 3,
+                "name": "紫花苜蓿",
+                "hp": 65,
+                "player_yield": 1.45,
+                "price_mult": 1.3,
+                "regrow_day_sec": 106,
+                "mature_75_sec": 79.5,
+                "upgrade_cost": 390
+            },
+            {
+                "lv": 4,
+                "name": "金穗麦草",
+                "hp": 105,
+                "player_yield": 1.7,
+                "price_mult": 1.45,
+                "regrow_day_sec": 95,
+                "mature_75_sec": 71.25,
+                "upgrade_cost": 1000
+            },
+            {
+                "lv": 5,
+                "name": "星辉灵草",
+                "hp": 150,
+                "player_yield": 2,
+                "price_mult": 1.65,
+                "regrow_day_sec": 85,
+                "mature_75_sec": 63.75,
+                "upgrade_cost": 2400
+            }
+        ]
+    },
+    "mower_bench": {
+        "atk": {
+            "max_lv": 5,
+            "paired_hp_values": [
+                10,
+                32,
+                65,
+                105,
+                150
+            ],
+            "cost_base": 60,
+            "cost_mult": 1.85,
+            "frenzy_buff_mult": 2.5
+        },
+        "radius": {
+            "max_lv": 5,
+            "base_px": 36,
+            "step_px": 9,
+            "cost_base": 75,
+            "cost_mult": 1.9
+        },
+        "grass_bin": {
+            "max_lv": 10,
+            "values": [
+                20,
+                30,
+                40,
+                50,
+                60,
+                75,
+                90,
+                110,
+                130,
+                155
+            ],
+            "cost_base": 55,
+            "cost_mult": 1.8,
+            "strict_cap": true,
+            "upgrade_costs": [
+                55,
+                99,
+                178,
+                321,
+                580,
+                980,
+                1600,
+                2550,
+                3900
+            ]
+        },
+        "product_bag": {
+            "max_lv": 10,
+            "values": [
+                14,
+                22,
+                30,
+                38,
+                46,
+                56,
+                66,
+                78,
+                90,
+                104
+            ],
+            "cost_base": 65,
+            "cost_mult": 1.85,
+            "strict_cap": true,
+            "upgrade_costs": [
+                65,
+                120,
+                222,
+                412,
+                760,
+                1300,
+                2150,
+                3400,
+                5200
+            ]
+        },
+        "evolution_tiers": [
+            {
+                "tier": 1,
+                "name": "迷你单刀红车",
+                "speed_bonus": 0.0,
+                "tick_sec": 0.22
+            },
+            {
+                "tier": 2,
+                "name": "宽幅双刀农机",
+                "speed_bonus": 0.05,
+                "tick_sec": 0.205
+            },
+            {
+                "tier": 3,
+                "name": "蓝钢三刀拖拉机",
+                "speed_bonus": 0.1,
+                "tick_sec": 0.19
+            },
+            {
+                "tier": 4,
+                "name": "黄金联合收割机",
+                "speed_bonus": 0.15,
+                "tick_sec": 0.175
+            },
+            {
+                "tier": 5,
+                "name": "星辉涡轮巨无霸",
+                "speed_bonus": 0.2,
+                "tick_sec": 0.16
+            }
+        ]
+    },
+    "pens": {
+        "qty_upgrade_multiplies_grass": false,
+        "sick_interval_sec": [
+            180,
+            320
+        ],
+        "sick_chance": 0.45,
+        "heal_duration_sec": 2.4,
+        "vet_heal_duration_sec": 2.6,
+        "night_sleep_hours": [
+            20,
+            6
+        ],
+        "dynamic_pen_sizes_px": [
+            {
+                "lv": 1,
+                "w": 240,
+                "h": 140
+            },
+            {
+                "lv": 2,
+                "w": 310,
+                "h": 175
+            },
+            {
+                "lv": 3,
+                "w": 380,
+                "h": 210
+            }
+        ],
+        "items": {
+            "chicken": {
+                "name": "蛋鸡场",
+                "unlock_cost": 0,
+                "expand_costs": [
+                    0,
+                    160,
+                    475
+                ],
+                "animal_caps": [
+                    3,
+                    5,
+                    7
+                ],
+                "buy_base_cost": 70,
+                "buy_cost_mult": 1.45,
+                "trough_caps": [
+                    40,
+                    80,
+                    140,
+                    220,
+                    320,
+                    440,
+                    580,
+                    750
+                ],
+                "trough_upgrade_costs": [
+                    0,
+                    90,
+                    260,
+                    520,
+                    950,
+                    1600,
+                    2600,
+                    4000
+                ],
+                "grass_per_eat": 4,
+                "prod_cd_sec": 12,
+                "qty_upgrade_costs": [
+                    0,
+                    175,
+                    475,
+                    1200
+                ],
+                "floor_egg_caps": [
+                    12,
+                    18,
+                    24
+                ],
+                "raw_product": "egg"
+            },
+            "sheep": {
+                "name": "绵羊场",
+                "unlock_cost": 240,
+                "expand_costs": [
+                    0,
+                    375,
+                    1050
+                ],
+                "animal_caps": [
+                    2,
+                    4,
+                    6
+                ],
+                "buy_base_cost": 160,
+                "buy_cost_mult": 1.5,
+                "trough_caps": [
+                    55,
+                    110,
+                    180,
+                    280,
+                    400,
+                    550,
+                    720,
+                    920
+                ],
+                "trough_upgrade_costs": [
+                    0,
+                    150,
+                    410,
+                    820,
+                    1450,
+                    2400,
+                    3800,
+                    5800
+                ],
+                "grass_per_eat": 7,
+                "prod_cd_sec": 15,
+                "qty_upgrade_costs": [
+                    0,
+                    325,
+                    800,
+                    1800
+                ],
+                "raw_product": "wool"
+            },
+            "cow": {
+                "name": "奶牛场",
+                "unlock_cost": 670,
+                "expand_costs": [
+                    0,
+                    900,
+                    2250
+                ],
+                "animal_caps": [
+                    2,
+                    4,
+                    6
+                ],
+                "buy_base_cost": 350,
+                "buy_cost_mult": 1.55,
+                "trough_caps": [
+                    75,
+                    145,
+                    230,
+                    350,
+                    500,
+                    680,
+                    900,
+                    1150
+                ],
+                "trough_upgrade_costs": [
+                    0,
+                    260,
+                    700,
+                    1350,
+                    2300,
+                    3700,
+                    5600,
+                    8200
+                ],
+                "grass_per_eat": 11,
+                "prod_cd_sec": 18,
+                "qty_upgrade_costs": [
+                    0,
+                    550,
+                    1300,
+                    2900
+                ],
+                "raw_product": "milk"
+            }
+        },
+        "poop_system": {
+            "poop_chance_on_prod": 0.35,
+            "max_poops_per_pen": 10,
+            "sick_poop_threshold": 4,
+            "sick_speed_bonus_per_excess_poop": 0.45,
+            "sick_chance_bonus_per_excess_poop": 0.1,
+            "max_sick_chance": 0.95,
+            "player_clean_radius_px": 38,
+            "vet_auto_cleans_poop": true
+        }
+    },
+    "processing_and_pricing": {
+        "machine_speed_bonus_per_lv": 0.65,
+        "player_overclock_mult": 2.2,
+        "machines": {
+            "hay_baler": {
+                "name": "草加工机(干草打包机)",
+                "input_item": "grass",
+                "input_qty": 10,
+                "output_item": "hay_bale",
+                "output_qty": 1,
+                "hopper_caps": [
+                    80,
+                    140,
+                    200
+                ],
+                "upgrade_costs": [
+                    0,
+                    160,
+                    390
+                ],
+                "process_sec_by_lv": [
+                    3,
+                    2.1,
+                    1.3
+                ],
+                "output_caps": [
+                    16,
+                    22,
+                    30
+                ],
+                "overclock_mult": 1.8
+            },
+            "bakery": {
+                "name": "烘焙坊",
+                "input_item": "egg",
+                "input_qty": 2,
+                "output_item": "cake",
+                "output_qty": 1,
+                "build_and_upgrade_costs": [
+                    190,
+                    325,
+                    800
+                ],
+                "base_process_sec": 10,
+                "hopper_caps": [
+                    10,
+                    20,
+                    35
+                ],
+                "output_cap": 8
+            },
+            "loom": {
+                "name": "织布机",
+                "input_item": "wool",
+                "input_qty": 2,
+                "output_item": "sweater",
+                "output_qty": 1,
+                "build_and_upgrade_costs": [
+                    475,
+                    700,
+                    1600
+                ],
+                "base_process_sec": 13,
+                "hopper_caps": [
+                    8,
+                    16,
+                    28
+                ],
+                "output_cap": 8
+            },
+            "cheese_maker": {
+                "name": "奶酪坊",
+                "input_item": "milk",
+                "input_qty": 2,
+                "output_item": "cheese",
+                "output_qty": 1,
+                "build_and_upgrade_costs": [
+                    1100,
+                    1400,
+                    3000
+                ],
+                "base_process_sec": 16,
+                "hopper_caps": [
+                    6,
+                    12,
+                    20
+                ],
+                "output_cap": 8
+            }
+        },
+        "products": {
+            "hay_bale": {
+                "name": "干草捆",
+                "grass_equiv": 10,
+                "base_price": 25,
+                "gold_per_grass": 2.5
+            },
+            "egg": {
+                "name": "鸡蛋",
+                "grass_equiv": 4,
+                "base_price": 20,
+                "gold_per_grass": 5
+            },
+            "cake": {
+                "name": "蛋糕",
+                "grass_equiv": 8,
+                "base_price": 60,
+                "gold_per_grass": 7.5
+            },
+            "wool": {
+                "name": "羊毛",
+                "grass_equiv": 7,
+                "base_price": 45,
+                "gold_per_grass": 6.43
+            },
+            "sweater": {
+                "name": "毛衣",
+                "grass_equiv": 14,
+                "base_price": 136,
+                "gold_per_grass": 9.71
+            },
+            "milk": {
+                "name": "鲜奶",
+                "grass_equiv": 11,
+                "base_price": 95,
+                "gold_per_grass": 8.64
+            },
+            "cheese": {
+                "name": "奶酪",
+                "grass_equiv": 22,
+                "base_price": 280,
+                "gold_per_grass": 12.73
+            }
+        }
+    },
+    "helpers": {
+        "shift_hours": [
+            8,
+            20
+        ],
+        "hire_cost_mult": 1.65,
+        "speed_cost_mult": 1.75,
+        "speed_max_lv": 5,
+        "roles": [
+            {
+                "id": "mower",
+                "name": "割草工",
+                "max_count": 3,
+                "first_hire_cost": 225,
+                "speed_base_cost": 110,
+                "daily_wage": 75,
+                "grass_yield_override": 1
+            },
+            {
+                "id": "pen_chicken",
+                "name": "蛋鸡牧工",
+                "max_count": 2,
+                "first_hire_cost": 275,
+                "speed_base_cost": 120,
+                "daily_wage": 85
+            },
+            {
+                "id": "cashier",
+                "name": "商店收银",
+                "max_count": 2,
+                "first_hire_cost": 300,
+                "speed_base_cost": 130,
+                "daily_wage": 100
+            },
+            {
+                "id": "vet",
+                "name": "牧场兽医",
+                "max_count": 2,
+                "first_hire_cost": 350,
+                "speed_base_cost": 140,
+                "daily_wage": 110
+            },
+            {
+                "id": "security",
+                "name": "保洁保安",
+                "max_count": 2,
+                "first_hire_cost": 320,
+                "speed_base_cost": 145,
+                "daily_wage": 118,
+                "duties": [
+                    "chase_raccoon",
+                    "sweep_shop_trash"
+                ]
+            },
+            {
+                "id": "pen_sheep",
+                "name": "绵羊牧工",
+                "max_count": 2,
+                "first_hire_cost": 550,
+                "speed_base_cost": 180,
+                "daily_wage": 118
+            },
+            {
+                "id": "workshop",
+                "name": "工坊技工",
+                "max_count": 2,
+                "first_hire_cost": 750,
+                "speed_base_cost": 220,
+                "daily_wage": 142
+            },
+            {
+                "id": "pen_cow",
+                "name": "奶牛牧工",
+                "max_count": 2,
+                "first_hire_cost": 1100,
+                "speed_base_cost": 280,
+                "daily_wage": 168
+            }
+        ],
+        "base_speed_px_s": 175,
+        "speed_bonus_per_lv": 0.28,
+        "mower_cut_rate_tufts_s": 0.9,
+        "mower_carry_base": 4,
+        "mower_carry_per_lv": 1,
+        "egg_carry_per_trip": 1,
+        "workshop_carry_per_trip": 1,
+        "workshop_feed_carry_per_trip": 3
+    },
+    "shop_and_events": {
+        "shelves_unlock_costs": [
+            0,
+            80,
+            210,
+            450,
+            900,
+            1700
+        ],
+        "shelf_base_cap": 6,
+        "shelf_cap_bonus_per_talent_lv": 2,
+        "cashier_checkout_sec": 1.6,
+        "customer_impatient_wait_sec": 14,
+        "customer_demand_weighting": {
+            "in_stock_weight": 0.8,
+            "unlocked_out_of_stock_weight": 0.2
+        },
+        "warehouse": {
+            "base_cap": 120,
+            "cap_step": 80,
+            "upgrade_cost_base": 180,
+            "upgrade_cost_mult": 1.9
+        },
+        "pharmacy": {
+            "max_pills_held": 2
+        },
+        "raccoon_thief": {
+            "visual_theme": "cute_masked_raccoon_or_fox",
+            "unlock_min_shelves": 2,
+            "unlock_min_day": 3,
+            "spawn_chance": 0.1,
+            "hp": 3,
+            "max_active": 2,
+            "steal_target_count": [
+                3,
+                4
+            ],
+            "drop_items_per_hit": 1
+        },
+        "street_shout": {
+            "trigger_min_y": 1880,
+            "interval_sec": 6,
+            "active_sec": 1.2,
+            "radius_px": 190
+        },
+        "street_traffic": {
+            "passerby_spawn_interval_sec": [
+                1.7,
+                3.0
+            ],
+            "max_active_passersby": 12,
+            "car_spawn_interval_sec": [
+                4.0,
+                5.5
+            ],
+            "max_active_cars": 2,
+            "car_speed": 3.2,
+            "car_target_size": 2.9,
+            "car_passenger_unlock_star": 4,
+            "car_riders": 4,
+            "initial_car_positions_x": [
+                -6.0,
+                7.0
+            ]
+        },
+        "passive_customer_interval_sec": [
+            9.0,
+            11.5
+        ],
+        "max_customers_in_shop": 8,
+        "customer_browse_sec": [
+            2.2,
+            4.6
+        ],
+        "customer_qty_cap": 6,
+        "shop_environment": {
+            "max_score": 100,
+            "litter_chance_on_buy": 0.38,
+            "max_trash_on_floor": 10,
+            "penalty_per_trash": 12,
+            "dirty_walkout_threshold": 65,
+            "player_sweep_radius_px": 42
+        },
+        "shop_capacity_levels": {
+            "max_lv": 6,
+            "caps": [
+                8,
+                10,
+                12,
+                15,
+                18,
+                22
+            ],
+            "upgrade_costs": [
+                0,
+                180,
+                420,
+                900,
+                1800,
+                3200
+            ]
+        }
+    },
+    "wholesale_and_diamonds": {
+        "unlock_completion_ratio": 0.35,
+        "unlock_min_star": 4,
+        "stay_sec": 45,
+        "cooldown_sec": 30,
+        "max_trucks_per_game_day": 5,
+        "targeted_orders": {
+            "enabled": true,
+            "gold_premium_mult": 1.15,
+            "full_order_gem_mult": 1.5,
+            "partial_departure_pays": true
+        },
+        "diamond_formula": {
+            "expression": "min(18, max(1, round(0.20 * total_value^0.5)))",
+            "coeff": 0.2,
+            "exponent": 0.5,
+            "min_per_truck": 1,
+            "max_per_truck": 18
+        },
+        "cross_stage_talents": {
+            "total_diamond_budget": 500,
+            "stage2_assumed_talent_progress": 0.35,
+            "trees": {
+                "speed": {
+                    "name": "永久疾行",
+                    "max_lv": 5,
+                    "effect_per_lv": "+10% move_speed",
+                    "total_cost": 128,
+                    "costs": [
+                        8,
+                        13,
+                        21,
+                        33,
+                        53
+                    ]
+                },
+                "wage": {
+                    "name": "精简人事",
+                    "max_lv": 5,
+                    "effect_per_lv": "-10% daily_wage",
+                    "total_cost": 150,
+                    "costs": [
+                        9,
+                        15,
+                        24,
+                        39,
+                        63
+                    ]
+                },
+                "shelf": {
+                    "name": "扩充货架",
+                    "max_lv": 3,
+                    "effect_per_lv": "+2 shelf_cap",
+                    "total_cost": 95,
+                    "costs": [
+                        18,
+                        29,
+                        48
+                    ]
+                },
+                "grass": {
+                    "name": "丰茂草场",
+                    "max_lv": 5,
+                    "effect_per_lv": "+15% regrow_rate",
+                    "total_cost": 127,
+                    "costs": [
+                        8,
+                        13,
+                        20,
+                        33,
+                        53
+                    ]
+                }
+            }
+        }
+    },
+    "monetization_and_offline": {
+        "daily_cap_reset_clock": "server_real_calendar_day_00_00",
+        "main_rewarded_ads": {
+            "settlement_2x": {
+                "real_day_cap": 5,
+                "cooldown_sec": 180,
+                "expires_next_game_hour": 12
+            },
+            "offline_2x": {
+                "real_day_cap": 5,
+                "cooldown_sec": 180
+            },
+            "tour_bus": {
+                "real_day_cap": 4,
+                "cooldown_sec": 240,
+                "allowed_game_hours": [
+                    8,
+                    18
+                ],
+                "mutates_game_clock": false,
+                "spawn_customers": 14
+            },
+            "wholesale_2x": {
+                "real_day_cap": 5,
+                "cooldown_sec": 180,
+                "min_completion_ratio": 0.35
+            }
+        },
+        "field_pickup_ads": {
+            "shared_real_day_cap": 10,
+            "lifetime_sec": 40,
+            "blink_last_sec": 8,
+            "items": [
+                {
+                    "id": "frenzy_blade",
+                    "duration_sec": 60,
+                    "atk_mult": 2.5
+                },
+                {
+                    "id": "mower_drone",
+                    "duration_sec": 180
+                },
+                {
+                    "id": "turbo_sprint",
+                    "duration_sec": 180,
+                    "speed_mult": 1.65
+                }
+            ]
+        },
+        "offline_earnings": {
+            "lookback_game_days": 3,
+            "rate_of_avg_net_per_min": 0.25,
+            "max_minutes": 180,
+            "grants_diamonds": false,
+            "uses_server_time": true,
+            "requires_settled_day": true
+        }
+    },
+    "map_layout_portrait_9_16": {
+        "world": {
+            "w": 1440,
+            "h": 2560,
+            "outer_margin": 40,
+            "pixels_per_meter_3d": 40,
+            "world_3d_meters": {
+                "w": 36.0,
+                "h": 64.0
+            },
+            "recommended_camera_view_width_px": 700,
+            "recommended_camera_view_width_m": 17.5,
+            "north_scenic_mountain_ext_px": 320
+        },
+        "left_service_strip": {
+            "pharmacy": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+            "vet_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 },
+            "grass_pavilion": { "cx": 635, "cy": 1578, "w": 44, "h": 44 },
+            "mower_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 }
+        },
+        "pen_pipelines": {
+            "cow": {
+                "pen_max_rect": { "x": 130, "y": 210, "w": 570, "h": 190 },
+                "trough": { "cx": 665, "cy": 305, "w": 52, "h": 110 },
+                "processor": { "id": "cheese_maker", "cx": 1215, "cy": 1195, "w": 110, "h": 90 },
+                "manage_pad": { "cx": 415, "cy": 425, "w": 44, "h": 44 },
+                "processor_upgrade_pad": { "cx": 1045, "cy": 1245, "w": 44, "h": 44 },
+                "trough_upgrade_pad": { "cx": 765, "cy": 305, "w": 44, "h": 44, "compact": true }
+            },
+            "sheep": {
+                "pen_max_rect": { "x": 130, "y": 515, "w": 570, "h": 190 },
+                "trough": { "cx": 665, "cy": 610, "w": 52, "h": 110 },
+                "processor": { "id": "loom", "cx": 1215, "cy": 905, "w": 110, "h": 90 },
+                "manage_pad": { "cx": 415, "cy": 730, "w": 44, "h": 44 },
+                "processor_upgrade_pad": { "cx": 1045, "cy": 955, "w": 44, "h": 44 },
+                "trough_upgrade_pad": { "cx": 765, "cy": 610, "w": 44, "h": 44, "compact": true }
+            },
+            "chicken": {
+                "pen_max_rect": { "x": 130, "y": 820, "w": 570, "h": 190 },
+                "trough": { "cx": 665, "cy": 915, "w": 52, "h": 110 },
+                "processor": { "id": "bakery", "cx": 1215, "cy": 615, "w": 110, "h": 90 },
+                "manage_pad": { "cx": 415, "cy": 1045, "w": 44, "h": 44 },
+                "processor_upgrade_pad": { "cx": 1045, "cy": 665, "w": 44, "h": 44 },
+                "trough_upgrade_pad": { "cx": 765, "cy": 915, "w": 44, "h": 44, "compact": true }
+            }
+        },
+        "right_logistics_column": {
+            "stage2_gate": { "cx": 1245, "cy": 25, "w": 120, "h": 120 },
+            "workshop_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 },
+            "warehouse": {
+                "x": 1000, "y": 240, "w": 280, "h": 200,
+                "deposit_pad": { "cx": 1085, "cy": 455 },
+                "manage_pad": { "cx": 1085, "cy": 455 }
+            },
+            "mower_bench": { "cx": 1175, "cy": 1495, "w": 44, "h": 44 },
+            "hay_baler": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+            "hay_baler_upgrade": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 }
+        },
+        "grass_field_frame": {
+            "x": 100,
+            "y": 1390,
+            "w": 1220,
+            "h": 375
+        },
+        "shop": {
+            "bounds": { "x": 100, "y": 1915, "w": 980, "h": 335 },
+            "shelves": [
+                { "id": "shelf_1", "cx": 245, "cy": 2050, "w": 115, "h": 58 },
+                { "id": "shelf_2", "cx": 465, "cy": 2050, "w": 115, "h": 58 },
+                { "id": "shelf_3", "cx": 685, "cy": 2050, "w": 115, "h": 58 },
+                { "id": "shelf_4", "cx": 245, "cy": 2158, "w": 115, "h": 58 },
+                { "id": "shelf_5", "cx": 465, "cy": 2158, "w": 115, "h": 58 },
+                { "id": "shelf_6", "cx": 685, "cy": 2158, "w": 115, "h": 58 }
+            ],
+            "cashier_counter": { "cx": 975, "cy": 2010, "w": 96, "h": 66 },
+            "cash_stack": { "cx": 885, "cy": 2015, "magnet_radius_px": 65 },
+            "south_pads": {
+                "security_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 },
+                "tour_bus_ad": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+                "diamond_talent": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+                "cashier_hire": { "cx": 885, "cy": 2015, "w": 44, "h": 44 }
+            },
+            "capacity_upgrade_pad": { "cx": 885, "cy": 2015, "w": 44, "h": 44, "compact": true }
+        },
+        "wholesale_truck_bay": {
+            "bounds": { "x": 1110, "y": 1915, "w": 250, "h": 345 },
+            "load_pad": { "cx": 1235, "cy": 2205, "w": 44, "h": 44 },
+            "double_gem_ad": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+            "truck_park_rect": { "x": 1175, "y": 2005, "w": 120, "h": 180 }
+        },
+        "street": {
+            "bounds": { "x": 0, "y": 2295, "w": 1440, "h": 265 },
+            "north_sidewalk_y": [ 2265, 2325 ]
+        }
+    }
+}

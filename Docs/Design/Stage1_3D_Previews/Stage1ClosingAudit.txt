@@ -1,0 +1,7 @@
+﻿ID | AssetPath | Tris | RawBoundsSize | RawBoundsMinY | RawLocalRot | BakeAxis | Notes
+E05 | Assets/Art/Models/Meshy_Hero/E05_CashierCounter.fbx | 1119 | (1.00,0.73,0.49) | -0.364 | (90.00, 0.00, 0.00) | True | meshes=[E05_CashierCounter]
+F03 | Assets/Art/Models/Meshy_Hero/F03_BlueTruck.fbx | 1098 | (1.00,0.63,0.47) | -0.314 | (90.00, 0.00, 0.00) | True | meshes=[F03_BlueTruck]
+E01 | Assets/Art/Models/Meshy_Hero/E01_RedBarnSilo.fbx | 1028 | (0.98,0.79,1.00) | -0.397 | (90.00, 0.00, 0.00) | True | meshes=[E01_RedBarnSilo]
+A03 | Assets/Art/Models/Meshy_Hero/A03_Windmill.fbx | 1269 | (0.75,1.00,0.61) | -0.500 | (90.00, 0.00, 0.00) | True | meshes=[A03_Windmill]
+G05 | Assets/_Game/Art/Models/Meshy/02_Animals/07_Raccoon.fbx | 688 | (0.49,0.75,1.58) | 0.000 | (0.00, 0.00, 0.00) | True | meshes=[node_0]
+SceneWindmill | MeshyWindmillNE | BladesPivot=False | Spinner=False | childCount=0

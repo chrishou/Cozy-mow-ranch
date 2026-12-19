@@ -1,0 +1,15 @@
+﻿ID | ModelPath | PrefabPath | ActualTris | BudgetTris | Status
+G04_Cow_BW | Assets/_Game/Art/Models/Stage1/G04_Cow_BW.fbx | Assets/_Game/Prefabs/Stage1/PF_G04_Cow_BW.prefab | 1000 | 1000 | PASS
+B08_ThatchAwning | Assets/_Game/Art/Models/Stage1/B08_ThatchAwning.fbx | Assets/_Game/Prefabs/Stage1/PF_B08_ThatchAwning.prefab | 256 | 260 | PASS
+B09_WaterTrough | Assets/_Game/Art/Models/Stage1/B09_WaterTrough.fbx | Assets/_Game/Prefabs/Stage1/PF_B09_WaterTrough.prefab | 100 | 80 | OVER_BUDGET
+A11_ConicalHaystack | Assets/_Game/Art/Models/Stage1/A11_ConicalHaystack.fbx | Assets/_Game/Prefabs/Stage1/PF_A11_ConicalHaystack.prefab | 100 | 80 | OVER_BUDGET
+E03_ShopShell | Assets/_Game/Art/Models/Stage1/E03_ShopShell.fbx | Assets/_Game/Prefabs/Stage1/PF_E03_ShopShell.prefab | 2200 | 2200 | PASS
+F01_RideOnMower | Assets/_Game/Art/Models/Stage1/F01_RideOnMower.fbx | Assets/_Game/Prefabs/Stage1/PF_F01_RideOnMower.prefab | 2400 | 2400 | PASS
+F02_CombineHarvester | Assets/_Game/Art/Models/Stage1/F02_CombineHarvester.fbx | Assets/_Game/Prefabs/Stage1/PF_F02_CombineHarvester.prefab | 2800 | 2800 | PASS
+B10_LanternPost | Assets/_Game/Art/Models/Stage1/B10_LanternPost.fbx | Assets/_Game/Prefabs/Stage1/PF_B10_LanternPost.prefab | 150 | 160 | PASS
+A12_Chicken_LV1 | Assets/_Game/Art/Models/Stage1/Meshes/Mesh_A12_Pad_LV1.asset | Assets/_Game/Prefabs/Stage1/PF_A12_AnimalPad_Chicken_LV1.prefab | 12 | 12-30 | PASS
+A12_Pasture_LV1 | Assets/_Game/Art/Models/Stage1/Meshes/Mesh_A12_Pad_LV1.asset | Assets/_Game/Prefabs/Stage1/PF_A12_AnimalPad_Pasture_LV1.prefab | 12 | 12-30 | PASS
+A12_Chicken_LV2 | Assets/_Game/Art/Models/Stage1/Meshes/Mesh_A12_Pad_LV2.asset | Assets/_Game/Prefabs/Stage1/PF_A12_AnimalPad_Chicken_LV2.prefab | 12 | 12-30 | PASS
+A12_Pasture_LV2 | Assets/_Game/Art/Models/Stage1/Meshes/Mesh_A12_Pad_LV2.asset | Assets/_Game/Prefabs/Stage1/PF_A12_AnimalPad_Pasture_LV2.prefab | 12 | 12-30 | PASS
+A12_Chicken_LV3 | Assets/_Game/Art/Models/Stage1/Meshes/Mesh_A12_Pad_LV3.asset | Assets/_Game/Prefabs/Stage1/PF_A12_AnimalPad_Chicken_LV3.prefab | 12 | 12-30 | PASS
+A12_Pasture_LV3 | Assets/_Game/Art/Models/Stage1/Meshes/Mesh_A12_Pad_LV3.asset | Assets/_Game/Prefabs/Stage1/PF_A12_AnimalPad_Pasture_LV3.prefab | 12 | 12-30 | PASS
