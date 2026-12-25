@@ -1,0 +1,185 @@
+{
+  "T_Map_MacroAlbedo_V10": "cbd404757c0148d98aa4b495e174ec53",
+  "PF_V10_CreekWater": {
+    "prefab_guid": "e74984daf3eb3639dc4862996cd4872e",
+    "root_go_id": 632310588773286,
+    "root_tf_id": 233744577166591,
+    "fbx_guid": "a5d0019f32d71e2a7d85e44993840960",
+    "mat_guid": "709ff61431cdf09e51b7863d6fbc4a09"
+  },
+  "PF_V10_Canteen_Lv1": {
+    "prefab_guid": "dbb35b4dbab74eaf7fd8e9d126b3ca8a",
+    "root_go_id": 531403780236099,
+    "root_tf_id": 267797584599113,
+    "fbx_guid": "9bb59fdee84620006b8322d6870cbd0e",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_Canteen_Lv2": {
+    "prefab_guid": "4bd6d2d6ee25bf0162083ccedf46b808",
+    "root_go_id": 845609029704679,
+    "root_tf_id": 216816060633310,
+    "fbx_guid": "99e9a5716f5b7e00337d90b4f3d2c8a3",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_Canteen_Lv3": {
+    "prefab_guid": "8c84b5de99eb9763ad2f6ede6fdd12a9",
+    "root_go_id": 452407070357758,
+    "root_tf_id": 561308733031486,
+    "fbx_guid": "44a8348ee01f92431b4a16f86db6bb90",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_Canteen_Lv4": {
+    "prefab_guid": "b8ee67ec62a919f4b0f6067b957419c4",
+    "root_go_id": 221016955986979,
+    "root_tf_id": 696430509845880,
+    "fbx_guid": "0971d9725ee867526ad0ffef4edf0a45",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_Blacksmith": {
+    "prefab_guid": "7dbcdb20313cc1784eefa960baabc404",
+    "root_go_id": 484914093791804,
+    "root_tf_id": 539978352493092,
+    "fbx_guid": "46634733053b840de17d4480f9217fb3",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_Sawmill": {
+    "prefab_guid": "5c10c7415d9c4d8e3bdfa2eb18a4338f",
+    "root_go_id": 247535626601656,
+    "root_tf_id": 857869212133117,
+    "fbx_guid": "dd410f66664cd89839db7f639177439b",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_Waterwheel": {
+    "prefab_guid": "6b3861880c5c5d15bba8e1c6402dd5c9",
+    "root_go_id": 157916875608903,
+    "root_tf_id": 208568615453569,
+    "fbx_guid": "4a16f845702c83fc86c9cfa0938737cc",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_WishingWell": {
+    "prefab_guid": "d4bfd5e079cb9c6dc9e0b0df1ae78f2c",
+    "root_go_id": 736850028468992,
+    "root_tf_id": 749769326761828,
+    "fbx_guid": "407440025efe38f4afb0b474daa7c3e7",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_ShopShelter": {
+    "prefab_guid": "b006573643f5df9c72dc9f04e29bf3fe",
+    "root_go_id": 519360237948169,
+    "root_tf_id": 619122829671143,
+    "fbx_guid": "d11d7441c0437fdd2bc768fc61dfbc37",
+    "mat_guid": "4f7a104364065cf4a39dfdd80a2208c0"
+  },
+  "PF_V10_WoodBridge": {
+    "prefab_guid": "22f7356eb2423a06daabc825f43fdbbe",
+    "root_go_id": 737960291816388,
+    "root_tf_id": 458844264547719,
+    "fbx_guid": "e8847b326b74cfd42adaba7449409b8d",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_Stage2Arch": {
+    "prefab_guid": "e02c881f7707b49ebfe5a5ffde0d1b5a",
+    "root_go_id": 142943335693905,
+    "root_tf_id": 231564369394115,
+    "fbx_guid": "7cc0aa5463eb5b38f93cf4695b9a95b6",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_CreekBanks": {
+    "prefab_guid": "23c8a423730f6bd062973a35aa58685b",
+    "root_go_id": 265704918017146,
+    "root_tf_id": 429310564166903,
+    "fbx_guid": "0bf6b4983fb58f2e7423dd984bb50098",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_Pallet": {
+    "prefab_guid": "f967df5fddaed3a1e7dbae912a756c8c",
+    "root_go_id": 486473876048475,
+    "root_tf_id": 237374295280043,
+    "fbx_guid": "f1509f9e8c1056c6298361c1c729cdb4",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_Crop_Wheat": {
+    "prefab_guid": "f0192bf883184a7f2efaf000d1d7cfcd",
+    "root_go_id": 820016084476772,
+    "root_tf_id": 689813506612994,
+    "fbx_guid": "602eb735d3c520eaeb97f85ed1e55585",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_Crop_Clover": {
+    "prefab_guid": "d24b4a00d9ffa4b1e0b4ee73a7755fb3",
+    "root_go_id": 687180999951334,
+    "root_tf_id": 688149763981356,
+    "fbx_guid": "7f1e65597ee61f9b9f64a760c12e93df",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_Crop_Alfalfa": {
+    "prefab_guid": "ce8a49ae27d07ae39d3140083e7062be",
+    "root_go_id": 581632634627192,
+    "root_tf_id": 380288692544995,
+    "fbx_guid": "c7c4db9d6d53b446ad28d92f2440ecd7",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_WildRockCluster": {
+    "prefab_guid": "9b4c386e70f1de13186832c668d884db",
+    "root_go_id": 167163296152799,
+    "root_tf_id": 602990314253488,
+    "fbx_guid": "c8d31b15de526c092b01b83621d0e81f",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_WildBush": {
+    "prefab_guid": "e5ccb16ec5912ecb79ab8074e1229ed1",
+    "root_go_id": 490366165804703,
+    "root_tf_id": 273285529680715,
+    "fbx_guid": "13a13e4b9d0ecf923d79bf2594b353cc",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_PineTree": {
+    "prefab_guid": "782fce69c495b45ed2a1be25a61d0b87",
+    "root_go_id": 830247967293568,
+    "root_tf_id": 242449557010727,
+    "fbx_guid": "228709b81b39d231a3011923d60fffc4",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_AppleTree": {
+    "prefab_guid": "bbd603a952fd23e71fc4277f45eff40f",
+    "root_go_id": 309931126764210,
+    "root_tf_id": 600271471706244,
+    "fbx_guid": "45da4bb37115616dabf3c42297387393",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_FenceSeg_White": {
+    "prefab_guid": "70f05ba793d788b510a44e68b75b23d9",
+    "root_go_id": 151158540236789,
+    "root_tf_id": 130565346702031,
+    "fbx_guid": "17606aa220cd8aef9020d65883f8aa2b",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_FenceSeg_Wood": {
+    "prefab_guid": "5a4f705836cde3c54cffadc29f87ac79",
+    "root_go_id": 372843895857232,
+    "root_tf_id": 150228991624130,
+    "fbx_guid": "f9deb84b9fcf7b6b32a2cee0e4693059",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_PadRing": {
+    "prefab_guid": "2f92a741c7aaeccd6fd0acf0c2b8708a",
+    "root_go_id": 191300104114998,
+    "root_tf_id": 234856246433638,
+    "fbx_guid": "b19bd9a3ad0c66a0a6f17a4710f35e62",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_SlotFrame": {
+    "prefab_guid": "14ca9d42d93ea6a2c4ed118073b2f4be",
+    "root_go_id": 267909872873572,
+    "root_tf_id": 891638891652738,
+    "fbx_guid": "3f4a9843bdf6df831db64aa4edfa8068",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  },
+  "PF_V10_CashZone": {
+    "prefab_guid": "141264bd5cc1d1477fcb5db38fca1cf2",
+    "root_go_id": 221254460692356,
+    "root_tf_id": 721231909291859,
+    "fbx_guid": "c00007865381ecefce63cfa6aa5f9427",
+    "mat_guid": "72bb87f5cc3b62cdc8e23ef8c25c431f"
+  }
+}

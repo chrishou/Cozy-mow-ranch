@@ -152,12 +152,7 @@ Shader "CozyRanch/URP/DynamicGround"
                     col = lerp(col, penMudCol, mAllPens);
                 }
 
-                // 2) 南侧街道与人行道底图 T_SouthStreet_Albedo (4:1 贴图，Z: -36.6 .. -27.6，X 对齐批发入口)
-                if (xz.y <= -27.60)
-                {
-                    float2 stUV = float2(saturate((xz.x + 18.0) / 36.0 + 0.0261), saturate((xz.y + 36.6) / 9.0));
-                    col = SAMPLE_TEXTURE2D(_SouthStreetTex, sampler_SouthStreetTex, stUV).rgb * _BaseColor.rgb;
-                }
+                // 2) V10.0: 已彻底移除南侧街道与人行道底图，全图保持无缝有机牧场草地与溪流地貌
 
                 // 3) 实时阴影接收与昼夜光照响应
                 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
