@@ -7,7 +7,7 @@ namespace CozyMowRanch
     /// <summary>
     /// 牧场离线经营收益弹窗（IAA 变现入口，对齐日结弹窗视觉）：
     /// 暖橙缎带标题「离线收益」+ 灰字副标题（离线时长，上限 3 小时）
-    /// + 中部高亮金色收益胶囊（大号金币图标 + 醒目 +NG，不含冗长公式）
+    /// + 中部高亮金色收益胶囊（大号绿钞图标 + 醒目 +NG，不含冗长公式）
     /// + 糖果绿宽幅主 CTA「▶ 双倍领取 +2N」（广告不可用置灰）
     /// + 弱化浅灰蓝次按钮「直接领取 +N」。
     /// </summary>
@@ -56,7 +56,7 @@ namespace CozyMowRanch
             ch.childControlHeight = false;
             ch.childForceExpandWidth = false;
 
-            var ic = JellyUGUI.Icon(cap, "Icon_Coin", JellyUITheme.GoldDark, Vector2.zero, new Vector2(84f, 84f),
+            var ic = JellyUGUI.Icon(cap, "UI_Icon_Cash", JellyUITheme.GoldDark, Vector2.zero, new Vector2(84f, 84f),
                 Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
             var ile = ic.gameObject.AddComponent<LayoutElement>();
             ile.preferredWidth = 84f; ile.preferredHeight = 84f; ile.flexibleWidth = 0f;
@@ -73,7 +73,7 @@ namespace CozyMowRanch
 
             // 次按钮：弱化浅灰蓝「直接领取 +N」
             var btnClaim = JellyUGUI.JellyButton(Content, "BtnClaim", "", JellyUITheme.BtnGrayBlue, OnClickClaim,
-                new Vector2(0f, 88f), fontSize: 30f, iconName: "Icon_Coin");
+                new Vector2(0f, 88f), fontSize: 30f, iconName: "UI_Icon_Cash");
             btnClaim.gameObject.AddComponent<LayoutElement>().preferredHeight = 88f;
             _txtClaim = btnClaim.GetComponentInChildren<TMP_Text>();
             _txtClaim.color = JellyUITheme.TextGrayBlue;

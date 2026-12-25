@@ -3,10 +3,22 @@ using UnityEngine;
 
 namespace CozyMowRanch
 {
+    /// <summary>
+    /// 独立全局跨关存档（Stage 1–5 永久继承）：不随单关重置/换关清空。
+    /// </summary>
+    [Serializable]
+    public class GlobalSaveData
+    {
+        public int version = 1;
+        public int HighestUnlockedStage = 1;
+        public int[] TalentLevels = new int[TalentConfigSO.TalentCount];
+        public int GlobalDiamonds;
+    }
+
     [Serializable]
     public class RanchSaveData
     {
-        public int version = 904;
+        public int version = 1000;
         public long savedAtUnixMs;
         public string savedAtText;
 
@@ -59,9 +71,9 @@ namespace CozyMowRanch
         public int balerHopper;
         public int balerOutBuf;
 
-        // Plots, Pens, Machines, Shelves, Helpers
-        // Kept for backward-compatible JSON; runtime migration forces every entry to true.
-        public bool[] plotsUnlocked = { true, true, true, true };
+        // Plots, Pens, Machines, Shelves, Helpers (V9.1: strictly progressive 0 / 110 / 325 / 800G unlock + first-mow surprise)
+        public bool[] plotsUnlocked = { true, false, false, false };
+        public bool[] plotFirstMowClaimed = { false, false, false, false };
         public PenSaveData[] pens;
         public MachineSaveData[] machines;
         public ShelfSaveData[] shelves;
@@ -90,6 +102,9 @@ namespace CozyMowRanch
         public int truckTodayCount;
         public int shopTrashCount;
         public int pendingCashAmount;
+
+        // V10 独立状态；旧 910 存档没有该字段时会自动使用安全默认值。
+        public RanchV10SaveData v10;
     }
 
     [Serializable]
@@ -135,7 +150,29 @@ namespace CozyMowRanch
     public static class RanchSaveSystem
     {
         private const string AutoKey = "cozy_mow_ranch_unity_autosave_v9";
+        private const string GlobalKey = "cozy_mow_ranch_global_save_v1";
         private static string SlotKey(int slot) => $"cozy_mow_ranch_unity_slot_{slot}_v9";
+
+        public static void SaveGlobal(GlobalSaveData data)
+        {
+            if (data == null) return;
+            PlayerPrefs.SetString(GlobalKey, JsonUtility.ToJson(data));
+            PlayerPrefs.Save();
+        }
+
+        public static GlobalSaveData LoadGlobal()
+        {
+            if (!PlayerPrefs.HasKey(GlobalKey)) return new GlobalSaveData();
+            try
+            {
+                var loaded = JsonUtility.FromJson<GlobalSaveData>(PlayerPrefs.GetString(GlobalKey));
+                return loaded ?? new GlobalSaveData();
+            }
+            catch
+            {
+                return new GlobalSaveData();
+            }
+        }
 
         public static void SaveAuto(RanchSaveData data)
         {

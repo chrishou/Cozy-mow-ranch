@@ -293,7 +293,7 @@ namespace CozyMowRanch.Editor
             feedPad.transform.localScale = new Vector3(3.6f, 0.05f, 3.6f);
             feedPad.GetComponent<MeshRenderer>().sharedMaterial = feedZoneMat;
             UnityEngine.Object.DestroyImmediate(feedPad.GetComponent<Collider>());
-            CreateWorldLabel("Label_FeedZone", "卸草堆 / 投喂区\n[驶入换金币]", feedPos + new Vector3(0f, 1.9f, 0f), new Color(1.0f, 0.96f, 0.72f), 0.15f);
+            CreateWorldLabel("Label_FeedZone", "卸草堆 / 投喂区\n[驶入换绿钞]", feedPos + new Vector3(0f, 1.9f, 0f), new Color(1.0f, 0.96f, 0.72f), 0.15f);
 
             // Visible Hay Bale Pile right beside the Feed Zone (3 starter bales visible, grows to 12)
             var hayPileRoot = new GameObject("FeedZoneHayPile");

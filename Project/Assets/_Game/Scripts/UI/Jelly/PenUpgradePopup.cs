@@ -6,7 +6,7 @@ namespace CozyMowRanch
 {
     /// <summary>
     /// 动物农场扩建升级弹窗：草绿缎带（动物图标 + LV.a → LV.b）+ 顶部圆角牧场预览区
-    /// + 3 条绿色向上箭头数值对比胶囊 + 底部宽幅糖果绿金币升级钮。
+    /// + 3 条绿色向上箭头数值对比胶囊 + 底部宽幅糖果绿绿钞升级钮。
     /// 确认后无缝触发东侧锚定向西扩建动画（AnimalPenExpansionRig，由 TryExpandPen 驱动）。
     /// </summary>
     public class PenUpgradePopup : BasePopupView
@@ -66,9 +66,9 @@ namespace CozyMowRanch
             MakeCompareRow(Content, 1, "Icon_Hay", "草料槽容量");
             MakeCompareRow(Content, 2, "Icon_Up", "产出增幅");
 
-            // 底部宽幅金币升级钮
+            // 底部宽幅绿钞升级钮
             _btn = JellyUGUI.JellyButton(Content, "BtnExpand", "", JellyUITheme.BtnGreen, OnClickConfirm,
-                new Vector2(0f, 108f), fontSize: 38f, iconName: "Icon_Coin");
+                new Vector2(0f, 108f), fontSize: 38f, iconName: "UI_Icon_Cash");
             _btn.gameObject.AddComponent<LayoutElement>().preferredHeight = 108f;
             _btnText = _btn.GetComponentInChildren<TMP_Text>();
             _btnBg = _btn.GetComponent<Image>();

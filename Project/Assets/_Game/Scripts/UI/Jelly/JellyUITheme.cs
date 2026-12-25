@@ -26,11 +26,55 @@ namespace CozyMowRanch
         public static Sprite BtnGreyArt { get; private set; }    // UI_Btn_Grey_9Slice
         public static Sprite BtnCloseRed { get; private set; }   // UI_Btn_Close_Red 红底圆叉
         public static Sprite RowPill { get; private set; }       // UI_Row_Pill_9Slice 白底蓝边胶囊
+        // ---- 2026-12-22 1080x2400 全量切图 9-Slice 资产（Atlas_MainUI / 单 1024x1024 图集）----
+        public static Sprite HudPillCream { get; private set; }         // UI_HUD_Pill_Cream (213x80, 24,24,20,20)
+        public static Sprite HudCurrencyBar { get; private set; }       // UI_HUD_CurrencyBar (410x80, 32,32,20,20)
+        public static Sprite BtnSqOrange { get; private set; }          // UI_Btn_Sq_Orange (76x76)
+        public static Sprite BtnSqBlue { get; private set; }            // UI_Btn_Sq_Blue (76x76)
+        public static Sprite TabOrange { get; private set; }            // UI_Tab_Orange (246x130)
+        public static Sprite TabMint { get; private set; }              // UI_Tab_Mint (246x130)
+        public static Sprite TabLocked { get; private set; }            // UI_Tab_Locked (246x130)
+        public static Sprite QuestTabCollapsed { get; private set; }    // UI_Quest_Tab_Collapsed (242x97, 36,0,24,24)
+        public static Sprite QuestDrawerExpanded { get; private set; }  // UI_Quest_Drawer_Expanded (542x97, 36,0,24,24)
+        public static Sprite BtnRewardOrange { get; private set; }      // UI_Btn_Reward_Orange
+        public static Sprite PopupHeaderMint { get; private set; }      // UI_Popup_Header_Mint (635x108, 48,48,24,24)
+        public static Sprite PopupCardCream { get; private set; }       // UI_Popup_Card_Cream
+        public static Sprite BannerMintSoft { get; private set; }       // UI_Banner_MintSoft (784x80)
+        public static Sprite PillAmber { get; private set; }            // UI_Pill_Amber
+        public static Sprite CardWhite { get; private set; }            // UI_Card_White (784x138)
+        public static Sprite CardLocked { get; private set; }           // UI_Card_Locked (784x138)
+        public static Sprite BtnUpgradeMint { get; private set; }       // UI_Btn_Upgrade_Mint (188x72)
+        public static Sprite BtnLocked { get; private set; }            // UI_Btn_Locked (188x72)
+        public static Sprite BarBg { get; private set; }                // UI_Bar_Bg (360x18)
+        public static Sprite BarFillMint { get; private set; }          // UI_Bar_Fill_Mint (360x18)
+        public static Sprite FooterSkyBlue { get; private set; }        // UI_Footer_SkyBlue (784x100)
+        public static Sprite BtnAdOrange { get; private set; }          // UI_Btn_Ad_Orange (250x72)
+        public static Sprite PillMintSoft { get; private set; }         // UI_Pill_MintSoft
+        public static Sprite IconBoxWarm { get; private set; }          // UI_IconBox_Warm
+        public static Sprite DotRed { get; private set; }               // UI_Dot_Red
 
-        /// <summary>方案二 Icons/ 目录下 16 枚全彩图标（Icon_ 前缀）：必须白色染色渲染，禁止彩色 tint 覆盖。</summary>
+        // 兼容旧引用属性（全部指向最新 1080x2400 标准切片，零破坏）
+        public static Sprite DrawerCreamLeftRound => QuestDrawerExpanded ?? QuestTabCollapsed;
+        public static Sprite BtnApricotArt => TabOrange;
+        public static Sprite BtnMintArt => BtnUpgradeMint ?? TabMint;
+        public static Sprite BtnPlaceholderArt => TabLocked;
+        public static Sprite CardWarmCream => PopupCardCream;
+        public static Sprite TalentCardWhite => CardWhite;
+        public static Sprite CapLockPill => BtnLocked;
+        public static Sprite TopPillFrosted => HudPillCream;
+        public static Sprite ProgTrack => BarBg;
+        public static Sprite ProgFill => BarFillMint;
+        public static Sprite AmberPill => PillAmber;
+        public static Sprite MintBadge => PillMintSoft;
+
+        /// <summary>全彩独立图标（Icon_ / UI_Icon_ / UI_Talent_ / UI_Btn_Plus_Green）：必须白色渲染，禁止彩色 tint 覆盖。</summary>
         public static bool IsFullColorIcon(string name)
         {
-            return name != null && name.StartsWith("Icon_", System.StringComparison.Ordinal);
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.StartsWith("Icon_", System.StringComparison.Ordinal)
+                || name.StartsWith("UI_Icon_", System.StringComparison.Ordinal)
+                || name.StartsWith("UI_Talent_", System.StringComparison.Ordinal)
+                || name == "UI_Btn_Plus_Green";
         }
 
         /// <summary>
@@ -75,10 +119,15 @@ namespace CozyMowRanch
         public static readonly Color MaskDim = new Color(0.09f, 0.11f, 0.14f, 0.5f);
         public static readonly Color GrassGreen = Hex("5BC94A");
 
-        // ---- TMP 字体与共享材质 ----
+        // ---- TMP 字体与共享材质（中文主字体 + DIN-Bold 等宽数字字体，全游戏复用零重复实例化）----
         static TMP_FontAsset _font;
+        static TMP_FontAsset _numberFont;
         static Material _outlinedMat;
-        static readonly Dictionary<string, Sprite> _icons = new Dictionary<string, Sprite>(64);
+        static Material _mintHeaderOutlinedMat;
+        static Material _orangeAdOutlinedMat;
+        static Material _numberOutlinedMat;
+        static Material _orangeNumberOutlinedMat;
+        static readonly Dictionary<string, Sprite> _icons = new Dictionary<string, Sprite>(128);
 
         public static TMP_FontAsset Font
         {
@@ -89,21 +138,110 @@ namespace CozyMowRanch
             }
         }
 
-        /// <summary>主标题/按钮白字共用的一份深色外描边材质（全游戏唯一实例，保证合批）。字体材质缺失时返回 null（降级无描边，不抛异常）。</summary>
+        /// <summary>等宽数字专用字体（DIN-Bold / Bahnschrift），用于货币、倒计时、蓝钻价格与进度数字，防抖动。</summary>
+        public static TMP_FontAsset NumberFont
+        {
+            get
+            {
+                Ensure();
+                return _numberFont != null ? _numberFont : _font;
+            }
+        }
+
+        static Material BuildOutlinedMat(TMP_FontAsset font, string matName, Color outlineCol, float outlineWidth, float dilate = 0.08f)
+        {
+            if (font == null || font.material == null) return null;
+            var m = new Material(font.material);
+            m.name = matName;
+            // TMP_SDF-Mobile 必须显式开启 OUTLINE_ON / UNDERLAY_ON 宏，否则描边与阴影会被 GPU 裁剪不渲染
+            m.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            m.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            if (m.HasProperty(ShaderUtilities.ID_FaceDilate))
+                m.SetFloat(ShaderUtilities.ID_FaceDilate, dilate);
+            if (m.HasProperty(ShaderUtilities.ID_OutlineWidth))
+                m.SetFloat(ShaderUtilities.ID_OutlineWidth, outlineWidth);
+            if (m.HasProperty(ShaderUtilities.ID_OutlineColor))
+                m.SetColor(ShaderUtilities.ID_OutlineColor, outlineCol);
+            if (m.HasProperty(ShaderUtilities.ID_UnderlayColor))
+                m.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(outlineCol.r * 0.45f, outlineCol.g * 0.45f, outlineCol.b * 0.45f, 0.48f));
+            if (m.HasProperty(ShaderUtilities.ID_UnderlayOffsetX))
+                m.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f);
+            if (m.HasProperty(ShaderUtilities.ID_UnderlayOffsetY))
+                m.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.55f);
+            if (m.HasProperty(ShaderUtilities.ID_UnderlayDilate))
+                m.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.18f);
+            if (m.HasProperty(ShaderUtilities.ID_UnderlaySoftness))
+                m.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.28f);
+            return m;
+        }
+
+        /// <summary>通用白字深棕描边材质（全游戏共享唯一实例）。</summary>
         public static Material OutlinedMaterial
         {
             get
             {
-                if (_outlinedMat == null && _font != null && _font.material != null)
-                {
-                    _outlinedMat = new Material(_font.material);
-                    _outlinedMat.name = "JellyTMP_Outlined";
-                    if (_outlinedMat.HasProperty(ShaderUtilities.ID_OutlineWidth))
-                        _outlinedMat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.14f);
-                    if (_outlinedMat.HasProperty(ShaderUtilities.ID_OutlineColor))
-                        _outlinedMat.SetColor(ShaderUtilities.ID_OutlineColor, TextBrown);
-                }
+                Ensure();
+                if (_outlinedMat == null)
+                    _outlinedMat = BuildOutlinedMat(_font, "JellyTMP_Outlined", Hex("3E2A17"), 0.22f, 0.08f);
                 return _outlinedMat;
+            }
+        }
+
+        /// <summary>全局天赋弹窗大标题专用深绿厚描边材质（字 #FFFDF5 描边 #1F5E3B + 立体投影）。</summary>
+        public static Material MintHeaderOutlinedMaterial
+        {
+            get
+            {
+                Ensure();
+                if (_mintHeaderOutlinedMat == null)
+                    _mintHeaderOutlinedMat = BuildOutlinedMat(_font, "JellyTMP_MintHeaderOutlined", Hex("1F5E3B"), 0.28f, 0.14f);
+                return _mintHeaderOutlinedMat;
+            }
+        }
+
+        /// <summary>橙色激励视频/员工顶栏专用暖棕橙描边材质（字 #FFFFFF 描边 #993E00）。</summary>
+        public static Material OrangeAdOutlinedMaterial
+        {
+            get
+            {
+                Ensure();
+                if (_orangeAdOutlinedMat == null)
+                    _orangeAdOutlinedMat = BuildOutlinedMat(_font, "JellyTMP_OrangeAdOutlined", Hex("993E00"), 0.26f, 0.12f);
+                return _orangeAdOutlinedMat;
+            }
+        }
+
+        /// <summary>薄荷绿按钮 DIN-Bold 数字白字厚描边材质（用于蓝钻价格 15/30 与绿钞雇佣价）。</summary>
+        public static Material NumberOutlinedMaterial
+        {
+            get
+            {
+                Ensure();
+                if (_numberOutlinedMat == null)
+                {
+                    var nf = NumberFont;
+                    _numberOutlinedMat = nf == _font
+                        ? OutlinedMaterial
+                        : BuildOutlinedMat(nf, "JellyTMP_NumberOutlined", Hex("17593A"), 0.28f, 0.16f);
+                }
+                return _numberOutlinedMat;
+            }
+        }
+
+        /// <summary>暖橙按钮 DIN-Bold 数字白字厚描边材质（用于任务奖励 +50/+60 与橙色价格按钮）。</summary>
+        public static Material OrangeNumberOutlinedMaterial
+        {
+            get
+            {
+                Ensure();
+                if (_orangeNumberOutlinedMat == null)
+                {
+                    var nf = NumberFont;
+                    _orangeNumberOutlinedMat = nf == _font
+                        ? OrangeAdOutlinedMaterial
+                        : BuildOutlinedMat(nf, "JellyTMP_OrangeNumberOutlined", Hex("993E00"), 0.28f, 0.16f);
+                }
+                return _orangeNumberOutlinedMat;
             }
         }
 
@@ -128,21 +266,33 @@ namespace CozyMowRanch
             try { LoadFont(); } catch (System.Exception e) { Debug.LogWarning("[Jelly] font load failed: " + e.Message); }
         }
 
-        /// <summary>UI 全部 41 个 sprite（9 组件 + 28 彩色图标 + 4 白色 9-Slice 回退切片），由离线单贴图 manifest 提供。</summary>
+        /// <summary>单张 1024x1024 UI 图集全部 83 枚 sprite（24 枚官方成品 Icon + 28 枚 9-Slice 底板 + 31 枚历史二级弹窗兼容图）。</summary>
         static readonly string[] AtlasSpriteNames =
         {
-            // Components（方案二彩色成品）
-            "UI_Btn_Close_Red", "UI_Btn_Green_9Slice", "UI_Btn_Blue_9Slice", "UI_Btn_Grey_9Slice", "UI_Btn_Orange_9Slice",
-            "UI_Card_Main_9Slice", "UI_Ribbon_Blue", "UI_Ribbon_Green", "UI_Ribbon_Orange", "UI_Row_Pill_9Slice",
-            // Icons（全彩，白色染色渲染）
-            "Icon_Backpack", "Icon_Barn", "Icon_Box", "Icon_Cake", "Icon_Camera", "Icon_Chicken",
-            "Icon_Cheese", "Icon_Coin", "Icon_Cow", "Icon_Drop", "Icon_Egg", "Icon_Gear", "Icon_Gem",
-            "Icon_Hay", "Icon_Medal", "Icon_Megaphone", "Icon_Milk", "Icon_Moon", "Icon_Mower",
-            "Icon_Play", "Icon_Sheep", "Icon_Speed", "Icon_Star", "Icon_Sun", "Icon_Sweater",
-            "Icon_TourBus", "Icon_Up", "Icon_Wool",
-            // 白色 9-Slice 回退切片（Row/白缎带/白果冻钮/进度条）
-            "UI_Btn_Jelly_White_9Slice", "UI_Progress_Bar_9Slice",
-            "UI_Ribbon_Header_White_9Slice", "UI_Row_Sub_9Slice",
+            // 2026-12-22 v2 绿色钞票版 24 枚透明底成品 Icon（128x128 官方包，普通货币统一使用 UI_Icon_Cash 禁用绿钞）
+            "UI_Icon_Sun", "UI_Icon_Moon", "UI_Icon_Cash", "UI_Icon_Diamond", "UI_Btn_Plus_Green",
+            "UI_Icon_Trophy", "UI_Icon_Settings", "UI_Icon_Hat", "UI_Icon_Sprout", "UI_Icon_Lock",
+            "UI_Icon_MedalCheck", "UI_Icon_VideoAd",
+            "UI_Talent_Boot", "UI_Talent_Blade", "UI_Talent_Bag", "UI_Talent_MilkHay",
+            "UI_Talent_Team", "UI_Talent_Dew", "UI_Talent_Sign", "UI_Talent_Fund", "UI_Talent_VIP",
+            "UI_Icon_Egg", "UI_Icon_Milk", "UI_Icon_Grass",
+            // 2026-12-22 1080x2400 无字 9-Slice 底板与通用角标（28 枚）
+            "UI_HUD_Pill_Cream", "UI_HUD_CurrencyBar", "UI_Btn_Sq_Orange", "UI_Btn_Sq_Blue",
+            "UI_Tab_Orange", "UI_Tab_Mint", "UI_Tab_Locked",
+            "UI_Quest_Tab_Collapsed", "UI_Quest_Drawer_Expanded", "UI_Btn_Reward_Orange",
+            "UI_Popup_Header_Mint", "UI_Btn_Close_Red", "UI_Popup_Card_Cream",
+            "UI_Banner_MintSoft", "UI_Pill_Amber", "UI_Card_White", "UI_Card_Locked",
+            "UI_Btn_Upgrade_Mint", "UI_Btn_Locked", "UI_Bar_Bg", "UI_Bar_Fill_Mint",
+            "UI_Footer_SkyBlue", "UI_Btn_Ad_Orange", "UI_Pill_MintSoft", "UI_IconBox_Warm",
+            "UI_Icon_ArrowL", "UI_Icon_ArrowR", "UI_Dot_Red",
+            // 保留的二级弹窗兼容切片与旧图标（31 枚，全在同一 1024x1024 单图集内）
+            "UI_Card_Main_9Slice", "UI_Row_Sub_9Slice", "UI_Ribbon_Header_White_9Slice",
+            "UI_Btn_Jelly_White_9Slice", "UI_Progress_Bar_9Slice", "UI_Row_Pill_9Slice",
+            "UI_Btn_Green_9Slice", "UI_Btn_Blue_9Slice", "UI_Btn_Grey_9Slice", "UI_Btn_Orange_9Slice",
+            "UI_Ribbon_Blue", "UI_Ribbon_Green", "UI_Ribbon_Orange",
+            "Icon_Barn", "Icon_Box", "Icon_Cake", "Icon_Camera", "Icon_Cheese", "Icon_Chicken",
+            "Icon_Cow", "Icon_Drop", "Icon_Megaphone", "Icon_Mower", "Icon_Play", "Icon_Sheep",
+            "Icon_Speed", "Icon_Star", "Icon_Sweater", "Icon_TourBus", "Icon_Up", "Icon_Wool",
         };
 
         static void LoadAtlas()
@@ -217,6 +367,31 @@ namespace CozyMowRanch
                         case "UI_Btn_Grey_9Slice": BtnGreyArt = sp; break;
                         case "UI_Btn_Close_Red": BtnCloseRed = sp; break;
                         case "UI_Row_Pill_9Slice": RowPill = sp; break;
+                        case "UI_HUD_Pill_Cream": HudPillCream = sp; break;
+                        case "UI_HUD_CurrencyBar": HudCurrencyBar = sp; break;
+                        case "UI_Btn_Sq_Orange": BtnSqOrange = sp; break;
+                        case "UI_Btn_Sq_Blue": BtnSqBlue = sp; break;
+                        case "UI_Tab_Orange": TabOrange = sp; break;
+                        case "UI_Tab_Mint": TabMint = sp; break;
+                        case "UI_Tab_Locked": TabLocked = sp; break;
+                        case "UI_Quest_Tab_Collapsed": QuestTabCollapsed = sp; break;
+                        case "UI_Quest_Drawer_Expanded": QuestDrawerExpanded = sp; break;
+                        case "UI_Btn_Reward_Orange": BtnRewardOrange = sp; break;
+                        case "UI_Popup_Header_Mint": PopupHeaderMint = sp; break;
+                        case "UI_Popup_Card_Cream": PopupCardCream = sp; break;
+                        case "UI_Banner_MintSoft": BannerMintSoft = sp; break;
+                        case "UI_Pill_Amber": PillAmber = sp; break;
+                        case "UI_Card_White": CardWhite = sp; break;
+                        case "UI_Card_Locked": CardLocked = sp; break;
+                        case "UI_Btn_Upgrade_Mint": BtnUpgradeMint = sp; break;
+                        case "UI_Btn_Locked": BtnLocked = sp; break;
+                        case "UI_Bar_Bg": BarBg = sp; break;
+                        case "UI_Bar_Fill_Mint": BarFillMint = sp; break;
+                        case "UI_Footer_SkyBlue": FooterSkyBlue = sp; break;
+                        case "UI_Btn_Ad_Orange": BtnAdOrange = sp; break;
+                        case "UI_Pill_MintSoft": PillMintSoft = sp; break;
+                        case "UI_IconBox_Warm": IconBoxWarm = sp; break;
+                        case "UI_Dot_Red": DotRed = sp; break;
                     }
                 }
                 catch (System.Exception e)
@@ -224,7 +399,40 @@ namespace CozyMowRanch
                     Debug.LogWarning("[Jelly] Sprite.Create failed for " + name + ": " + e.Message);
                 }
             }
+
+            // 兼容别名映射：确保全工程旧 Icon_* 引用全部自动升级为 v2 绿色钞票版 24 枚官方高清成品 Icon
+            AliasIcon("Icon_Sun", "UI_Icon_Sun");
+            AliasIcon("Icon_Moon", "UI_Icon_Moon");
+            AliasIcon("Icon_Coin", "UI_Icon_Cash");
+            AliasIcon("UI_Icon_Coin", "UI_Icon_Cash");
+            AliasIcon("Icon_Gem", "UI_Icon_Diamond");
+            AliasIcon("Icon_Plus", "UI_Btn_Plus_Green");
+            AliasIcon("Icon_Trophy", "UI_Icon_Trophy");
+            AliasIcon("Icon_Gear", "UI_Icon_Settings");
+            AliasIcon("Icon_GearWhite", "UI_Icon_Settings");
+            AliasIcon("Icon_StrawHat", "UI_Icon_Hat");
+            AliasIcon("Icon_Sprout", "UI_Icon_Sprout");
+            AliasIcon("Icon_Lock", "UI_Icon_Lock");
+            AliasIcon("Icon_Medal", "UI_Icon_MedalCheck");
+            AliasIcon("Icon_CheckGreen", "UI_Icon_MedalCheck");
+            AliasIcon("Icon_VideoWhite", "UI_Icon_VideoAd");
+            AliasIcon("Icon_Egg", "UI_Icon_Egg");
+            AliasIcon("Icon_Milk", "UI_Icon_Milk");
+            AliasIcon("Icon_Hay", "UI_Icon_Grass");
+            AliasIcon("Icon_Backpack", "UI_Talent_Bag");
+            AliasIcon("Icon_WingBoot", "UI_Talent_Boot");
+            AliasIcon("Icon_GoldBlade", "UI_Talent_Blade");
+            AliasIcon("Icon_SoldSign", "UI_Talent_Sign");
+            AliasIcon("Icon_ChevLeft", "UI_Icon_ArrowL");
+            AliasIcon("Icon_ChevRight", "UI_Icon_ArrowR");
+
             Debug.Log(string.Format("[Jelly] offline atlas loaded: {0}/{1} sprites, _icons={2}", loaded, AtlasSpriteNames.Length, _icons.Count));
+        }
+
+        static void AliasIcon(string alias, string target)
+        {
+            if (!_icons.ContainsKey(alias) && _icons.TryGetValue(target, out var sp) && sp != null)
+                _icons[alias] = sp;
         }
 
         static JellySpriteDef FindDef(JellyAtlasManifest m, string name)
@@ -252,14 +460,50 @@ namespace CozyMowRanch
 
         static void LoadFont()
         {
-            _font = Resources.Load<TMP_FontAsset>("Jelly/JellyCJK_TMP");
-            if (_font != null) return;
-            UnityEngine.Font os = null;
-            string[] candidates = { "Microsoft YaHei", "PingFang SC", "SimHei", "Noto Sans CJK SC", "Arial" };
-            for (int i = 0; i < candidates.Length && os == null; i++)
-                os = UnityEngine.Font.CreateDynamicFontFromOSFont(candidates[i], 32);
-            if (os != null) _font = TMP_FontAsset.CreateFontAsset(os);
-            if (_font == null && TMP_Settings.defaultFontAsset != null) _font = TMP_Settings.defaultFontAsset;
+            // 1. 中文主字体：优先 SourceHanSansCN_TMP，回退内置 JellyCJK_TMP + Noto Sans SC / Microsoft YaHei 动态补字
+            _font = Resources.Load<TMP_FontAsset>("Jelly/SourceHanSansCN_TMP")
+                 ?? Resources.Load<TMP_FontAsset>("Jelly/JellyCJK_TMP");
+
+            UnityEngine.Font osCjk = null;
+            string[] candidates = { "Noto Sans SC", "Source Han Sans CN", "Microsoft YaHei", "PingFang SC", "SimHei", "Arial" };
+            for (int i = 0; i < candidates.Length && osCjk == null; i++)
+                osCjk = UnityEngine.Font.CreateDynamicFontFromOSFont(candidates[i], 36);
+
+            if (_font != null && osCjk != null)
+            {
+                var fallback = TMP_FontAsset.CreateFontAsset(osCjk);
+                if (fallback != null)
+                {
+                    fallback.name = "JellyCJK_OSFallback";
+                    if (_font.fallbackFontAssetTable == null)
+                        _font.fallbackFontAssetTable = new List<TMP_FontAsset>();
+                    bool exists = false;
+                    for (int i = 0; i < _font.fallbackFontAssetTable.Count; i++)
+                    {
+                        if (_font.fallbackFontAssetTable[i] != null && _font.fallbackFontAssetTable[i].name == fallback.name)
+                        { exists = true; break; }
+                    }
+                    if (!exists) _font.fallbackFontAssetTable.Add(fallback);
+                }
+            }
+            else if (_font == null)
+            {
+                if (osCjk != null) _font = TMP_FontAsset.CreateFontAsset(osCjk);
+                if (_font == null && TMP_Settings.defaultFontAsset != null) _font = TMP_Settings.defaultFontAsset;
+            }
+
+            // 2. 等宽数字专用字体（DIN-Bold）：优先预烘焙 DIN_Bold_TMP，其次内置 Resources/Jelly/DIN_Bold.ttf（Bahnschrift DIN 1451，WebGL/Editor 通用），最后回退主字体
+            _numberFont = Resources.Load<TMP_FontAsset>("Jelly/DIN_Bold_TMP");
+            if (_numberFont == null)
+            {
+                var dinTtf = Resources.Load<UnityEngine.Font>("Jelly/DIN_Bold");
+                if (dinTtf != null)
+                {
+                    _numberFont = TMP_FontAsset.CreateFontAsset(dinTtf);
+                    if (_numberFont != null) _numberFont.name = "DIN_Bold_RuntimeTMP";
+                }
+            }
+            if (_numberFont == null) _numberFont = _font;
         }
     }
 }

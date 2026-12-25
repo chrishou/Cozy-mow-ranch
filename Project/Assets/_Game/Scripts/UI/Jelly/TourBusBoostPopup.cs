@@ -75,7 +75,7 @@ namespace CozyMowRanch
             bhl.childControlHeight = false;
             bhl.childForceExpandWidth = false;
             MakeBenefitPill(row, "Icon_Up", "客流 ×2");
-            MakeBenefitPill(row, "Icon_Coin", "收益 +100%");
+            MakeBenefitPill(row, "UI_Icon_Cash", "收益 +100%");
 
             // 主 CTA：大号糖果绿免费激励按钮
             _btnBoost = JellyUGUI.JellyButton(Content, "BtnBoost", "免费激励", JellyUITheme.BtnGreen,

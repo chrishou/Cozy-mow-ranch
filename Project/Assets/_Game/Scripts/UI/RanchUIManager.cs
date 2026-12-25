@@ -12,7 +12,7 @@ namespace CozyMowRanch
     /// Multi-resolution adaptive UGUI HUD (1080x1920 Expand + SafeArea) + Bottom-Sheet Drawers +
     /// Right-Side Sudden Event Feed + World-projected 3D status overlays (auto-hidden when any modal is open).
     /// </summary>
-    public class RanchUIManager : MonoBehaviour
+    public partial class RanchUIManager : MonoBehaviour
     {
         private RanchGameManager _gm;
         private Font _font;
@@ -29,43 +29,71 @@ namespace CozyMowRanch
         private Canvas _canvasHud;
         private JellyPopupHost _popupHost;
 
-        // 顶部单行状态栏（纯白圆角胶囊，总高 ≤ 屏高 7%）
+        // 顶部微信小游戏安全区布局（右上角 100% 留空避让胶囊位）
         private TMP_Text _txtClock;
         private TMP_Text _txtGold;
         private TMP_Text _txtDiamonds;
-        private TMP_Text _txtStar;
         private Image _iconDayNight;
 
-        // 左上任务胶囊（三段式：图标 + 文字/进度条 + 固定宽领奖钮，防重叠）
+        // 底部满宽四格独立果冻横块（方案 B）
+        private GameObject _bottomNavRoot;
+        private RectTransform _btnStaffRt;
+        private RectTransform _btnTalentRt;
+        private GameObject _staffRedDot;
+        private GameObject _talentRedDot;
+        private Button _btnReserved1;
+        private Button _btnReserved2;
+        private bool _cStaffRed;
+        private bool _cTalentRed;
+
+        // 右下角贴边可折叠抽屉式任务浮签（2026-12-22 1080x2400 红线：折叠 242x97 / 展开 542x97，零 GC 状态机补间）
+        private const float QuestDrawerExpandedW = 542f;
+        private const float QuestDrawerCollapsedW = 242f;
+        private const float QuestDrawerHeight = 97f;
+        private const float QuestDrawerOverhangR = 40f; // 右侧隐藏延展量，防止 EaseOutBack 回弹时露出右缝
+        private const float QuestDrawerCollapsedX = QuestDrawerExpandedW - QuestDrawerCollapsedW;
+        private const float QuestDrawerOpenSec = 0.22f;
+        private const float QuestDrawerCloseSec = 0.20f;
+        private const float QuestDrawerAutoCloseSec = 5.0f;
+
+        private RectTransform _questDrawerRt;
+        private Image _questDrawerBgImg;
+        private RectTransform _questEarRt;
+        private RectTransform _questIconRt;
+        private Image _questIconImg;
+        private Image _questChevLeftImg;
+        private GameObject _questCheckBadgeGo;
+        private TMP_Text _txtQuestEarStatus;
+        private GameObject _questExpandedContentGo;
         private TMP_Text _txtQuest;
-        private JellyUGUI.ProgressBar _questBar;
         private RectTransform _questClaimRt;
         private Image _questClaimBg;
         private TMP_Text _txtQuestClaim;
+        private bool _questExpanded;
+        private bool _questAnimActive;
+        private float _questAnimT;
+        private float _questAnimDur;
+        private float _questAnimFromX;
+        private float _questAnimToX;
+        private float _questAutoCloseTimer;
         private float _questPulse;
+        private float _btnGuidePulse;
+        private static readonly System.Text.StringBuilder _hudSb = new System.Text.StringBuilder(64);
 
-        // 右侧悬浮圆形入口（最多常驻 2 枚：旅游团巴士 + 视角切换）
+        // 右侧悬浮圆形入口（最多常驻 2 枚：旅游团巴士 + 视角切换；弹窗打开时自动隐藏防止透底）
+        private GameObject _rightFloatsRoot;
         private GameObject _busBadgeGo;
         private TMP_Text _txtBusBadge;
         private Image _btnBusBg;
-
-        // 底部库存栏（浮动白底圆角卡槽：图标 + 紧凑数字）
-        private GameObject _invBar;
-        private TMP_Text _txtGrassBin;
-        private TMP_Text _txtCargoBag;
-        private TMP_Text _txtWarehouse;
-        private struct InvProdSlot { public GameObject go; public TMP_Text txt; public int cache; public bool cacheOn; }
-        private InvProdSlot[] _prodSlots = new InvProdSlot[ProductMeta.Count];
 
         // Toast（奶白胶囊）
         private GameObject _toastObj;
         private TMP_Text _txtToast;
 
         // 零 GC 数值缓存（事件驱动：仅变化时写 TMP）
-        private int _cDay = -1, _cHour = -1, _cMin = -1, _cGold = -1, _cDiamonds = -1, _cStar = -1;
+        private int _cDay = -1, _cHour = -1, _cMin = -1, _cGold = -1, _cDiamonds = -1;
         private bool _cNight;
         private bool _cBusBadge;
-        private int _cGrassCur = -1, _cGrassMax = -1, _cBagCur = -1, _cBagMax = -1, _cWareCur = -1, _cWareMax = -1;
         private int _cQuestIdx = -2, _cQuestX = -1, _cQuestY = -1, _cQuestGold = -1;
         private bool _cQuestReady, _cQuestDone;
         private string _cToast = "";
@@ -115,10 +143,36 @@ namespace CozyMowRanch
             public Text label;
             public Button btn;
             public string alertUid;
+            public Vector3 peekWorldPos;
+            public bool hasPeekPos;
         }
+        private struct PooledCustBubble
+        {
+            public GameObject go;
+            public RectTransform rt;
+            public Image bgImg;
+            public Image iconImg;
+            public Image badgeBg;
+            public Text countText;
+        }
+        private RectTransform _goldIconRt;
+        private float _goldPunchTimer;
+        private struct PooledFlyCoin
+        {
+            public GameObject go;
+            public RectTransform rt;
+            public Image img;
+            public Vector2 startPos;
+            public float t;
+            public int amount;
+            public bool active;
+        }
+        private PooledFlyCoin[] _flyCoinPool;
         private PooledBadge[] _badgePool;
         private PooledPopup[] _popupPool;
         private PooledEdgeIndicator[] _edgePool;
+        private PooledCustBubble[] _custBubblePool;
+        private static readonly string[] ProdIconKeys = { "Icon_Hay", "Icon_Egg", "Icon_Cake", "Icon_Wool", "Icon_Sweater", "Icon_Milk", "Icon_Cheese" };
 
         private void Start()
         {
@@ -127,15 +181,31 @@ namespace CozyMowRanch
             LoadChineseFont();
             EnsureEventSystem();
             BuildCanvasUI();
+            _gm.OnCashPickedUp -= HandleCashPickedUp;
+            _gm.OnCashPickedUp += HandleCashPickedUp;
             BuildWorldOverlayPools();
             _popupHost = JellyPopupHost.Create(_gm); // 独立顶层 PopupCanvas（场景根级，Overlay + sortingOrder 100）
             ApplySafeArea(force: true);
-            if (_gm != null) _gm.OnUiDirty += RefreshModalIfOpen;
+            if (_gm != null)
+            {
+                _gm.OnUiDirty += RefreshModalIfOpen;
+                TalentManager.Instance.OnTalentRedDotChanged -= HandleTalentRedDotChanged;
+                TalentManager.Instance.OnTalentRedDotChanged += HandleTalentRedDotChanged;
+                TalentManager.Instance.ForceRefreshRedDot(_gm.Diamonds);
+            }
         }
 
         private void OnDestroy()
         {
             if (_gm != null) _gm.OnUiDirty -= RefreshModalIfOpen;
+            TalentManager.Instance.OnTalentRedDotChanged -= HandleTalentRedDotChanged;
+        }
+
+        private void HandleTalentRedDotChanged(bool show)
+        {
+            _cTalentRed = show;
+            if (_talentRedDot != null && _talentRedDot.activeSelf != show)
+                _talentRedDot.SetActive(show);
         }
 
         private void LoadChineseFont()
@@ -168,12 +238,13 @@ namespace CozyMowRanch
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 10;
 
-            // Ironclad UGUI Multi-Resolution Rule: 1080x1920 + Expand ensures logical canvas is ALWAYS >= 1080w and >= 1920h
-            // across 20:9 narrow phones, 9:16 standard phones, and 3:4 tablets with zero horizontal/vertical clipping.
+            // 2026-12-22 1080×2400 全量红线基准：Reference Resolution = 1080×2400, Match Width Or Height, Match = 1.0
+            // 配合 SafeArea 顶部/底部锚点，在 1080×2400（逻辑 1080×2400）与 1080×1920（逻辑 1350×2400）均零裁切。
             var scaler = cGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            scaler.referenceResolution = new Vector2(1080f, 2400f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 1.0f;
             cGo.AddComponent<GraphicRaycaster>();
 
             RectTransform canvasRoot = cGo.GetComponent<RectTransform>();
@@ -181,16 +252,17 @@ namespace CozyMowRanch
             // SafeArea container for all HUD elements
             _safeAreaRoot = CreateEmptyRect(canvasRoot, "SafeAreaRoot", Vector2.zero, Vector2.one);
 
-            // ============ 糖果果冻风 HUD（方案二）============
-            BuildJellyTopStatusBar();   // 顶部单行状态栏（≤ 屏高 7%）
-            BuildJellyQuestCapsule();     // 左上任务胶囊（≤ 屏宽 50%）
-            BuildJellyRightFloats();      // 右侧悬浮圆形入口（≤ 2 枚）
-            BuildJellyBottomInventory();  // 底部去文字化库存栏（图标 + 紧凑数字）
+            // ============ 方案 B · 微信小游戏适配版 HUD ============
+            BuildWeChatTopSafeAreaHUD();  // 右上角留空；中上居中货币胶囊；左上日期+成就/设置
+            BuildV10OptionBHUD();
+            BuildJellyRightFloats();      // 中右侧悬浮圆形入口（≤ 2 枚，避让右上胶囊）
+            BuildBottomFourJellyCards();  // 底部满宽四格独立果冻横块（无底条、无物品栏）
+            BuildRightEdgeQuestDrawer();  // 右下角贴边可折叠抽屉式任务浮签
             BuildJellyToast();            // 奶白 Toast 胶囊
 
-            // 1b. Collapsible Top-Right Settings / Debug Drawer (3-tier camera zoom + status + debug tools)
+            // 1b. Collapsible Settings / Debug Drawer（左上设置钮正下方展开，避让右上微信胶囊）
             var dbgRt = CreatePanel(_safeAreaRoot, "DebugDrawer", new Vector2(0.02f, 1f), new Vector2(0.98f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -84f), new Vector2(0f, 192f), new Color(0.14f, 0.10f, 0.06f, 0.95f));
+                new Vector2(0f, -196f), new Vector2(0f, 192f), new Color(0.14f, 0.10f, 0.06f, 0.95f));
             _debugDrawer = dbgRt.gameObject;
             var dbgV = dbgRt.gameObject.AddComponent<VerticalLayoutGroup>();
             dbgV.padding = new RectOffset(12, 12, 8, 8);
@@ -220,11 +292,15 @@ namespace CozyMowRanch
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             CreateButton(dbgBtnRow, "20点日结", new Color(0.55f, 0.40f, 0.22f), Color.white, 20, () => _gm?.DebugToggleDayNight());
             CreateButton(dbgBtnRow, "+1kG", new Color(0.32f, 0.58f, 0.24f), Color.white, 20, () => _gm?.DebugAddGold(1000));
-            CreateButton(dbgBtnRow, "全开", new Color(0.45f, 0.34f, 0.20f), Color.white, 20, () => _gm?.DebugUnlockAllChapters());
+            CreateButton(dbgBtnRow, "+50💎", new Color(0.14f, 0.48f, 0.72f), Color.white, 20, () => _gm?.DebugAddDiamonds(50));
+            CreateButton(dbgBtnRow, _gm != null && _gm.IsV10Running ? "物资" : "全开", new Color(0.45f, 0.34f, 0.20f), Color.white, 20, () => _gm?.DebugUnlockAllChapters());
             CreateButton(dbgBtnRow, "重置", new Color(0.58f, 0.24f, 0.20f), Color.white, 20, () => { _debugDrawer.SetActive(false); _gm?.ResetToInitialState(); });
 #endif
             _debugDrawer.SetActive(false);
 
+            // Check if QuestDrawer needs to update (idle/active handled inside TickQuestDrawerAnimation)
+            // Keep BuildCanvasUI's Toast above DebugDrawer when shown
+            if (_toastObj != null) _toastObj.transform.SetAsLastSibling();
             // Ensure DebugDrawer renders on top of HUD elements when expanded
             dbgRt.SetAsLastSibling();
 
@@ -302,70 +378,168 @@ namespace CozyMowRanch
         }
 
         // ==================================================================
-        // 糖果果冻风 HUD 构建（方案二：清新糖果果冻风，单 Atlas + 单 TMP 材质）
+        // 方案 B · 微信小游戏适配版 HUD（单 Atlas + 单 TMP 材质，常驻 ≤ 4 Batches）
         // ==================================================================
 
-        /// <summary>顶部单行状态栏：星级 / 昼夜时钟 / 金币 / 钻石 + 天赋·设置圆形果冻钮（高 96 ≤ 屏高 7%）。</summary>
-        private void BuildJellyTopStatusBar()
+        /// <summary>
+        /// 顶部微信小游戏安全区布局（1080×2400 红线对齐 UI_Redline_01）：
+        /// - 右上角 270×120px（x: 790–1060, y: 20–140）100% 留空避让微信/抖音系统胶囊；
+        /// - 左上角：日期胶囊 213×80px（UI_HUD_Pill_Cream + UI_Icon_Sun，28px Bold #2C3A2B），正下方奖杯/设置双键（76×76，间距 16px）；
+        /// - 中上方居中：货币条 410×80px（UI_HUD_CurrencyBar + DIN-Bold 32px #2B2B2B）。
+        /// </summary>
+        private void BuildWeChatTopSafeAreaHUD()
         {
-            var bar = JellyUGUI.Rect(_safeAreaRoot, "TopStatusBar",
+            Color colDateText = JellyUITheme.Hex("2C3A2B");
+            Color colCurrencyText = JellyUITheme.Hex("2B2B2B");
+
+            // 1. 左上角：日期/时钟胶囊（213×80px）
+            var clockRoot = JellyUGUI.Rect(_safeAreaRoot, "ClockCapsule",
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -24f), new Vector2(213f, 80f));
+            var clockBg = clockRoot.gameObject.AddComponent<Image>();
+            clockBg.sprite = JellyUITheme.HudPillCream != null ? JellyUITheme.HudPillCream : JellyUITheme.Card;
+            clockBg.color = Color.white;
+            if (clockBg.sprite != null && clockBg.sprite.border != Vector4.zero) clockBg.type = Image.Type.Sliced;
+            var ch = clockRoot.gameObject.AddComponent<HorizontalLayoutGroup>();
+            ch.childAlignment = TextAnchor.MiddleCenter;
+            ch.padding = new RectOffset(14, 16, 0, 0);
+            ch.spacing = 8f;
+            ch.childControlWidth = true;
+            ch.childControlHeight = false;
+            ch.childForceExpandWidth = false;
+
+            _iconDayNight = JellyUGUI.Icon(clockRoot, "UI_Icon_Sun", Color.white, Vector2.zero, new Vector2(44f, 44f),
+                Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+            var cile = _iconDayNight.gameObject.AddComponent<LayoutElement>();
+            cile.preferredWidth = 44f; cile.preferredHeight = 44f; cile.flexibleWidth = 0f;
+
+            _txtClock = JellyUGUI.Text(clockRoot, "ClockText", "D1 08:00", colDateText, 28f,
+                TextAlignmentOptions.MidlineLeft, autoSize: true, useNumberFont: true);
+            _txtClock.fontSizeMin = 20f;
+            _txtClock.fontSizeMax = 28f;
+            _txtClock.rectTransform.sizeDelta = new Vector2(132f, 48f);
+            var cleClock = _txtClock.gameObject.AddComponent<LayoutElement>();
+            cleClock.flexibleWidth = 1f; cleClock.preferredHeight = 48f;
+
+            // 2. 左上角时钟正下方：奖杯（76×76 UI_Btn_Sq_Orange）+ 设置（76×76 UI_Btn_Sq_Blue），间距 16px
+            var btnRow = JellyUGUI.Rect(_safeAreaRoot, "TopLeftActionRow",
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -120f), new Vector2(168f, 76f));
+            var blh = btnRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            blh.childAlignment = TextAnchor.MiddleLeft;
+            blh.spacing = 16f;
+            blh.childControlWidth = false;
+            blh.childControlHeight = false;
+            blh.childForceExpandWidth = false;
+
+            var achBtn = BuildTopSquareIconButton(btnRow, "Btn_Achievement", JellyUITheme.BtnSqOrange, "UI_Icon_Trophy", OnClickAchievementBtn);
+            achBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 76f;
+
+            var setBtn = BuildTopSquareIconButton(btnRow, "Btn_Settings", JellyUITheme.BtnSqBlue, "UI_Icon_Settings", ToggleDebugDrawer);
+            setBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 76f;
+
+            // 3. 中上方居中：货币条（410×80px，DIN-Bold 32px #2B2B2B）
+            var curBar = JellyUGUI.Rect(_safeAreaRoot, "TopCurrencyCapsule",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -24f), new Vector2(300f, 96f));
-            var bg = bar.gameObject.AddComponent<Image>();
-            bg.sprite = JellyUITheme.Card;
+                new Vector2(0f, -24f), new Vector2(410f, 80f));
+            var curBg = curBar.gameObject.AddComponent<Image>();
+            curBg.sprite = JellyUITheme.HudCurrencyBar != null ? JellyUITheme.HudCurrencyBar : JellyUITheme.HudPillCream;
+            curBg.color = Color.white;
+            if (curBg.sprite != null && curBg.sprite.border != Vector4.zero) curBg.type = Image.Type.Sliced;
+            var curH = curBar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            curH.childAlignment = TextAnchor.MiddleCenter;
+            curH.padding = new RectOffset(18, 18, 0, 0);
+            curH.spacing = 16f;
+            curH.childControlWidth = true;
+            curH.childControlHeight = false;
+            curH.childForceExpandWidth = false;
+
+            _txtGold = BuildCurrencySlot(curBar, "GoldSlot", "UI_Icon_Cash", colCurrencyText, out _goldIconRt,
+                () => _gm?.ShowToast("卖货、做任务或接批发单都能赚钞票哦！"));
+
+            // 绿钞 / 蓝钻中间细竖分割线（对齐 UI_Redline_01 双槽胶囊质感）
+            var div = JellyUGUI.Slice(curBar, "Divider", null, new Color(0.76f, 0.84f, 0.78f, 0.85f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2f, 38f), sliced: false);
+            div.raycastTarget = false;
+            var dle = div.gameObject.AddComponent<LayoutElement>();
+            dle.preferredWidth = 2f; dle.preferredHeight = 38f; dle.flexibleWidth = 0f;
+
+            _txtDiamonds = BuildCurrencySlot(curBar, "GemSlot", "UI_Icon_Diamond", colCurrencyText, out _,
+                () => _gm?.ClaimFreeDiamondsAd());
+        }
+
+        private Button BuildTopSquareIconButton(Transform parent, string name, Sprite bgSprite, string iconName, UnityAction onClick)
+        {
+            var rt = JellyUGUI.Rect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(76f, 76f));
+            var bg = rt.gameObject.AddComponent<Image>();
+            bg.sprite = bgSprite != null ? bgSprite : JellyUITheme.BtnOrangeArt;
             bg.color = Color.white;
-            if (JellyUITheme.Card != null && JellyUITheme.Card.border != Vector4.zero) bg.type = Image.Type.Sliced;
-            bar.gameObject.AddComponent<LayoutElement>().preferredHeight = 96f;
-            var h = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.childAlignment = TextAnchor.MiddleCenter;
-            h.padding = new RectOffset(14, 14, 0, 0);
-            h.spacing = 10;
-            h.childControlWidth = true;
-            h.childControlHeight = false;
-            h.childForceExpandWidth = false;
-            var csf = bar.gameObject.AddComponent<ContentSizeFitter>();
-            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            csf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+            if (bg.sprite != null && bg.sprite.border != Vector4.zero) bg.type = Image.Type.Sliced;
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            if (onClick != null) btn.onClick.AddListener(onClick);
+            rt.gameObject.AddComponent<JellyButtonFeedback>();
+            JellyUGUI.Icon(rt, iconName, Color.white, new Vector2(0f, 2f), new Vector2(48f, 48f),
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            return btn;
+        }
 
-            var starPill = JellyUGUI.Pill(bar, "StarPill", "Icon_Star", JellyUITheme.GoldDark,
-                "", JellyUITheme.TextNavy, 74f, 26f, 34f);
-            _txtStar = starPill.GetComponentInChildren<TMP_Text>();
+        private TMP_Text BuildCurrencySlot(Transform parent, string name, string iconName, Color textColor, out RectTransform iconRt, UnityAction onPlus)
+        {
+            var slot = JellyUGUI.Rect(parent, name, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(176f, 60f));
+            var sle = slot.gameObject.AddComponent<LayoutElement>();
+            sle.flexibleWidth = 1f; sle.preferredHeight = 60f;
+            var sh = slot.gameObject.AddComponent<HorizontalLayoutGroup>();
+            sh.childAlignment = TextAnchor.MiddleCenter;
+            sh.spacing = 6f;
+            sh.childControlWidth = true;
+            sh.childControlHeight = false;
+            sh.childForceExpandWidth = false;
 
-            var clockPill = JellyUGUI.Pill(bar, "ClockPill", "Icon_Sun", JellyUITheme.RibbonOrange,
-                "", JellyUITheme.TextNavy, 74f, 26f, 34f);
-            _txtClock = clockPill.GetComponentInChildren<TMP_Text>();
-            var clockIconTr = clockPill.transform.Find("Icon_Icon_Sun");
-            if (clockIconTr != null) _iconDayNight = clockIconTr.GetComponent<Image>();
+            var ic = JellyUGUI.Icon(slot, iconName, Color.white, Vector2.zero, new Vector2(42f, 42f),
+                Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+            var ile = ic.gameObject.AddComponent<LayoutElement>();
+            ile.preferredWidth = 42f; ile.preferredHeight = 42f; ile.flexibleWidth = 0f;
+            iconRt = ic.rectTransform;
 
-            var goldPill = JellyUGUI.Pill(bar, "GoldPill", "Icon_Coin", new Color(1f, 0.722f, 0.18f), // #FFB82E 金黄硬币
-                "", JellyUITheme.TextNavy, 74f, 26f, 34f);
-            _txtGold = goldPill.GetComponentInChildren<TMP_Text>();
+            var num = JellyUGUI.Text(slot, "Num", "0", textColor, 32f, TextAlignmentOptions.Center,
+                autoSize: true, useNumberFont: true);
+            num.fontSizeMin = 20f;
+            num.fontSizeMax = 32f;
+            num.rectTransform.sizeDelta = new Vector2(76f, 48f);
+            var nle = num.gameObject.AddComponent<LayoutElement>();
+            nle.flexibleWidth = 1f; nle.minWidth = 52f; nle.preferredHeight = 48f;
 
-            var gemPill = JellyUGUI.Pill(bar, "GemPill", "Icon_Gem", JellyUITheme.RibbonBlue,
-                "", JellyUITheme.TextNavy, 74f, 26f, 34f);
-            _txtDiamonds = gemPill.GetComponentInChildren<TMP_Text>();
+            var plusGo = new GameObject("BtnPlus", typeof(RectTransform), typeof(Image), typeof(Button), typeof(JellyButtonFeedback), typeof(LayoutElement));
+            plusGo.transform.SetParent(slot, false);
+            var plusRt = (RectTransform)plusGo.transform;
+            plusRt.sizeDelta = new Vector2(36f, 36f);
+            var pImg = plusGo.GetComponent<Image>();
+            pImg.sprite = JellyUITheme.Icon("UI_Btn_Plus_Green");
+            pImg.color = Color.white;
+            pImg.preserveAspect = true;
+            var ple = plusGo.GetComponent<LayoutElement>();
+            ple.preferredWidth = 36f; ple.preferredHeight = 36f; ple.flexibleWidth = 0f;
+            var pBtn = plusGo.GetComponent<Button>();
+            pBtn.transition = Selectable.Transition.None;
+            if (onPlus != null) pBtn.onClick.AddListener(onPlus);
 
-            // 弹性间隔：把右侧圆形按钮推到最右
-            var spacer = new GameObject("Spacer", typeof(RectTransform));
-            spacer.transform.SetParent(bar, false);
-            var sle = spacer.AddComponent<LayoutElement>();
-            sle.flexibleWidth = 1f;
-            sle.minWidth = 24f;
+            return num;
+        }
 
-            // 天赋钮与设置钮同肤（BtnGrayBlue），视觉 76×76，LayoutElement 留 84（上下各 4px 内边距，不顶出胶囊）
-            var talentBtn = UIStyle2Factory.JellyButton(bar, "BtnTalent", "", UIStyle2Factory.BtnSkin.Grey,
-                () => _gm?.OpenModal(RanchModalType.Talent), new Vector2(76f, 76f), fontSize: 0f,
-                iconName: "Icon_Medal", iconSize: 42f);
-            var tle = talentBtn.gameObject.AddComponent<LayoutElement>();
-            tle.preferredWidth = 84f; tle.preferredHeight = 84f; tle.flexibleWidth = 0f;
-
-            var setBtn = UIStyle2Factory.JellyButton(bar, "BtnSettings", "", UIStyle2Factory.BtnSkin.Grey,
-                ToggleDebugDrawer, new Vector2(76f, 76f), fontSize: 0f,
-                iconName: "Icon_Gear", iconSize: 42f);
-            var gble = setBtn.gameObject.AddComponent<LayoutElement>();
-            gble.preferredWidth = 84f; gble.preferredHeight = 84f; gble.flexibleWidth = 0f;
-            var setLabel = setBtn.GetComponentInChildren<TMP_Text>();
-            if (setLabel != null) setLabel.color = JellyUITheme.TextGrayBlue;
+        private void OnClickAchievementBtn()
+        {
+            if (_gm == null) return;
+            if (_gm.HasLastSettlement)
+            {
+                _gm.OpenModal(RanchModalType.DayDetail);
+            }
+            else
+            {
+                var sc = _gm.GetRanchStarCfg();
+                _gm.ShowToast($"★{sc.star} {sc.name} · 完成度 {_gm.GetStageCompletionPct()}%");
+            }
         }
 
         private void ToggleDebugDrawer()
@@ -375,166 +549,444 @@ namespace CozyMowRanch
             if (_debugDrawer.activeSelf) RefreshZoomTierButtons();
         }
 
-        /// <summary>左上任务胶囊（560×96，三段式）：左图标 + 中(任务文字/绿进度条) + 右侧固定宽暖橙领奖钮。</summary>
-        private void BuildJellyQuestCapsule()
+        /// <summary>
+        /// 底部满宽四格独立果冻横块（1080×2400 红线对齐 UI_Redline_01）：
+        /// 总宽 1032×130px（左右各留 24px），单块 246×130px，间距 16px，点击 0.92× Q 弹缩放。
+        /// </summary>
+        private void BuildBottomFourJellyCards()
         {
-            var cap = JellyUGUI.Rect(_safeAreaRoot, "QuestCapsule",
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(18f, -128f), new Vector2(560f, 96f));
-            var bg = cap.gameObject.AddComponent<Image>();
-            bg.sprite = JellyUITheme.Card;
-            bg.color = Color.white;
-            if (JellyUITheme.Card != null && JellyUITheme.Card.border != Vector4.zero) bg.type = Image.Type.Sliced;
+            var root = JellyUGUI.Rect(_safeAreaRoot, "BottomFourNav",
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 24f), new Vector2(-48f, 130f));
+            _bottomNavRoot = root.gameObject;
 
-            var h = cap.gameObject.AddComponent<HorizontalLayoutGroup>();
+            var h = root.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.childAlignment = TextAnchor.MiddleCenter;
-            h.padding = new RectOffset(12, 12, 0, 0);
-            h.spacing = 10;
+            h.spacing = 16f;
+            h.padding = new RectOffset(0, 0, 0, 0);
+            h.childControlWidth = true;
+            h.childControlHeight = true;
+            h.childForceExpandWidth = true;
+            h.childForceExpandHeight = true;
+
+            // 1. 员工（UI_Tab_Orange + UI_Icon_Hat + 34px Bold #5C2E14）
+            var staffBtn = BuildBottomCard(root, "Btn_Staff", JellyUITheme.TabOrange, JellyUITheme.BtnOrange,
+                "UI_Icon_Hat", "员工", JellyUITheme.Hex("5C2E14"), 34f, true,
+                () => _gm?.OpenModal(_gm.IsV10Running ? RanchModalType.V10Canteen : RanchModalType.Staff), out _staffRedDot);
+            _btnStaffRt = (RectTransform)staffBtn.transform;
+
+            // 2. 天赋（UI_Tab_Mint + UI_Icon_Sprout + 34px Bold #1E4D33）
+            var talentBtn = BuildBottomCard(root, "Btn_Talent", JellyUITheme.TabMint, JellyUITheme.GrassGreen,
+                "UI_Icon_Sprout", "天赋", JellyUITheme.Hex("1E4D33"), 34f, true,
+                () => _gm?.OpenModal(RanchModalType.Talent), out _talentRedDot);
+            _btnTalentRt = (RectTransform)talentBtn.transform;
+
+            // 3. 占位 1（UI_Tab_Locked + UI_Icon_Lock + 30px Bold #5B6B82）
+            _btnReserved1 = BuildBottomCard(root, "Btn_Reserved_1", JellyUITheme.TabLocked, JellyUITheme.BtnGrayBlue,
+                "UI_Icon_Lock", "敬请期待", JellyUITheme.Hex("5B6B82"), 30f, false, null, out _);
+
+            // 4. 占位 2（UI_Tab_Locked + UI_Icon_Lock + 30px Bold #5B6B82）
+            _btnReserved2 = BuildBottomCard(root, "Btn_Reserved_2", JellyUITheme.TabLocked, JellyUITheme.BtnGrayBlue,
+                "UI_Icon_Lock", "敬请期待", JellyUITheme.Hex("5B6B82"), 30f, false, null, out _);
+        }
+
+        private Button BuildBottomCard(Transform parent, string name, Sprite cardArt, Color fallbackCol,
+            string iconName, string label, Color textCol, float fontSize, bool interactable,
+            UnityAction onClick, out GameObject redDotGo)
+        {
+            var rt = JellyUGUI.Rect(parent, name, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var bg = rt.gameObject.AddComponent<Image>();
+            if (cardArt != null)
+            {
+                bg.sprite = cardArt;
+                bg.color = Color.white;
+                bg.type = Image.Type.Sliced;
+            }
+            else
+            {
+                bg.sprite = JellyUITheme.Btn;
+                bg.color = fallbackCol;
+                bg.type = Image.Type.Sliced;
+            }
+
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.interactable = interactable;
+            if (onClick != null) btn.onClick.AddListener(onClick);
+            if (interactable) rt.gameObject.AddComponent<JellyButtonFeedback>();
+
+            var inner = JellyUGUI.FullRect(rt, "Inner");
+            var h = inner.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.childAlignment = TextAnchor.MiddleCenter;
+            h.spacing = 8f;
+            h.padding = new RectOffset(10, 10, 0, 6);
             h.childControlWidth = true;
             h.childControlHeight = false;
             h.childForceExpandWidth = false;
 
-            var icon = JellyUGUI.Icon(cap, "Icon_Medal", JellyUITheme.RibbonOrange, Vector2.zero,
-                new Vector2(46f, 46f), Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
-            var ile = icon.gameObject.AddComponent<LayoutElement>();
-            ile.preferredWidth = 46f; ile.preferredHeight = 46f; ile.flexibleWidth = 0f;
+            float icSize = interactable ? 64f : 46f;
+            var ic = JellyUGUI.Icon(inner, iconName, Color.white, Vector2.zero, new Vector2(icSize, icSize),
+                Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+            var ile = ic.gameObject.AddComponent<LayoutElement>();
+            ile.preferredWidth = icSize; ile.preferredHeight = icSize; ile.flexibleWidth = 0f;
 
-            var mid = JellyUGUI.Rect(cap, "Mid", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            var mle = mid.gameObject.AddComponent<LayoutElement>();
-            mle.flexibleWidth = 1f;
-            mle.minWidth = 100f;
-            var v = mid.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.spacing = 6;
-            v.childControlWidth = true;
-            v.childControlHeight = false;
-            v.childForceExpandWidth = true;
-            v.childForceExpandHeight = false;
+            var txt = JellyUGUI.Text(inner, "Label", label, textCol, fontSize, TextAlignmentOptions.MidlineLeft,
+                outlined: false, autoSize: true);
+            txt.fontSizeMin = 20f;
+            txt.fontSizeMax = fontSize;
+            txt.rectTransform.sizeDelta = new Vector2(132f, 52f);
+            var tle = txt.gameObject.AddComponent<LayoutElement>();
+            tle.flexibleWidth = 0f;
 
-            var questRow = JellyUGUI.Rect(mid, "QuestRow", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, 30f));
-            questRow.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
-            var qh = questRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            qh.spacing = 8;
-            qh.childAlignment = TextAnchor.MiddleCenter;
-            qh.childControlWidth = true;
-            qh.childControlHeight = false;
-            qh.childForceExpandWidth = false;
-            // 上行任务文字：字号略缩 + AutoSize，避免过早省略为 "..."
-            _txtQuest = JellyUGUI.Text(questRow, "QuestText", "", JellyUITheme.TextNavy, 21f, TextAlignmentOptions.MidlineLeft,
-                autoSize: true);
-            _txtQuest.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            // 可升级小红点（仅启用位挂点）
+            redDotGo = null;
+            if (interactable)
+            {
+                var dotImg = JellyUGUI.Slice(rt, "RedDot", JellyUITheme.DotRed, Color.white,
+                    new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                    new Vector2(-14f, -14f), new Vector2(28f, 28f), sliced: false);
+                dotImg.raycastTarget = false;
+                dotImg.preserveAspect = true;
+                redDotGo = dotImg.gameObject;
+                redDotGo.SetActive(false);
+            }
 
-            // 下行绿色进度条：12–14px 高，与文字上下分离互不遮挡
-            var barRoot = JellyUGUI.Rect(mid, "BarRoot", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, 14f));
-            barRoot.gameObject.AddComponent<LayoutElement>().preferredHeight = 14f;
-            _questBar = JellyUGUI.MakeProgress(barRoot, "QuestBar", Vector2.zero, Vector2.zero);
-            var trackRt = (RectTransform)_questBar.fillRt.parent;
-            trackRt.anchorMin = Vector2.zero; trackRt.anchorMax = Vector2.one;
-            trackRt.offsetMin = Vector2.zero; trackRt.offsetMax = Vector2.zero;
-            _questBar.fill.color = JellyUITheme.GrassGreen;
+            return btn;
+        }
 
-            var claim = JellyUGUI.JellyButton(cap, "BtnClaim", "", JellyUITheme.BtnOrange,
-                () => _gm?.ClickQuestCard(), new Vector2(118f, 68f), fontSize: 26f);
-            var cle = claim.gameObject.AddComponent<LayoutElement>();
-            cle.preferredWidth = 118f; cle.preferredHeight = 68f; cle.flexibleWidth = 0f;
-            _questClaimRt = (RectTransform)claim.transform;
-            _questClaimBg = claim.GetComponent<Image>();
-            _txtQuestClaim = claim.GetComponentInChildren<TMP_Text>();
+        /// <summary>供后续版本扩展底部预留槽位（index: 1 或 2）。</summary>
+        public void ConfigureReservedBottomSlot(int index, string label, string iconName, Action onClick, bool interactable = true)
+        {
+            var btn = index == 1 ? _btnReserved1 : (index == 2 ? _btnReserved2 : null);
+            if (btn == null) return;
+            btn.interactable = interactable;
+            btn.onClick.RemoveAllListeners();
+            if (onClick != null) btn.onClick.AddListener(() => onClick());
+            var txt = btn.GetComponentInChildren<TMP_Text>();
+            if (txt != null && label != null) txt.SetText(label);
+            var inner = btn.transform.Find("Inner");
+            if (inner != null && !string.IsNullOrEmpty(iconName))
+            {
+                var sp = JellyUITheme.Icon(iconName);
+                var img = inner.GetComponentInChildren<Image>();
+                if (img != null && sp != null) img.sprite = sp;
+            }
+        }
+
+        /// <summary>
+        /// 右下角贴边可折叠抽屉式任务浮签（1080×2400 红线对齐 UI_Redline_01 / UI_Redline_02）：
+        /// - 位于底部 4 块上方保留 20px 呼吸间距（y = 24 + 130 + 20 = 174px）；
+        /// - 折叠态 242×97px：UI_Quest_Tab_Collapsed + UI_Icon_ArrowL + UI_Icon_MedalCheck + 30px Bold #2C3A2B；
+        /// - 展开态 542×97px：UI_Quest_Drawer_Expanded + 目标 28px #333A42 + UI_Btn_Reward_Orange (DIN-Bold 30px #FFFFFF) + UI_Icon_ArrowR；
+        /// - 0.22s EaseOutBack 展开 / 0.20s EaseInOutCubic 收起（纯 anchoredPosition.x 零 GC）。
+        /// </summary>
+        private void BuildRightEdgeQuestDrawer()
+        {
+            var drawer = JellyUGUI.Rect(_safeAreaRoot, "QuestDrawer",
+                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(QuestDrawerCollapsedX, 174f),
+                new Vector2(QuestDrawerExpandedW, QuestDrawerHeight));
+            _questDrawerRt = drawer;
+
+            // 底板（右侧额外延展 QuestDrawerOverhangR=40px 避开 EaseOutBack 回弹露缝）
+            var bgSprite = JellyUITheme.QuestTabCollapsed != null ? JellyUITheme.QuestTabCollapsed : JellyUITheme.Card;
+            var bgImg = JellyUGUI.Slice(drawer, "Bg", bgSprite,
+                Color.white, Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, sliced: true);
+            bgImg.rectTransform.offsetMin = Vector2.zero;
+            bgImg.rectTransform.offsetMax = new Vector2(QuestDrawerOverhangR, 0f);
+            bgImg.raycastTarget = true;
+            _questDrawerBgImg = bgImg;
+
+            // 整个抽屉点击区（收起态点击展开；展开态点击目标定位/领奖）
+            var drawerBtn = drawer.gameObject.AddComponent<Button>();
+            drawerBtn.targetGraphic = bgImg;
+            drawerBtn.transition = Selectable.Transition.None;
+            drawerBtn.onClick.AddListener(OnClickQuestDrawerBody);
+
+            // 左端常显小耳朵区域（242×97px）
+            var ear = JellyUGUI.Rect(drawer, "Ear",
+                new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
+                Vector2.zero, new Vector2(QuestDrawerCollapsedW, 0f));
+            _questEarRt = ear;
+
+            _questChevLeftImg = JellyUGUI.Icon(ear, "UI_Icon_ArrowL", Color.white,
+                new Vector2(28f, 0f), new Vector2(26f, 26f),
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f));
+
+            _questIconImg = JellyUGUI.Icon(ear, "UI_Icon_MedalCheck", Color.white,
+                new Vector2(78f, 0f), new Vector2(54f, 54f),
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f));
+            _questIconRt = _questIconImg.rectTransform;
+
+            // 保留兼容节点（官方 UI_Icon_MedalCheck 已自带绿勾角标）
+            _questCheckBadgeGo = new GameObject("CheckAnchor", typeof(RectTransform));
+            _questCheckBadgeGo.transform.SetParent(_questIconRt, false);
+            _questCheckBadgeGo.SetActive(false);
+
+            _txtQuestEarStatus = JellyUGUI.Text(ear, "EarStatus", "0/0", JellyUITheme.Hex("2C3A2B"), 30f,
+                TextAlignmentOptions.MidlineLeft, autoSize: true);
+            _txtQuestEarStatus.fontSizeMin = 20f;
+            _txtQuestEarStatus.fontSizeMax = 30f;
+            var esrt = _txtQuestEarStatus.rectTransform;
+            esrt.anchorMin = new Vector2(0f, 0f); esrt.anchorMax = new Vector2(1f, 1f);
+            esrt.offsetMin = new Vector2(114f, 0f); esrt.offsetMax = new Vector2(-10f, 0f);
+
+            // 展开态单行完整区（542×97px，收起时隐藏）
+            var exp = JellyUGUI.Rect(drawer, "ExpandedContent",
+                new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero);
+            exp.offsetMin = new Vector2(84f, 0f);
+            exp.offsetMax = new Vector2(-12f, 0f);
+            _questExpandedContentGo = exp.gameObject;
+
+            var eh = exp.gameObject.AddComponent<HorizontalLayoutGroup>();
+            eh.childAlignment = TextAnchor.MiddleCenter;
+            eh.spacing = 10f;
+            eh.padding = new RectOffset(4, 4, 0, 0);
+            eh.childControlWidth = true;
+            eh.childControlHeight = false;
+            eh.childForceExpandWidth = false;
+
+            _txtQuest = JellyUGUI.Text(exp, "QuestText", "", JellyUITheme.Hex("2B3540"), 26f,
+                TextAlignmentOptions.MidlineLeft, style: FontStyles.Bold, autoSize: true);
+            _txtQuest.fontSizeMin = 18f;
+            _txtQuest.fontSizeMax = 26f;
+            _txtQuest.rectTransform.sizeDelta = new Vector2(240f, 52f);
+            var qle = _txtQuest.gameObject.AddComponent<LayoutElement>();
+            qle.flexibleWidth = 1f;
+            qle.minWidth = 180f;
+
+            // 亮橙色奖励胶囊（UI_Btn_Reward_Orange + UI_UI_Icon_Cash + DIN-Bold 30px #FFFFFF 暖棕描边）
+            var claimRt = JellyUGUI.Rect(exp, "BtnRewardPill", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(142f, 60f));
+            var cle = claimRt.gameObject.AddComponent<LayoutElement>();
+            cle.preferredWidth = 142f; cle.minWidth = 136f; cle.preferredHeight = 60f; cle.flexibleWidth = 0f;
+            _questClaimBg = claimRt.gameObject.AddComponent<Image>();
+            _questClaimBg.sprite = JellyUITheme.BtnRewardOrange != null ? JellyUITheme.BtnRewardOrange : JellyUITheme.BtnOrangeArt;
+            _questClaimBg.color = Color.white;
+            if (_questClaimBg.sprite != null && _questClaimBg.sprite.border != Vector4.zero) _questClaimBg.type = Image.Type.Sliced;
+            var claimBtn = claimRt.gameObject.AddComponent<Button>();
+            claimBtn.transition = Selectable.Transition.None;
+            claimBtn.onClick.AddListener(OnClickQuestRewardPill);
+            claimRt.gameObject.AddComponent<JellyButtonFeedback>();
+            var cInner = JellyUGUI.FullRect(claimRt, "Inner");
+            var cHl = cInner.gameObject.AddComponent<HorizontalLayoutGroup>();
+            cHl.childAlignment = TextAnchor.MiddleCenter;
+            cHl.spacing = 4f;
+            cHl.padding = new RectOffset(8, 8, 0, 4);
+            cHl.childControlWidth = true; cHl.childControlHeight = false; cHl.childForceExpandWidth = false;
+            var cIc = JellyUGUI.Icon(cInner, "UI_Icon_Cash", Color.white, Vector2.zero, new Vector2(32f, 32f),
+                Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
+            var cIle = cIc.gameObject.AddComponent<LayoutElement>();
+            cIle.preferredWidth = 32f; cIle.preferredHeight = 32f; cIle.flexibleWidth = 0f;
+            _txtQuestClaim = JellyUGUI.Text(cInner, "Label", "+60", Color.white, 30f, TextAlignmentOptions.Center,
+                outlined: true, autoSize: true, useNumberFont: true,
+                customMat: JellyUITheme.OrangeNumberOutlinedMaterial);
+            _txtQuestClaim.fontSizeMin = 20f; _txtQuestClaim.fontSizeMax = 30f;
+            _txtQuestClaim.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0f;
+            _questClaimRt = claimRt;
+
+            // 最右侧 > 收起箭头（UI_Icon_ArrowR，34×34）
+            var closeGo = new GameObject("BtnCollapse", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            closeGo.transform.SetParent(exp, false);
+            var closeRt = (RectTransform)closeGo.transform;
+            closeRt.sizeDelta = new Vector2(34f, 34f);
+            var clImg = closeGo.GetComponent<Image>();
+            clImg.sprite = JellyUITheme.Icon("UI_Icon_ArrowR");
+            clImg.color = Color.white;
+            clImg.preserveAspect = true;
+            var clLe = closeGo.GetComponent<LayoutElement>();
+            clLe.preferredWidth = 34f; clLe.preferredHeight = 34f; clLe.flexibleWidth = 0f;
+            var clBtn = closeGo.GetComponent<Button>();
+            clBtn.transition = Selectable.Transition.None;
+            clBtn.onClick.AddListener(CollapseQuestDrawer);
+
+            _questExpandedContentGo.SetActive(false);
+        }
+
+        private void OnClickQuestDrawerBody()
+        {
+            if (!_questExpanded)
+            {
+                ExpandQuestDrawer();
+                return;
+            }
+            _questAutoCloseTimer = QuestDrawerAutoCloseSec;
+            if (_gm != null)
+            {
+                if (_gm.IsActiveQuestReady())
+                    _gm.ClaimActiveQuest();
+                else
+                    _gm.ClickQuestCard();
+            }
+        }
+
+        private void OnClickQuestRewardPill()
+        {
+            _questAutoCloseTimer = QuestDrawerAutoCloseSec;
+            if (_gm == null) return;
+            if (_gm.IsActiveQuestReady())
+            {
+                _gm.ClaimActiveQuest();
+            }
+            else if (!_questExpanded)
+            {
+                ExpandQuestDrawer();
+            }
+            else
+            {
+                _gm.ClickQuestCard();
+            }
+        }
+
+        private void ExpandQuestDrawer()
+        {
+            if (_questExpanded && !_questAnimActive) return;
+            _questExpanded = true;
+            _questAutoCloseTimer = QuestDrawerAutoCloseSec;
+            if (_questDrawerBgImg != null && JellyUITheme.QuestDrawerExpanded != null)
+                _questDrawerBgImg.sprite = JellyUITheme.QuestDrawerExpanded;
+            if (_questExpandedContentGo != null) _questExpandedContentGo.SetActive(true);
+            if (_questChevLeftImg != null) _questChevLeftImg.gameObject.SetActive(false);
+            if (_txtQuestEarStatus != null) _txtQuestEarStatus.gameObject.SetActive(false);
+            if (_questIconRt != null) _questIconRt.anchoredPosition = new Vector2(46f, 0f);
+            StartQuestDrawerAnim(0f, QuestDrawerOpenSec);
+        }
+
+        private void CollapseQuestDrawer()
+        {
+            if (!_questExpanded && !_questAnimActive) return;
+            _questExpanded = false;
+            _questAutoCloseTimer = 0f;
+            if (_questDrawerBgImg != null && JellyUITheme.QuestTabCollapsed != null)
+                _questDrawerBgImg.sprite = JellyUITheme.QuestTabCollapsed;
+            if (_questChevLeftImg != null) _questChevLeftImg.gameObject.SetActive(true);
+            if (_txtQuestEarStatus != null) _txtQuestEarStatus.gameObject.SetActive(true);
+            if (_questIconRt != null) _questIconRt.anchoredPosition = new Vector2(78f, 0f);
+            StartQuestDrawerAnim(QuestDrawerCollapsedX, QuestDrawerCloseSec);
+        }
+
+        private void StartQuestDrawerAnim(float toX, float duration)
+        {
+            if (_questDrawerRt == null) return;
+            _questAnimActive = true;
+            _questAnimT = 0f;
+            _questAnimDur = Mathf.Max(0.01f, duration);
+            _questAnimFromX = _questDrawerRt.anchoredPosition.x;
+            _questAnimToX = toX;
+        }
+
+        private void TickQuestDrawerAnimation(float dt)
+        {
+            if (_questDrawerRt == null) return;
+
+            // 展开状态下：点击抽屉外任意空白处平滑缩回（仅用 Legacy UnityEngine.Input）
+            if (_questExpanded && Input.GetMouseButtonDown(0))
+            {
+                if (!RectTransformUtility.RectangleContainsScreenPoint(_questDrawerRt, Input.mousePosition, null))
+                    CollapseQuestDrawer();
+            }
+
+            // 展开后无操作 5s 自动缩回
+            if (_questExpanded && !_questAnimActive)
+            {
+                _questAutoCloseTimer -= dt;
+                if (_questAutoCloseTimer <= 0f)
+                    CollapseQuestDrawer();
+            }
+
+            // 零 GC 纯值补间（展开：0.22s EaseOutBack 轻回弹；收起：0.20s EaseInOutCubic）
+            if (_questAnimActive)
+            {
+                _questAnimT += dt;
+                float k = Mathf.Clamp01(_questAnimT / _questAnimDur);
+                float eased;
+                if (_questExpanded)
+                {
+                    const float c1 = 1.15f;
+                    const float c3 = c1 + 1f;
+                    float m = k - 1f;
+                    eased = 1f + c3 * m * m * m + c1 * m * m;
+                }
+                else
+                {
+                    eased = k < 0.5f ? 4f * k * k * k : 1f - Mathf.Pow(-2f * k + 2f, 3f) * 0.5f;
+                }
+                var ap = _questDrawerRt.anchoredPosition;
+                ap.x = Mathf.LerpUnclamped(_questAnimFromX, _questAnimToX, eased);
+                _questDrawerRt.anchoredPosition = ap;
+                if (k >= 1f)
+                {
+                    ap.x = _questAnimToX;
+                    _questDrawerRt.anchoredPosition = ap;
+                    _questAnimActive = false;
+                    if (!_questExpanded && _questExpandedContentGo != null)
+                        _questExpandedContentGo.SetActive(false);
+                }
+            }
+
+            // 任务可领取时轻微呼吸缩放提醒
+            if (_cQuestReady && !_cQuestDone)
+            {
+                _questPulse += dt * 4.2f;
+                float s = 1f + 0.045f * Mathf.Sin(_questPulse);
+                if (!_questExpanded && _questEarRt != null)
+                    _questEarRt.localScale = new Vector3(s, s, 1f);
+                else if (_questEarRt != null)
+                    _questEarRt.localScale = Vector3.one;
+                if (_questExpanded && _questClaimRt != null)
+                    _questClaimRt.localScale = new Vector3(s, s, 1f);
+                else if (_questClaimRt != null)
+                    _questClaimRt.localScale = Vector3.one;
+            }
+            else
+            {
+                if (_questEarRt != null && _questEarRt.localScale != Vector3.one) _questEarRt.localScale = Vector3.one;
+                if (_questClaimRt != null && _questClaimRt.localScale != Vector3.one) _questClaimRt.localScale = Vector3.one;
+            }
+
+            // 章节任务指向底部「员工 / 天赋」按钮时轻呼吸提醒
+            var activeQ = _gm != null ? _gm.GetActiveQuest() : null;
+            bool guideStaff = activeQ != null && activeQ.targetBottomStaffBtn && !_cQuestReady;
+            bool guideTalent = activeQ != null && activeQ.targetBottomTalentBtn && !_cQuestReady;
+            if (guideStaff || guideTalent)
+            {
+                _btnGuidePulse += dt * 5.0f;
+                float gs = 1f + 0.055f * Mathf.Sin(_btnGuidePulse);
+                if (_btnStaffRt != null) _btnStaffRt.localScale = guideStaff ? new Vector3(gs, gs, 1f) : Vector3.one;
+                if (_btnTalentRt != null) _btnTalentRt.localScale = guideTalent ? new Vector3(gs, gs, 1f) : Vector3.one;
+            }
+            else
+            {
+                if (_btnStaffRt != null && _btnStaffRt.localScale != Vector3.one) _btnStaffRt.localScale = Vector3.one;
+                if (_btnTalentRt != null && _btnTalentRt.localScale != Vector3.one) _btnTalentRt.localScale = Vector3.one;
+            }
         }
 
         /// <summary>右侧悬浮圆形入口（最多常驻 2 枚）：Style2_SideIconButton 统一圆角果冻底板——
         /// 橙色旅游团巴士（x2 角标）+ 蓝色视角切换相机。</summary>
         private void BuildJellyRightFloats()
         {
-            var busBtn = UIStyle2Factory.SideIconButton(_safeAreaRoot, "FloatBus", "Icon_TourBus",
-                UIStyle2Factory.BtnSkin.Orange,
-                () => _gm?.OpenAdConfirm("tour_bus", false, "🚌 召唤旅游团 (14位游客)", "仅限白天 08:00–18:00 可用：立刻召唤 14 位游客进店扫货！"),
-                108f);
-            var brt = (RectTransform)busBtn.transform;
-            brt.anchorMin = new Vector2(1f, 0.55f); brt.anchorMax = new Vector2(1f, 0.55f);
-            brt.pivot = new Vector2(1f, 0.5f);
-            brt.anchoredPosition = new Vector2(-44f, 66f); // 右边距 +28px，防 x2 角标被裁切
-            _btnBusBg = busBtn.GetComponent<Image>();
+            var floatRoot = JellyUGUI.FullRect(_safeAreaRoot, "RightFloatsRoot");
+            _rightFloatsRoot = floatRoot.gameObject;
 
-            // x2 角标（激励可用时常显）
-            _txtBusBadge = UIStyle2Factory.EnsureBadge(busBtn, "x2");
-            _busBadgeGo = _txtBusBadge.transform.parent.gameObject;
-            _busBadgeGo.SetActive(false);
-
-            var camBtn = UIStyle2Factory.SideIconButton(_safeAreaRoot, "FloatCam", "Icon_Camera",
+            // V10 移除旅游巴士与南侧街道拉客，只保留视角切换。
+            var camBtn = UIStyle2Factory.SideIconButton(floatRoot, "FloatCam", "Icon_Camera",
                 UIStyle2Factory.BtnSkin.Blue,
                 () => { _gm?.Bindings?.cameraFollow?.CycleZoom(); RefreshZoomTierButtons(); },
-                108f);
+                88f);
             var crt = (RectTransform)camBtn.transform;
-            crt.anchorMin = new Vector2(1f, 0.55f); crt.anchorMax = new Vector2(1f, 0.55f);
+            crt.anchorMin = new Vector2(1f, 0.50f); crt.anchorMax = new Vector2(1f, 0.50f);
             crt.pivot = new Vector2(1f, 0.5f);
-            crt.anchoredPosition = new Vector2(-44f, -66f);
+            crt.anchoredPosition = new Vector2(-24f, 0f);
         }
 
-        /// <summary>底部去文字化库存栏：浮动白底圆角卡槽，仅「图标 + 紧凑数字」（左手区留给隐藏式虚拟摇杆）。</summary>
-        private void BuildJellyBottomInventory()
-        {
-            // 88% 屏宽（左右各留 ~64px @1080p），贴底边 36px 安全边距，槽位等宽分配
-            var inv = JellyUGUI.Rect(_safeAreaRoot, "BottomInvBar",
-                new Vector2(0.06f, 0f), new Vector2(0.94f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 36f), new Vector2(0f, 104f));
-            var bg = inv.gameObject.AddComponent<Image>();
-            bg.sprite = JellyUITheme.Card;
-            bg.color = Color.white;
-            if (JellyUITheme.Card != null && JellyUITheme.Card.border != Vector4.zero) bg.type = Image.Type.Sliced;
-            inv.gameObject.AddComponent<LayoutElement>().preferredHeight = 104f;
-            var h = inv.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.childAlignment = TextAnchor.MiddleCenter;
-            h.padding = new RectOffset(16, 16, 0, 0);
-            h.spacing = 22;
-            h.childControlWidth = true;
-            h.childControlHeight = false;
-            h.childForceExpandWidth = true;
-
-            _txtGrassBin = MakeInvSlot(inv, "Icon_Hay", JellyUITheme.GrassGreen);
-            _txtCargoBag = MakeInvSlot(inv, "Icon_Backpack", JellyUITheme.RibbonOrange);
-            _txtWarehouse = MakeInvSlot(inv, "Icon_Barn", new Color(0.72f, 0.52f, 0.32f));
-
-            string[] prodIcons = { null, "Icon_Egg", "Icon_Cake", "Icon_Wool", "Icon_Sweater", "Icon_Milk", "Icon_Cheese" };
-            for (int i = 0; i < ProductMeta.Count; i++)
-            {
-                if (prodIcons[i] == null) continue;
-                var slotTxt = MakeInvSlot(inv, prodIcons[i], ProductMeta.Colors[i]);
-                _prodSlots[i].go = slotTxt.transform.parent.gameObject;
-                _prodSlots[i].txt = slotTxt;
-                _prodSlots[i].cache = -1;
-                _prodSlots[i].go.SetActive(false);
-            }
-            _invBar = inv.gameObject;
-        }
-
-        private TMP_Text MakeInvSlot(Transform parent, string icon, Color tint)
-        {
-            var root = JellyUGUI.Rect(parent, "Slot_" + icon, Vector2.zero, Vector2.one,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30f, 60f));
-            var sle = root.gameObject.AddComponent<LayoutElement>();
-            sle.preferredWidth = 210f; sle.flexibleWidth = 1f; // 等宽槽位
-            var h = root.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 6;
-            h.childAlignment = TextAnchor.MiddleCenter;
-            h.childControlWidth = true;
-            h.childControlHeight = false;
-            h.childForceExpandWidth = false;
-            var ic = JellyUGUI.Icon(root, icon, tint, Vector2.zero, new Vector2(48f, 48f),
-                Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
-            var ile = ic.gameObject.AddComponent<LayoutElement>();
-            ile.preferredWidth = 48f; ile.preferredHeight = 48f; ile.flexibleWidth = 0f;
-            var txt = JellyUGUI.Text(root, "Num", "0/0", JellyUITheme.TextNavy, 26f, TextAlignmentOptions.Left,
-                autoSize: true); // 防 "20/20" 变 "..."：空间不足自动缩字号
-            txt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0f;
-            return txt;
-        }
-
-        /// <summary>奶白 Toast 胶囊（居中上方，轻量提示）。</summary>
+        /// <summary>奶白 Toast 胶囊（居中上方，避开顶部货币栏与微信胶囊）。</summary>
         private void BuildJellyToast()
         {
             var t = JellyUGUI.Rect(_safeAreaRoot, "ToastPill",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -246f), new Vector2(560f, 64f));
+                new Vector2(0f, -120f), new Vector2(560f, 64f));
             var bg = t.gameObject.AddComponent<Image>();
             bg.sprite = JellyUITheme.Card;
             bg.color = Color.white;
@@ -634,6 +1086,8 @@ namespace CozyMowRanch
 #endif
 
             if (_gm == null || _gm.SSOT == null) return;
+            TickQuestDrawerAnimation(Time.unscaledDeltaTime);
+
             _uiRefreshTimer -= Time.deltaTime;
             if (_uiRefreshTimer > 0f) return;
             _uiRefreshTimer = 0.15f;
@@ -641,6 +1095,7 @@ namespace CozyMowRanch
             UpdateHudTexts();
             UpdateQuestCardUI();
             UpdateModalVisibility();
+            TickV10ModalRefresh();
             if (_popupHost != null) _popupHost.Tick();
         }
 
@@ -707,6 +1162,7 @@ namespace CozyMowRanch
 
         private void UpdateHudTexts()
         {
+            UpdateV10OptionBHUD();
             // ---- 顶部状态栏（零 GC：StringBuilder + 变化才写 TMP）----
             bool night = _gm.IsNightTime();
             if (night != _cNight)
@@ -719,8 +1175,6 @@ namespace CozyMowRanch
             JellyUGUI.SetClock(_txtClock, ref _cDay, ref _cHour, ref _cMin, _gm.DayCount, hr, mn);
             JellyUGUI.SetInt(_txtGold, ref _cGold, _gm.Gold);
             JellyUGUI.SetInt(_txtDiamonds, ref _cDiamonds, _gm.Diamonds);
-            var sc = _gm.GetRanchStarCfg();
-            JellyUGUI.SetInt(_txtStar, ref _cStar, sc.star);
             if (_txtZoomBtn != null && _gm.Bindings?.cameraFollow != null)
                 _txtZoomBtn.text = "视·" + _gm.Bindings.cameraFollow.GetZoomTierLabel();
 
@@ -733,42 +1187,32 @@ namespace CozyMowRanch
                 ? $"第2关已开 ({comp}% · 净利{netPerMin}G/分)"
                 : $"完成 {comp}%/{minComp}% · 净利 {netPerMin}/{minNetPerMin}G/分";
             _txtShop.text = $"客流 {_gm.GetActiveInShopCustomers()}/{_gm.GetMaxShopCustomers()} · 整洁{_gm.GetEnvironmentScore()}%{(_gm.Raccoons.Count > 0 ? $" (浣熊×{_gm.Raccoons.Count})" : "")}";
+            if (_gm.IsV10Running)
+            {
+                _txtGoal.text = $"{_gm.V10.CurrentStep} · {_gm.V10.CurrentObjective}";
+                _txtShop.text = _gm.V10.GetWorkerSummary();
+            }
 
             // ---- 日结横幅已迁出主界面：由 DailySummaryPopup 自动承接（见 JellyPopupHost.Tick）----
 
-            // ---- 右侧旅游团 x2 角标（激励可用时常显）----
-            var qb = _gm.Ads != null ? _gm.Ads.CheckQuota("tour_bus", false) : default;
-            if (qb.Available != _cBusBadge)
-            {
-                _cBusBadge = qb.Available;
-                if (_busBadgeGo != null) _busBadgeGo.SetActive(qb.Available);
-            }
+            // V10 不再提供旅游巴士入口。
 
-            // ---- 底部库存栏（图标 + 紧凑数字，逐槽零 GC 更新）----
-            if (_invBar != null)
-                _invBar.SetActive(!_gm.IsBottomSheetModal());
-            JellyUGUI.SetInt2(_txtGrassBin, ref _cGrassCur, _gm.PlayerGrass, ref _cGrassMax, _gm.GetMaxGrassBin());
-            JellyUGUI.SetInt2(_txtCargoBag, ref _cBagCur, _gm.GetTotalBagCount(), ref _cBagMax, _gm.GetMaxCargoBag());
-            JellyUGUI.SetInt2(_txtWarehouse, ref _cWareCur, _gm.GetWarehouseTotal(), ref _cWareMax, _gm.WarehouseCap);
-            for (int i = 0; i < _prodSlots.Length; i++)
+            // ---- 底部四格横块小红点 + 任务抽屉/右侧悬浮钮弹窗避让（兼容日结弹窗等所有 Popup，零 GC）----
+            bool sheetOpen = _gm.AnyModalOpen() || (_popupHost != null && _popupHost.AnyPopupOpen);
+            if (_bottomNavRoot != null && _bottomNavRoot.activeSelf == sheetOpen)
+                _bottomNavRoot.SetActive(!sheetOpen);
+            if (_questDrawerRt != null && _questDrawerRt.gameObject.activeSelf == sheetOpen)
+                _questDrawerRt.gameObject.SetActive(!sheetOpen);
+            if (_rightFloatsRoot != null && _rightFloatsRoot.activeSelf == sheetOpen)
+                _rightFloatsRoot.SetActive(!sheetOpen);
+
+            bool staffRed = _gm.CanUpgradeAnyStaff();
+            if (staffRed != _cStaffRed)
             {
-                var slot = _prodSlots[i];
-                if (slot.go == null) continue;
-                int cnt = _gm.PlayerBag[i];
-                bool on = cnt > 0;
-                if (slot.cacheOn != on)
-                {
-                    slot.cacheOn = on;
-                    slot.go.SetActive(on);
-                }
-                if (on)
-                {
-                    int c = slot.cache;
-                    JellyUGUI.SetIntPrefixed(slot.txt, ref c, cnt, '×');
-                    slot.cache = c;
-                }
-                _prodSlots[i] = slot;
+                _cStaffRed = staffRed;
+                if (_staffRedDot != null) _staffRedDot.SetActive(staffRed);
             }
+            // 全局天赋小红点已改为纯事件驱动（TalentManager.OnTalentRedDotChanged），此处严禁轮询！
 
             // ---- Toast ----
             bool showToast = _gm.ToastTimer > 0f && !string.IsNullOrEmpty(_gm.ToastMessage);
@@ -778,49 +1222,98 @@ namespace CozyMowRanch
 
         private void UpdateQuestCardUI()
         {
+            if (_gm.IsV10Running)
+            {
+                UpdateV10QuestCard();
+                return;
+            }
             var q = _gm.GetActiveQuest();
             if (q == null)
             {
                 if (!_cQuestDone)
                 {
                     _cQuestDone = true;
-                    _txtQuest.SetText("🏆 全章节通关 · ★" + _gm.RanchStar + " " + _gm.GetRanchStarCfg().name + " · 第2关已解锁！");
+                    _cQuestReady = false;
+                    _txtQuest.SetText("全章节已通关 · 第2关已解锁");
+                    if (_txtQuestEarStatus != null) _txtQuestEarStatus.SetText("通关");
+                    if (_questCheckBadgeGo != null) _questCheckBadgeGo.SetActive(true);
+                    if (_questClaimRt != null && _questClaimRt.gameObject.activeSelf)
+                        _questClaimRt.gameObject.SetActive(false);
                 }
-                JellyUGUI.SetProgress(ref _questBar, 1f);
-                if (_questClaimRt.gameObject.activeSelf) _questClaimRt.gameObject.SetActive(false);
-                _cQuestReady = false;
                 return;
             }
 
             Vector2Int p = q.progressFn(_gm);
             bool ready = p.x >= p.y;
-            float ratio = Mathf.Clamp01(p.x / (float)Mathf.Max(1, p.y));
 
-            // 事件驱动：章节目标 / 进度 / 奖励任一变化才重建文本
+            // 事件驱动：任务索引 / 进度 / 奖励 / 就绪状态变化才写 TMP（零 GC）
             int qIdx = _gm.QuestIdx;
             if (_cQuestIdx != qIdx || _cQuestX != p.x || _cQuestY != p.y || _cQuestGold != q.gold || _cQuestReady != ready || _cQuestDone)
             {
                 _cQuestIdx = qIdx; _cQuestX = p.x; _cQuestY = p.y; _cQuestGold = q.gold; _cQuestReady = ready; _cQuestDone = false;
-                _txtQuest.SetText("第" + q.ch + "章(" + q.step + ") " + q.text + " (" + p.x + "/" + p.y + ")");
-                if (_txtQuestClaim != null) _txtQuestClaim.SetText("+" + q.gold);
-            }
-            JellyUGUI.SetProgress(ref _questBar, ratio);
 
-            // 领奖钮：达成时出现并轻微呼吸弹跳，领完平滑切换下一条（ClickQuestCard 内部推进）
-            if (_questClaimRt != null)
-            {
-                if (_questClaimRt.gameObject.activeSelf != ready)
-                    _questClaimRt.gameObject.SetActive(ready);
-                if (ready)
+                // 去掉章节号与数字两侧多余空格：紧凑利落呈现「需要完成什么 (x/y)」
+                _hudSb.Length = 0;
+                string rawQ = q.text ?? "";
+                for (int ci = 0; ci < rawQ.Length; ci++)
                 {
-                    _questPulse += 0.15f;
-                    float s = 1f + 0.06f * Mathf.Sin(_questPulse * 6.28f);
-                    _questClaimRt.localScale = new Vector3(s, s, 1f);
+                    if (rawQ[ci] != ' ') _hudSb.Append(rawQ[ci]);
                 }
-                else
+                _hudSb.Append(" (").Append(p.x).Append('/').Append(p.y).Append(')');
+                _txtQuest.SetText(_hudSb);
+
+                if (_txtQuestEarStatus != null)
                 {
-                    _questClaimRt.localScale = Vector3.one;
+                    if (ready)
+                    {
+                        _txtQuestEarStatus.color = new Color(0.16f, 0.62f, 0.24f);
+                        _txtQuestEarStatus.SetText("可领取");
+                    }
+                    else
+                    {
+                        _txtQuestEarStatus.color = JellyUITheme.TextNavy;
+                        _hudSb.Length = 0;
+                        _hudSb.Append(p.x).Append('/').Append(p.y);
+                        _txtQuestEarStatus.SetText(_hudSb);
+                    }
                 }
+                if (_questCheckBadgeGo != null && _questCheckBadgeGo.activeSelf != ready)
+                    _questCheckBadgeGo.SetActive(ready);
+
+                if (_questIconImg != null)
+                {
+                    string qIcon = "UI_Icon_MedalCheck";
+                    if (!ready && q.text != null)
+                    {
+                        if (q.text.IndexOf("蛋", StringComparison.Ordinal) >= 0) qIcon = "UI_Icon_Egg";
+                        else if (q.text.IndexOf("奶", StringComparison.Ordinal) >= 0) qIcon = "UI_Icon_Milk";
+                        else if (q.text.IndexOf("草", StringComparison.Ordinal) >= 0) qIcon = "UI_Icon_Grass";
+                    }
+                    var sp = JellyUITheme.Icon(qIcon);
+                    if (sp != null) _questIconImg.sprite = sp;
+                }
+
+                if (_txtQuestClaim != null)
+                {
+                    _hudSb.Length = 0;
+                    _hudSb.Append('+').Append(q.gold);
+                    _txtQuestClaim.SetText(_hudSb);
+                }
+                if (_questClaimBg != null)
+                {
+                    if (JellyUITheme.BtnRewardOrange != null)
+                    {
+                        _questClaimBg.sprite = JellyUITheme.BtnRewardOrange;
+                        _questClaimBg.type = Image.Type.Sliced;
+                    }
+                    else
+                    {
+                        JellyUGUI.ApplyBtnVisual(_questClaimBg, JellyUITheme.BtnOrange);
+                    }
+                    _questClaimBg.color = ready ? Color.white : new Color(1f, 0.96f, 0.90f, 0.94f);
+                }
+                if (_questClaimRt != null && !_questClaimRt.gameObject.activeSelf)
+                    _questClaimRt.gameObject.SetActive(true);
             }
         }
 
@@ -838,14 +1331,33 @@ namespace CozyMowRanch
 
         private void RefreshModalIfOpen()
         {
-            if (_gm == null || !_gm.AnyModalOpen()) { if (_modalBackdrop != null) _modalBackdrop.SetActive(false); return; }
-            if (JellyPopupHost.IsPopupModal(_gm)) return; // 弹窗接管，不重建 BottomSheet 内容
+            bool anyOpen = (_gm != null && _gm.AnyModalOpen()) || (_popupHost != null && _popupHost.AnyPopupOpen);
+            if (_bottomNavRoot != null && _bottomNavRoot.activeSelf == anyOpen)
+                _bottomNavRoot.SetActive(!anyOpen);
+            if (_questDrawerRt != null && _questDrawerRt.gameObject.activeSelf == anyOpen)
+                _questDrawerRt.gameObject.SetActive(!anyOpen);
+            if (_rightFloatsRoot != null && _rightFloatsRoot.activeSelf == anyOpen)
+                _rightFloatsRoot.SetActive(!anyOpen);
+
+            if (!anyOpen)
+            {
+                if (_modalBackdrop != null) _modalBackdrop.SetActive(false);
+                if (_popupHost != null) _popupHost.Tick();
+                return;
+            }
+            if (JellyPopupHost.IsPopupModal(_gm))
+            {
+                // 同步驱动果冻弹窗宿主立即刷新打开，消除 0.15s 轮询延迟
+                if (_popupHost != null) _popupHost.Tick();
+                return;
+            }
             _modalBackdrop.SetActive(true);
             _builtModalType = _gm.ActiveModal;
             _builtModalArg = _gm.ActivePenKey ?? _gm.ActiveHelperRole ?? _gm.PendingAdSlot ?? "";
 
             UpdateModalCardGeometry(_gm.IsBottomSheetModal());
 
+            float preservedScroll = _modalScroll != null ? _modalScroll.verticalNormalizedPosition : 1f;
             for (int i = _modalBody.childCount - 1; i >= 0; i--) Destroy(_modalBody.GetChild(i).gameObject);
 
             switch (_gm.ActiveModal)
@@ -857,9 +1369,15 @@ namespace CozyMowRanch
                 case RanchModalType.Ad: BuildAdModal(); break;
                 case RanchModalType.DayDetail: BuildDayDetailModal(); break;
                 case RanchModalType.Save: BuildSaveModal(); break;
+                case RanchModalType.V10Blacksmith: BuildV10BlacksmithModal(); break;
+                case RanchModalType.V10Canteen: BuildV10CanteenModal(); break;
+                case RanchModalType.V10Construction: BuildV10ConstructionModal(); break;
+                case RanchModalType.V10Well: BuildV10WellModal(); break;
+                case RanchModalType.V10Barn: BuildV10BarnModal(); break;
             }
 
-            if (_modalScroll != null) _modalScroll.verticalNormalizedPosition = 1f;
+            if (_modalScroll != null)
+                _modalScroll.verticalNormalizedPosition = IsV10Modal(_gm.ActiveModal) ? preservedScroll : 1f;
         }
 
         private void BuildBenchModal()
@@ -897,28 +1415,36 @@ namespace CozyMowRanch
             string aniIcon = penKey == "sheep" ? "Icon_Sheep" : penKey == "cow" ? "Icon_Cow" : "Icon_Chicken";
             AddModalRow($"{pen.animalIcon} 添置动物 ({pen.animals.Count}/{cap})", pen.animals.Count >= cap ? "满栏" : $"购买 {aniCost}G",
                 pen.animals.Count < cap && _gm.Gold >= aniCost, () => _gm.TryBuyAnimal(penKey),
-                btnIcon: "Icon_Coin", iconName: aniIcon);
+                btnIcon: "UI_Icon_Cash", iconName: aniIcon);
 
             int expCost = pen.level < 2 ? pen.cfg.expand_costs[pen.level + 1] : 0;
             int nextCap = pen.level < 2 ? RanchGameplayRules.GetPenAnimalCapacity(pen.cfg.animal_caps, pen.level + 1) : cap;
             // 扩建升级已升级为独立果冻弹窗 PenUpgradePopup（草绿缎带 + 预览 + 数值对比胶囊）
             AddModalRow($"📐 扩建至 Lv.{Mathf.Min(3, pen.level + 2)}/3 (上限 {nextCap} 只)", pen.level >= 2 ? "已满级" : $"扩建 {expCost}G",
                 pen.level < 2 && _gm.Gold >= expCost, () => { _gm.CloseModal(); _gm.OpenModal(RanchModalType.PenExpand, penKey); },
-                btnIcon: "Icon_Coin");
+                btnIcon: "UI_Icon_Cash");
 
             int qCost = pen.qtyLv < 4 ? pen.cfg.qty_upgrade_costs[pen.qtyLv] : 0;
             AddModalRow($"📦 产出倍率 ×{pen.qtyLv}/4 (固耗 {pen.cfg.grass_per_eat} 草)", pen.qtyLv >= 4 ? "已满级" : $"升级 {qCost}G",
                 pen.qtyLv < 4 && _gm.Gold >= qCost, () => _gm.TryUpgradePenQty(penKey),
-                btnIcon: "Icon_Coin");
+                btnIcon: "UI_Icon_Cash");
+
+            bool tMax = pen.troughLv >= pen.cfg.trough_caps.Length - 1;
+            int tCost = tMax ? 0 : pen.cfg.trough_upgrade_costs[pen.troughLv + 1];
+            int tCurCap = pen.cfg.trough_caps[pen.troughLv];
+            int tNextCap = tMax ? tCurCap : pen.cfg.trough_caps[pen.troughLv + 1];
+            AddModalRow($"🪵 食槽扩容 Lv.{pen.troughLv + 1}/{pen.cfg.trough_caps.Length} ({tCurCap}→{tNextCap}草)",
+                tMax ? "已满级" : $"升级 {tCost}G", !tMax && _gm.Gold >= tCost, () => _gm.TryUpgradePenTrough(penKey),
+                btnIcon: "UI_Icon_Cash");
 
             string rId = "pen_" + penKey;
             var grp = _gm.GetHelperGroup(rId);
             if (grp != null)
             {
                 int hCost = Mathf.RoundToInt(grp.cfg.first_hire_cost * Mathf.Pow(_gm.SSOT.helpers.hire_cost_mult, grp.count));
-                AddModalRow($"🧑‍🌾 {grp.cfg.name} ({grp.count}/{grp.cfg.max_count}人 · 日薪{grp.cfg.daily_wage}G)",
+                AddModalRow($"🧑‍🌾 {grp.cfg.name} ({grp.count}/{grp.cfg.max_count}人 · 0日薪)",
                     grp.count >= grp.cfg.max_count ? "已满编" : $"雇佣 {hCost}G", grp.count < grp.cfg.max_count && _gm.Gold >= hCost, () => _gm.TryHireHelper(rId),
-                    btnIcon: "Icon_Coin");
+                    btnIcon: "UI_Icon_Cash");
             }
         }
 
@@ -926,7 +1452,7 @@ namespace CozyMowRanch
         {
             var grp = _gm.GetHelperGroup(roleId); if (grp == null) return;
             _txtModalTitle.text = $"👷 {grp.cfg.name} ({grp.count}/{grp.cfg.max_count}人)";
-            _txtModalSub.text = $"08:00–20:00 在岗 · 基础日薪 {grp.cfg.daily_wage}G/人";
+            _txtModalSub.text = "全天候在岗不停工 · 免费常驻 0 日薪";
 
             int hCost = Mathf.RoundToInt(grp.cfg.first_hire_cost * Mathf.Pow(_gm.SSOT.helpers.hire_cost_mult, grp.count));
             AddModalRow($"➕ 增聘 {grp.cfg.name} ({grp.count}/{grp.cfg.max_count})", grp.count >= grp.cfg.max_count ? "已满编" : $"雇佣 {hCost}G",
@@ -945,13 +1471,25 @@ namespace CozyMowRanch
                 int nextCap = max ? _gm.GetMaxShopCustomers() : sc.caps[_gm.ShopCapLv];
                 AddModalRow($"👥 商店排队上限 Lv.{_gm.ShopCapLv}/{sc.max_lv} ({_gm.GetMaxShopCustomers()}→{nextCap}人)",
                     max ? "已满级" : $"扩容 {cCost}G", !max && _gm.Gold >= cCost, () => _gm.TryUpgradeShopCapacity());
+
+                bool shoutMax = _gm.ShoutLv >= RanchGameManager.ShoutMaxLv;
+                int sUpgCost = shoutMax ? 0 : _gm.GetShoutUpgradeCost();
+                float curR = _gm.StreetShoutRadius;
+                float nextR = shoutMax ? curR : curR + 0.75f;
+                AddModalRow($"📣 街头吆喝范围 Lv.{_gm.ShoutLv}/{RanchGameManager.ShoutMaxLv} ({curR:0.0}→{nextR:0.0}m)",
+                    shoutMax ? "已满级" : $"升级 {sUpgCost}G", !shoutMax && _gm.Gold >= sUpgCost, () => _gm.TryUpgradeStreetShout());
             }
         }
 
         private void BuildWarehouseModal()
         {
-            _txtModalTitle.text = $"🏚️ 牧场谷仓 & 人力中心 Lv.{_gm.WarehouseLevel} ({_gm.GetWarehouseTotal()}/{_gm.WarehouseCap})";
-            _txtModalSub.text = "合并仓库存货/扩容 与 牧场人力招募（割草工/工坊技工/兽医/保安）";
+            _txtModalTitle.text = $"🏚️ 牧场谷仓 Lv.{_gm.WarehouseLevel} ({_gm.GetWarehouseTotal()}/{_gm.WarehouseCap})";
+            _txtModalSub.text = "踩进谷仓前圆环自动打开；点「全部存入」扔进仓库，点物品「取出」跳回背包";
+            int bagCnt = _gm.GetTotalBagCount();
+            int freeCap = Mathf.Max(0, _gm.WarehouseCap - _gm.GetWarehouseTotal());
+            AddModalRow($"📥 全部存入仓库 (背包 {bagCnt} 件 · 余位 {freeCap})",
+                bagCnt <= 0 ? "背包为空" : (freeCap <= 0 ? "仓库已满" : "全部存入"),
+                bagCnt > 0 && freeCap > 0, () => _gm.DepositBagToWarehouse());
             int upgCost = Mathf.RoundToInt(_gm.SSOT.shop_and_events.warehouse.upgrade_cost_base * Mathf.Pow(_gm.SSOT.shop_and_events.warehouse.upgrade_cost_mult, _gm.WarehouseLevel - 1));
             AddModalRow("📦 仓库扩容 +80", $"扩容 {upgCost}G", _gm.Gold >= upgCost, () => _gm.TryUpgradeWarehouseCap());
 
@@ -965,19 +1503,6 @@ namespace CozyMowRanch
                 AddModalRow($"{ProductMeta.Icons[i]} {ProductMeta.Names[i]} ×{cnt} (单价 {_gm.GetProductSellPrice(pt)}G)",
                     "取出到背包", cnt > 0 && _gm.GetTotalBagCount() < _gm.GetMaxCargoBag(), () => _gm.WithdrawFromWarehouse(pt));
             }
-
-            // Merged Ranch HR Center (Mower Worker, Workshop Tech, Vet, Security)
-            string[] hrRoles = { "mower", "workshop", "vet", "security" };
-            for (int r = 0; r < hrRoles.Length; r++)
-            {
-                string role = hrRoles[r];
-                var grp = _gm.GetHelperGroup(role);
-                if (grp == null) continue;
-                int hCost = Mathf.RoundToInt(grp.cfg.first_hire_cost * Mathf.Pow(_gm.SSOT.helpers.hire_cost_mult, grp.count));
-                bool full = grp.count >= grp.cfg.max_count;
-                AddModalRow($"👷 {grp.cfg.name} ({grp.count}/{grp.cfg.max_count}人 · Lv.{grp.speedLv})",
-                    full ? "已满编" : $"招募 {hCost}G", !full && _gm.Gold >= hCost, () => _gm.TryHireHelper(role));
-            }
         }
 
         private void BuildTalentModal()
@@ -986,7 +1511,7 @@ namespace CozyMowRanch
             _txtModalSub.text = "500 钻永久科技树 · 跨关保留生效";
             var tr = _gm.SSOT.wholesale_and_diamonds.cross_stage_talents.trees;
             AddTalentRow("speed", "⚡ " + tr.speed.name + " (移速+10%/级)", _gm.TalentSpeed, tr.speed);
-            AddTalentRow("wage", "🧾 " + tr.wage.name + " (日薪-10%/级)", _gm.TalentWage, tr.wage);
+            AddTalentRow("wage", "⚡ " + tr.wage.name + " (员工提速+12%/级)", _gm.TalentWage, tr.wage);
             AddTalentRow("shelf", "🪵 " + tr.shelf.name + " (货架+2件/级)", _gm.TalentShelf, tr.shelf);
             AddTalentRow("grass", "💧 " + tr.grass.name + " (再生+15%/级)", _gm.TalentGrass, tr.grass);
         }
@@ -1011,12 +1536,13 @@ namespace CozyMowRanch
             _txtModalTitle.text = $"📜 第 {_gm.LastSettleDay} 天 20:00 日结明细";
             _txtModalSub.text = "当日收支与二阶段冲关进度";
             bool isRec = _gm.LastSettleRev > 0 && _gm.LastSettleRev >= _gm.BestDailyRevenue;
-            AddModalInfoText($"💰 当日营业额：+{_gm.LastSettleRev}G", new Color(0.16f, 0.48f, 0.14f), 28, TextAnchor.MiddleLeft, 50f);
+            AddModalInfoText($"💵 当日营业额：+{_gm.LastSettleRev}G", new Color(0.16f, 0.48f, 0.14f), 28, TextAnchor.MiddleLeft, 50f);
             AddModalInfoText($"🏆 历史最高日营业额：{_gm.BestDailyRevenue}G{(isRec ? "  🆕新纪录！" : "")}", new Color(0.75f, 0.45f, 0.05f), 28, TextAnchor.MiddleLeft, 50f);
-            AddModalInfoText($"👷 雇员总日薪：-{_gm.LastSettleWages}G", new Color(0.75f, 0.22f, 0.18f), 26, TextAnchor.MiddleLeft, 48f);
-            AddModalInfoText($"📈 单日净利润：{_gm.LastSettleNet}G  |  💎 获钻 +{_gm.LastSettleDiamonds}", new Color(0.20f, 0.20f, 0.20f), 26, TextAnchor.MiddleLeft, 50f);
+            AddModalInfoText("👷 雇员福利：0 日薪免扣款", new Color(0.16f, 0.56f, 0.30f), 26, TextAnchor.MiddleLeft, 48f);
+            AddModalInfoText($"📈 单日净利润：+{_gm.LastSettleNet}G  |  💎 获钻 +{_gm.LastSettleDiamonds}", new Color(0.20f, 0.20f, 0.20f), 26, TextAnchor.MiddleLeft, 50f);
+            int minComp = Mathf.RoundToInt(_gm.SSOT.time_and_progression.stage2_gate.min_completion_ratio * 100f);
             int minNetPerMin = _gm.SSOT.time_and_progression.stage2_gate.min_net_per_min;
-            AddModalInfoText($"🏆 第2关门槛：完成度 {_gm.GetStageCompletionPct()}%/75% · 每分净利 {_gm.GetLastSettlementNetPerMinute()}/{minNetPerMin}G", new Color(0.42f, 0.26f, 0.08f), 24, TextAnchor.MiddleLeft, 56f);
+            AddModalInfoText($"🏆 第2关门槛：完成度 {_gm.GetStageCompletionPct()}%/{minComp}% · 每分净利 {_gm.GetLastSettlementNetPerMinute()}/{minNetPerMin}G", new Color(0.42f, 0.26f, 0.08f), 24, TextAnchor.MiddleLeft, 56f);
         }
 
         private void BuildSaveModal()
@@ -1142,8 +1668,11 @@ namespace CozyMowRanch
                 var btn = rt.gameObject.AddComponent<Button>();
                 btn.onClick.AddListener(() =>
                 {
-                    if (_gm != null && !string.IsNullOrEmpty(_edgePool[slotIdx].alertUid))
+                    if (_gm == null) return;
+                    if (!string.IsNullOrEmpty(_edgePool[slotIdx].alertUid))
                         _gm.ClickSideAlert(_edgePool[slotIdx].alertUid);
+                    else if (_edgePool[slotIdx].hasPeekPos)
+                        _gm.Bindings?.cameraFollow?.PeekAt(_edgePool[slotIdx].peekWorldPos, 2.0f);
                 });
                 var lbl = CreateText(rt, "", new Color(1f, 0.96f, 0.84f), 20, TextAnchor.MiddleCenter, bestFit: true, minSize: 13);
                 lbl.raycastTarget = false;
@@ -1154,12 +1683,92 @@ namespace CozyMowRanch
                 rt.gameObject.SetActive(false);
                 _edgePool[i] = new PooledEdgeIndicator { go = rt.gameObject, rt = rt, bg = bg, label = lbl, btn = btn, alertUid = "" };
             }
+
+            // 顾客头顶需求气泡池（icon + 小角标数目，复用 JellyUITheme 卡片与图标，0 新增 DrawCall）
+            _custBubblePool = new PooledCustBubble[16];
+            for (int i = 0; i < _custBubblePool.Length; i++)
+            {
+                var rt = CreatePanel(_worldOverlayRoot, $"CustBubble_{i}", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0f), Vector2.zero, new Vector2(58f, 48f), new Color(1f, 0.98f, 0.90f, 0.96f));
+                var bgImg = rt.GetComponent<Image>();
+                bgImg.raycastTarget = false;
+                if (JellyUITheme.Card != null)
+                {
+                    bgImg.sprite = JellyUITheme.Card;
+                    if (JellyUITheme.Card.border != Vector4.zero) bgImg.type = Image.Type.Sliced;
+                }
+
+                var iconRt = CreatePanel(rt, "Icon", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), new Vector2(-3f, 2f), new Vector2(32f, 32f), Color.white);
+                var iconImg = iconRt.GetComponent<Image>();
+                iconImg.raycastTarget = false;
+                iconImg.preserveAspect = true;
+
+                var badgeRt = CreatePanel(rt, "CountBadge", new Vector2(1f, 0f), new Vector2(1f, 0f),
+                    new Vector2(0.5f, 0.5f), new Vector2(-9f, 10f), new Vector2(24f, 19f), new Color(0.95f, 0.48f, 0.14f, 1f));
+                var badgeBg = badgeRt.GetComponent<Image>();
+                badgeBg.raycastTarget = false;
+                if (JellyUITheme.Card != null)
+                {
+                    badgeBg.sprite = JellyUITheme.Card;
+                    if (JellyUITheme.Card.border != Vector4.zero) badgeBg.type = Image.Type.Sliced;
+                }
+                var cntTxt = CreateText(badgeRt, "1", Color.white, 13, TextAnchor.MiddleCenter, bestFit: true, minSize: 9);
+                cntTxt.raycastTarget = false;
+                cntTxt.fontStyle = FontStyle.Bold;
+                cntTxt.rectTransform.anchorMin = Vector2.zero;
+                cntTxt.rectTransform.anchorMax = Vector2.one;
+                cntTxt.rectTransform.offsetMin = Vector2.zero;
+                cntTxt.rectTransform.offsetMax = Vector2.zero;
+
+                rt.gameObject.SetActive(false);
+                _custBubblePool[i] = new PooledCustBubble
+                {
+                    go = rt.gameObject, rt = rt, bgImg = bgImg, iconImg = iconImg, badgeBg = badgeBg, countText = cntTxt
+                };
+            }
+
+            // 拾取钞票后飞向顶部绿色钞票图标的 UI 池（零 GC）
+            _flyCoinPool = new PooledFlyCoin[16];
+            Sprite coinSp = JellyUITheme.Icon("UI_Icon_Cash");
+            for (int i = 0; i < _flyCoinPool.Length; i++)
+            {
+                var rt = CreatePanel(_worldOverlayRoot, $"FlyCash_{i}", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f), Color.white);
+                var img = rt.GetComponent<Image>();
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                if (coinSp != null) img.sprite = coinSp;
+                rt.gameObject.SetActive(false);
+                _flyCoinPool[i] = new PooledFlyCoin { go = rt.gameObject, rt = rt, img = img };
+            }
+        }
+
+        private void HandleCashPickedUp(Vector3 worldPos, int amount)
+        {
+            if (_flyCoinPool == null || _worldOverlayRoot == null) return;
+            Camera cam = Camera.main;
+            Vector2 startLp = Vector2.zero;
+            if (cam != null) WorldToOverlayLocal(cam, worldPos + Vector3.up * 0.5f, out startLp);
+            int spawnCnt = Mathf.Clamp(amount >= 100 ? 4 : (amount >= 40 ? 3 : 2), 1, 4);
+            int spawned = 0;
+            for (int i = 0; i < _flyCoinPool.Length && spawned < spawnCnt; i++)
+            {
+                if (_flyCoinPool[i].active) continue;
+                _flyCoinPool[i].active = true;
+                _flyCoinPool[i].t = -spawned * 0.12f;
+                _flyCoinPool[i].amount = amount;
+                _flyCoinPool[i].startPos = startLp + new Vector2(UnityEngine.Random.Range(-18f, 18f), UnityEngine.Random.Range(-14f, 14f));
+                _flyCoinPool[i].rt.anchoredPosition = _flyCoinPool[i].startPos;
+                _flyCoinPool[i].go.SetActive(true);
+                spawned++;
+            }
         }
 
         private void LateUpdate()
         {
             if (_worldOverlayRoot == null || _gm == null || _gm.SSOT == null) return;
-            bool hideAll = _gm.AnyModalOpen();
+            bool hideAll = _gm.AnyModalOpen() || (_popupHost != null && _popupHost.AnyPopupOpen);
             if (_worldOverlayRoot.gameObject.activeSelf == hideAll)
                 _worldOverlayRoot.gameObject.SetActive(!hideAll);
             if (hideAll) return;
@@ -1170,7 +1779,14 @@ namespace CozyMowRanch
             int badgeUsed = 0;
             int popupUsed = 0;
             int edgeUsed = 0;
+            int custBubbleUsed = 0;
 
+            if (_gm.IsV10Running)
+            {
+                UpdateV10WorldBadges(cam, ref badgeUsed);
+            }
+            else
+            {
             // 1. Active Progressive Ground Pads (only show progress/prompt when holding or dynamic unlock pad)
             var pads = _gm.ActivePads;
             for (int i = 0; i < pads.Count && badgeUsed < _badgePool.Length; i++)
@@ -1178,7 +1794,7 @@ namespace CozyMowRanch
                 var p = pads[i];
                 bool holding = _gm.ActivePadHoldId == p.id && _gm.ActivePadHoldProgress > 0.01f;
                 if (!holding && !p.id.StartsWith("plot_")) continue;
-                string txt = holding ? $"{p.label} {Mathf.RoundToInt(_gm.ActivePadHoldProgress * 100)}%" : $"{p.label}\n{p.sub}";
+                string txt = holding ? p.label : $"{p.label}\n{p.sub}";
                 if (ShowPooledBadge(ref badgeUsed, cam, p.worldPos + Vector3.up * 0.35f, txt, new Color(0.231f, 0.153f, 0.086f), holding ? _gm.ActivePadHoldProgress : -1f, false))
                 { }
             }
@@ -1236,7 +1852,14 @@ namespace CozyMowRanch
                     ShowPooledBadge(ref badgeUsed, cam, m.outPilePos + Vector3.up * 1.1f, $"{ProductMeta.GetShortName(m.outProd)} ×{m.outBuf}", new Color(0.55f, 0.34f, 0.10f), -1f, false);
             }
 
-            // 5. Wholesale Truck Order Board
+            // 5. Red Barn Warehouse clear label + Wholesale Truck Order Board
+            if (badgeUsed < _badgePool.Length)
+            {
+                Vector3 whPos = _gm.Bindings != null && _gm.Bindings.interactionPads != null && _gm.Bindings.interactionPads.Length > 9 && _gm.Bindings.interactionPads[9] != null
+                    ? _gm.Bindings.interactionPads[9].position + Vector3.up * 1.95f
+                    : new Vector3(8.20f, 1.95f, 2.60f);
+                ShowPooledBadge(ref badgeUsed, cam, whPos, $"仓 {_gm.GetWarehouseTotal()}/{_gm.WarehouseCap}", new Color(0.45f, 0.25f, 0.10f), -1f, false);
+            }
             if (_gm.IsTruckUnlocked() && _gm.TruckOrder != null && badgeUsed < _badgePool.Length)
             {
                 Vector3 tPos = RanchCoords.PxToWorld(1080f, 1520f, 2.9f);
@@ -1249,6 +1872,46 @@ namespace CozyMowRanch
                     header += $"\n{(l.got >= l.req ? "✓" : "·")} {ProductMeta.Names[(int)l.prod]} {l.got}/{l.req}";
                 }
                 ShowPooledBadge(ref badgeUsed, cam, tPos, header, new Color(0.14f, 0.36f, 0.56f), -1f, false);
+            }
+
+            // 5b. Customer Overhead Desire Bubbles (Product Icon + Corner Count Badge)
+            if (_custBubblePool != null)
+            {
+                for (int i = 0; i < _gm.Customers.Count && custBubbleUsed < _custBubblePool.Length; i++)
+                {
+                    var cu = _gm.Customers[i];
+                    if (cu.state == "leaving" && !cu.angry) continue; // 结账开心离开不再遮挡视野
+                    if (!WorldToOverlayLocal(cam, cu.pos + Vector3.up * 1.38f, out Vector2 bp)) continue;
+                    ref var cb = ref _custBubblePool[custBubbleUsed++];
+                    if (!cb.go.activeSelf) cb.go.SetActive(true);
+                    cb.rt.anchoredPosition = bp;
+                    int pIdx = Mathf.Clamp((int)cu.wantProd, 0, ProdIconKeys.Length - 1);
+                    var sp = JellyUITheme.Icon(ProdIconKeys[pIdx]);
+                    if (sp != null) cb.iconImg.sprite = sp;
+                    cb.iconImg.enabled = sp != null;
+                    if (cu.angry)
+                    {
+                        cb.bgImg.color = new Color(1f, 0.88f, 0.86f, 0.96f);
+                        cb.badgeBg.color = new Color(0.88f, 0.22f, 0.18f, 1f);
+                        if (cb.countText.text != "!") cb.countText.text = "!";
+                    }
+                    else if (cu.state == "toCashier" || cu.state == "checkout")
+                    {
+                        cb.bgImg.color = new Color(0.90f, 1f, 0.90f, 0.96f);
+                        cb.badgeBg.color = new Color(0.22f, 0.72f, 0.30f, 1f);
+                        string bt = $"×{Mathf.Max(1, cu.gotQty)}";
+                        if (cb.countText.text != bt) cb.countText.text = bt;
+                    }
+                    else
+                    {
+                        int need = Mathf.Max(1, cu.wantQty - cu.gotQty);
+                        cb.bgImg.color = new Color(1f, 0.98f, 0.90f, 0.96f);
+                        cb.badgeBg.color = new Color(0.95f, 0.48f, 0.14f, 1f);
+                        string bt = $"×{need}";
+                        if (cb.countText.text != bt) cb.countText.text = bt;
+                    }
+                }
+            }
             }
 
             // 6. Floating Popups
@@ -1270,12 +1933,61 @@ namespace CozyMowRanch
             for (int i = badgeUsed; i < _badgePool.Length; i++) if (_badgePool[i].go.activeSelf) _badgePool[i].go.SetActive(false);
             for (int i = popupUsed; i < _popupPool.Length; i++) if (_popupPool[i].go.activeSelf) _popupPool[i].go.SetActive(false);
             for (int i = edgeUsed; i < _edgePool.Length; i++) if (_edgePool[i].go.activeSelf) _edgePool[i].go.SetActive(false);
+            if (_custBubblePool != null)
+                for (int i = custBubbleUsed; i < _custBubblePool.Length; i++) if (_custBubblePool[i].go.activeSelf) _custBubblePool[i].go.SetActive(false);
+
+            // 更新飞向顶部绿色钱币图标的 UI 钞票动画
+            if (_flyCoinPool != null)
+            {
+                Vector2 targetLp = new Vector2(0f, _worldOverlayRoot.rect.height * 0.45f);
+                if (_goldIconRt != null)
+                {
+                    Vector3 screenGoal = RectTransformUtility.WorldToScreenPoint(null, _goldIconRt.position);
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(_worldOverlayRoot, screenGoal, null, out targetLp);
+                }
+                float fdt = Time.deltaTime;
+                for (int i = 0; i < _flyCoinPool.Length; i++)
+                {
+                    if (!_flyCoinPool[i].active) continue;
+                    _flyCoinPool[i].t += fdt / 0.52f;
+                    if (_flyCoinPool[i].t < 0f) continue;
+                    if (_flyCoinPool[i].t >= 1f)
+                    {
+                        _flyCoinPool[i].active = false;
+                        _flyCoinPool[i].go.SetActive(false);
+                        _goldPunchTimer = 0.16f;
+                    }
+                    else
+                    {
+                        float p = _flyCoinPool[i].t;
+                        float ease = 1f - (1f - p) * (1f - p);
+                        Vector2 pos = Vector2.Lerp(_flyCoinPool[i].startPos, targetLp, ease);
+                        pos.y += Mathf.Sin(p * Mathf.PI) * 58f;
+                        _flyCoinPool[i].rt.anchoredPosition = pos;
+                        _flyCoinPool[i].rt.localScale = Vector3.one * Mathf.Lerp(1.1f, 0.85f, p);
+                    }
+                }
+            }
+            if (_goldIconRt != null)
+            {
+                if (_goldPunchTimer > 0f)
+                {
+                    _goldPunchTimer = Mathf.Max(0f, _goldPunchTimer - Time.deltaTime);
+                    float s = 1f + Mathf.Sin((_goldPunchTimer / 0.16f) * Mathf.PI) * 0.30f;
+                    _goldIconRt.localScale = Vector3.one * s;
+                }
+                else if (_goldIconRt.localScale != Vector3.one) _goldIconRt.localScale = Vector3.one;
+            }
         }
 
         private bool WorldToOverlayLocal(Camera cam, Vector3 worldPos, out Vector2 localPos)
         {
             Vector3 sp = cam.WorldToScreenPoint(worldPos);
-            if (sp.z < 0.5f || sp.x < -80f || sp.x > Screen.width + 80f || sp.y < -40f || sp.y > Screen.height + 40f)
+            // 裁掉底部导航横块区（底 8.8%）、右下任务抽屉区（右半屏底 14.2%）与顶部状态栏区（顶 6.5%），杜绝世界浮标穿帮露角
+            float minY = Screen.height * 0.088f;
+            float maxY = Screen.height * 0.935f;
+            bool behindQuestDrawer = sp.y < Screen.height * 0.142f && sp.x > Screen.width * 0.48f;
+            if (sp.z < 0.5f || sp.x < -80f || sp.x > Screen.width + 80f || sp.y < minY || sp.y > maxY || behindQuestDrawer)
             {
                 localPos = Vector2.zero;
                 return false;
@@ -1314,48 +2026,69 @@ namespace CozyMowRanch
 
         private void UpdateEdgeIndicators(Camera cam, ref int edgeUsed)
         {
-            if (_gm.SideAlerts.Count == 0) return;
             Vector2 rectSize = _worldOverlayRoot.rect.size;
             float halfW = rectSize.x * 0.5f - 88f;
             float halfHTop = rectSize.y * 0.5f - 170f;
-            float halfHBot = rectSize.y * 0.5f - 120f;
+            float halfHBot = rectSize.y * 0.5f - 265f;
+
+            // V9.1 9:16 屏外主目标轻量方向箭头（优先满草卸货 / 满包上架装车 / 当前任务目标 / 第2关传送门）
+            if (edgeUsed < _edgePool.Length && _gm.TryGetPrimaryGuideTarget(out Vector3 guidePos, out string guideLabel, out Color guideCol))
+            {
+                PlaceOffscreenEdgeArrow(cam, ref edgeUsed, guidePos, guideLabel, guideCol, "", 0, halfW, halfHTop, halfHBot);
+            }
+
+            if (_gm.SideAlerts.Count == 0) return;
 
             for (int i = 0; i < _gm.SideAlerts.Count && edgeUsed < _edgePool.Length; i++)
             {
                 var al = _gm.SideAlerts[i];
-                Vector3 sp = al.hasPos ? cam.WorldToScreenPoint(al.worldPos) : new Vector3(Screen.width, Screen.height * 0.3f, 1f);
-                if (sp.z < 0f) { sp.x = Screen.width - sp.x; sp.y = Screen.height - sp.y; }
-                bool onScreen = sp.z > 0.5f && sp.x > 60f && sp.x < Screen.width - 60f && sp.y > 110f && sp.y < Screen.height - 160f;
-                if (onScreen) continue;
-
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(_worldOverlayRoot, new Vector2(sp.x, sp.y), null, out Vector2 lp);
-                float dx = lp.x, dy = lp.y;
-                float angle = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg;
-                string arrow = (angle >= -22.5f && angle < 22.5f) ? "▶"
-                    : (angle >= 22.5f && angle < 67.5f) ? "↘"
-                    : (angle >= 67.5f && angle < 112.5f) ? "▼"
-                    : (angle >= 112.5f && angle < 157.5f) ? "↙"
-                    : (angle >= -67.5f && angle < -22.5f) ? "↗"
-                    : (angle >= -112.5f && angle < -67.5f) ? "▲"
-                    : (angle >= -157.5f && angle < -112.5f) ? "↖" : "◀";
-
-                float tx = Mathf.Abs(dx) > 0.01f ? halfW / Mathf.Abs(dx) : 999f;
-                float ty = Mathf.Abs(dy) > 0.01f ? (dy > 0f ? halfHTop : halfHBot) / Mathf.Abs(dy) : 999f;
-                float t = Mathf.Min(tx, ty);
-                Vector2 clamped = new Vector2(
-                    Mathf.Clamp(dx * t, -halfW, halfW),
-                    Mathf.Clamp(dy * t - i * 44f, -halfHBot, halfHTop));
-
-                ref var slot = ref _edgePool[edgeUsed++];
-                if (!slot.go.activeSelf) slot.go.SetActive(true);
-                slot.rt.anchoredPosition = clamped;
-                slot.alertUid = al.uid;
+                if (!al.hasPos) continue;
                 string shortTitle = al.title.Length > 6 ? al.title.Substring(0, 6) : al.title;
-                string txt = $"{arrow} {shortTitle}{(al.count > 1 ? $"×{al.count}" : "")}";
-                if (slot.label.text != txt) slot.label.text = txt;
-                slot.bg.color = al.severity == "danger" ? new Color(0.75f, 0.14f, 0.14f, 0.94f)
+                if (al.count > 1) shortTitle = shortTitle + "×" + al.count;
+                Color bgCol = al.severity == "danger" ? new Color(0.75f, 0.14f, 0.14f, 0.94f)
                     : (al.severity == "info" ? new Color(0.12f, 0.44f, 0.62f, 0.94f) : new Color(0.68f, 0.42f, 0.10f, 0.94f));
+                PlaceOffscreenEdgeArrow(cam, ref edgeUsed, al.worldPos, shortTitle, bgCol, al.uid, i + 1, halfW, halfHTop, halfHBot);
             }
+        }
+
+        private void PlaceOffscreenEdgeArrow(Camera cam, ref int edgeUsed, Vector3 worldPos, string shortTitle, Color bgCol,
+            string alertUid, int stackOffsetIdx, float halfW, float halfHTop, float halfHBot)
+        {
+            if (edgeUsed >= _edgePool.Length) return;
+            Vector3 sp = cam.WorldToScreenPoint(worldPos);
+            if (sp.z < 0f) { sp.x = Screen.width - sp.x; sp.y = Screen.height - sp.y; }
+            bool onScreen = sp.z > 0.5f && sp.x > 60f && sp.x < Screen.width - 60f && sp.y > 140f && sp.y < Screen.height - 160f;
+            if (onScreen) return;
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_worldOverlayRoot, new Vector2(sp.x, sp.y), null, out Vector2 lp);
+            float dx = lp.x, dy = lp.y;
+            float angle = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg;
+            string arrow = (angle >= -22.5f && angle < 22.5f) ? "▶"
+                : (angle >= 22.5f && angle < 67.5f) ? "↘"
+                : (angle >= 67.5f && angle < 112.5f) ? "▼"
+                : (angle >= 112.5f && angle < 157.5f) ? "↙"
+                : (angle >= -67.5f && angle < -22.5f) ? "↗"
+                : (angle >= -112.5f && angle < -67.5f) ? "▲"
+                : (angle >= -157.5f && angle < -112.5f) ? "↖" : "◀";
+
+            float tx = Mathf.Abs(dx) > 0.01f ? halfW / Mathf.Abs(dx) : 999f;
+            float ty = Mathf.Abs(dy) > 0.01f ? (dy > 0f ? halfHTop : halfHBot) / Mathf.Abs(dy) : 999f;
+            float t = Mathf.Min(tx, ty);
+            Vector2 clamped = new Vector2(
+                Mathf.Clamp(dx * t, -halfW, halfW),
+                Mathf.Clamp(dy * t - stackOffsetIdx * 44f, -halfHBot, halfHTop));
+
+            ref var slot = ref _edgePool[edgeUsed++];
+            if (!slot.go.activeSelf) slot.go.SetActive(true);
+            slot.rt.anchoredPosition = clamped;
+            slot.alertUid = alertUid;
+            slot.peekWorldPos = worldPos;
+            slot.hasPeekPos = true;
+            _hudSb.Length = 0;
+            _hudSb.Append(arrow).Append(' ').Append(shortTitle);
+            string txt = _hudSb.ToString();
+            if (slot.label.text != txt) slot.label.text = txt;
+            slot.bg.color = bgCol;
         }
 
         // ---- UGUI Builder Primitives ----
