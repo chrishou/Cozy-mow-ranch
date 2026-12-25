@@ -25,12 +25,15 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _BankFoam: 0.09
-    - _FlowSpeed: 0.35
-    - _RippleScale: 5.5
+    - _BankFoam: 0.11
+    - _FlowSpeed: 0.72
+    - _RippleScale: 1.65
+    - _WaveAmp: 0.018
     m_Colors:
-    - _DeepColor: {r: 0.26, g: 0.62, b: 0.84, a: 1}
-    - _FoamColor: {r: 0.92, g: 0.98, b: 1.0, a: 1}
-    - _ShadowTint: {r: 0.45, g: 0.58, b: 0.82, a: 1}
-    - _ShallowColor: {r: 0.42, g: 0.78, b: 0.90, a: 1}
+    - _DeepColor: {r: 0.18, g: 0.56, b: 0.82, a: 1}
+    - _FoamColor: {r: 0.94, g: 0.99, b: 1, a: 1}
+    - _GlintColor: {r: 0.64, g: 0.92, b: 0.99, a: 1}
+    - _ShadowTint: {r: 0.44, g: 0.58, b: 0.82, a: 1}
+    - _ShallowColor: {r: 0.36, g: 0.82, b: 0.92, a: 1}
+    - _WheelPos: {r: 3.6, g: 0, b: -1.55, a: 1.95}
   m_BuildTextureStacks: []

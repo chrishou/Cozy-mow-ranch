@@ -287,14 +287,17 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _BankFoam: 0.09
-    - _FlowSpeed: 0.35
-    - _RippleScale: 5.5
+    - _BankFoam: 0.11
+    - _FlowSpeed: 0.72
+    - _RippleScale: 1.65
+    - _WaveAmp: 0.018
     m_Colors:
-    - _DeepColor: {{r: 0.26, g: 0.62, b: 0.84, a: 1}}
-    - _FoamColor: {{r: 0.92, g: 0.98, b: 1.0, a: 1}}
-    - _ShadowTint: {{r: 0.45, g: 0.58, b: 0.82, a: 1}}
-    - _ShallowColor: {{r: 0.42, g: 0.78, b: 0.90, a: 1}}
+    - _DeepColor: {{r: 0.18, g: 0.56, b: 0.82, a: 1}}
+    - _FoamColor: {{r: 0.94, g: 0.99, b: 1, a: 1}}
+    - _GlintColor: {{r: 0.64, g: 0.92, b: 0.99, a: 1}}
+    - _ShadowTint: {{r: 0.44, g: 0.58, b: 0.82, a: 1}}
+    - _ShallowColor: {{r: 0.36, g: 0.82, b: 0.92, a: 1}}
+    - _WheelPos: {{r: 3.6, g: 0, b: -1.55, a: 1.95}}
   m_BuildTextureStacks: []
 """
     mat_path.write_text(txt, encoding="utf-8", newline="\n")
@@ -549,9 +552,9 @@ def main():
         rf"\g<1>{macro_guid}\g<2>1, y: 1\g<3>0, y: 0\g<4>",
         dm,
     )
-    dm = re.sub(r"- _ChickenRect: \{[^}]+\}", "- _ChickenRect: {r: 11.2, g: -20.5, b: 2.7, a: 2.1}", dm)
-    dm = re.sub(r"- _SheepRect: \{[^}]+\}",   "- _SheepRect: {r: -4.8, g: 18.8, b: 2.7, a: 2.0}", dm)
-    dm = re.sub(r"- _CowRect: \{[^}]+\}",     "- _CowRect: {r: 11.2, g: 19.0, b: 2.7, a: 2.0}", dm)
+    dm = re.sub(r"- _ChickenRect: \{[^}]+\}", "- _ChickenRect: {r: 11.2, g: -20.5, b: 2.55, a: 1.95}", dm)
+    dm = re.sub(r"- _SheepRect: \{[^}]+\}",   "- _SheepRect: {r: 0, g: 0, b: 0, a: 0}", dm)
+    dm = re.sub(r"- _CowRect: \{[^}]+\}",     "- _CowRect: {r: 0, g: 0, b: 0, a: 0}", dm)
     dyn_mat_path.write_text(dm, encoding="utf-8", newline="\n")
 
     # 2. Two Shared Atlas Textures & Materials (EnvAtlas + LandmarkAtlas -> 2 Materials for ALL 25 V10 meshes!)

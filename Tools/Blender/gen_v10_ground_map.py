@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """
-Generates V10.0 stylized sunlit hand-painted Macro Albedo ground texture:
+Generates V10.0 stylized sunlit hand-painted Macro Albedo ground texture (P0 Polished):
   Project/Assets/_Game/Art/Textures/Environment/T_Map_MacroAlbedo_V10.png
 Exact 1:1 world mapping to PlanD_MacroTerrainPlane:
   X in [-18.0, +18.0] (width = 36.0m) -> u in [0, 1]
   Z in [-36.6, +32.0] (length = 68.6m) -> v in [0, 1] (top of PNG = +32.0 North, bottom = -36.6 South)
 Matches GDD V10.0 Fig.1:
-  - Organic lush sunlit meadow grass with subtle painterly fBm variation & tiny daisies
-  - Zero South Street! Seamless lush meadow extending past southern perimeter
-  - Organic warm sandy dirt path network connecting Shop, Wheat, Chicken, Sawmill, Blacksmith,
-    Canteen, Wishing Well, Bakery, Left/Right Bridges, Clover, Loom, Sheep, Barn, Alfalfa,
-    Cow, Cheese, Apple Orchard, Windmill & Top-Center Stage 2 Wooden Arch
+  - Clean, lush sunlit meadow grass across both South & North banks (NO bulky brown mud blobs!)
+  - Graceful slender sandy-cream country footpaths (~1.25-1.50m) matching GDD Fig.1 proportions
+  - North Bank central axis flanked by pristine green meadow grass (zero giant brown mud patch!)
+  - Clean green grass under Sheep Pen, Cow Pen, and Canteen Lv.1
   - Sunken sandy-turquoise creek bed exactly synced with creek_center_z(x) in build_v10_assets.py!
 """
 
-import math
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -52,7 +50,6 @@ def value_noise_2d(gx, gy, seed=0):
     fx = fx * fx * (3.0 - 2.0 * fx)
     fy = fy * fy * (3.0 - 2.0 * fy)
 
-    # Hash via small periodic table
     tbl = rng.rand(256, 256).astype(np.float32)
     a = tbl[ix & 255, iy & 255]
     b = tbl[(ix + 1) & 255, iy & 255]
@@ -102,16 +99,16 @@ def main():
     t_hi = np.clip((n1 * 0.7 + n2 * 0.3 - 0.58) / 0.28, 0.0, 1.0)[..., None]
     col = col * (1.0 - t_hi * 0.55) + grass_c * (t_hi * 0.55)
 
-    # 2. Organic Dirt Path Network Mask (drawn as smooth soft-edged splines matching Fig.1!)
+    # 2. Graceful Slender Dirt Footpath Network (matches GDD Fig.1 — ZERO giant mud blobs!)
     path_mask_img = Image.new("L", (W, H), 0)
     draw = ImageDraw.Draw(path_mask_img)
 
-    def draw_spline(world_pts, width_m=2.15):
-        pts = [world_to_px(x, z) for x, z in catmull_rom(world_pts, steps=20)]
-        pw = int(round(width_m * (W / (X_MAX - X_MIN))))
+    def draw_spline(world_pts, width_m=1.40):
+        pts = [world_to_px(x, z) for x, z in catmull_rom(world_pts, steps=24)]
+        pw = max(6, int(round(width_m * (W / (X_MAX - X_MIN)))))
         draw.line(pts, fill=255, width=pw, joint="curve")
         r = pw // 2
-        for px, py in pts[::4]:
+        for px, py in pts[::3]:
             draw.ellipse((px - r, py - r, px + r, py + r), fill=255)
 
     def draw_plaza(cx, cz, rx_m, rz_m):
@@ -119,84 +116,83 @@ def main():
         x1, y1 = world_to_px(cx + rx_m, cz - rz_m)
         draw.ellipse((x0, y0, x1, y1), fill=255)
 
-    # South Shop Hub & Front Forecourt
-    draw_plaza(0.0, -23.0, 5.2, 3.2)
-    draw_plaza(0.0, -15.2, 3.4, 2.2)
+    # Compact South Shop Front Forecourt (under front 4 customer pads & cash zone, keeping green grass around sides!)
+    draw_plaza(0.0, -23.6, 4.4, 2.0)
+    # Subtle south entry stub below shop
+    draw_spline([(0.0, -24.5), (0.0, -27.2)], width_m=1.45)
 
-    # South-West loop: Shop -> Wheat pallet -> Left path -> Sawmill -> Blacksmith -> Left Bridge
-    draw_spline([(-3.5, -23.5), (-6.4, -21.0), (-6.2, -16.8), (-4.2, -14.8), (0.0, -14.2)], width_m=2.1)
-    draw_spline([(-4.2, -14.8), (-7.8, -12.6), (-11.8, -12.4), (-12.5, -10.8)], width_m=1.9)
-    draw_spline([(-7.8, -12.6), (-7.8, -9.0), (-7.8, -4.0)], width_m=2.1)
-    draw_spline([(-7.8, -12.6), (-5.2, -12.8), (0.0, -14.0)], width_m=1.9)
+    # South-West slender loop: Shop -> Wheat pallet -> Junction -> Sawmill / Blacksmith -> Left Bridge
+    draw_spline([(-3.6, -23.4), (-6.3, -21.2), (-6.0, -16.8), (-3.8, -14.4), (0.0, -13.8)], width_m=1.45)
+    draw_spline([(-3.8, -14.4), (-7.2, -13.0), (-11.4, -12.8), (-12.5, -11.4)], width_m=1.35)
+    draw_spline([(-7.2, -13.0), (-7.6, -9.2), (-7.8, -3.8)], width_m=1.45)
 
-    # South-East loop: Shop -> Cash/Chicken pallet -> Well -> Bakery -> Right Bridge
-    draw_spline([(3.5, -23.5), (6.8, -21.2), (6.8, -16.6), (4.6, -14.8), (0.0, -14.2)], width_m=2.1)
-    draw_spline([(4.6, -14.8), (7.6, -12.8), (11.8, -12.6), (12.6, -11.4)], width_m=1.9)
-    draw_spline([(7.6, -12.8), (7.8, -9.2), (7.8, -4.4)], width_m=2.1)
-    draw_spline([(7.6, -12.8), (4.0, -13.6), (0.0, -14.0)], width_m=1.9)
+    # South-East slender loop: Shop -> Chicken/Cash -> Junction -> Well / Bakery -> Right Bridge
+    draw_spline([(3.8, -23.4), (6.8, -21.2), (6.8, -16.8), (4.2, -14.4), (0.0, -13.8)], width_m=1.45)
+    draw_spline([(4.2, -14.4), (7.5, -13.0), (11.6, -12.8), (12.6, -11.6)], width_m=1.35)
+    draw_spline([(7.5, -13.0), (7.8, -9.2), (7.8, -4.2)], width_m=1.45)
 
-    # Canteen front apron & south link
-    draw_plaza(0.0, -10.4, 3.3, 2.6)
-    draw_spline([(0.0, -14.2), (0.0, -17.5), (0.0, -20.5)], width_m=2.2)
-    # Waterwheel spur
-    draw_spline([(7.6, -6.5), (5.0, -5.2), (3.6, -4.4)], width_m=1.6)
+    # Canteen front pad connector (NO mud blob under Canteen itself — clean meadow grass around Canteen!)
+    draw_spline([(0.0, -14.2), (0.0, -12.4)], width_m=1.40)
+    # Waterwheel delicate spur
+    draw_spline([(7.7, -6.4), (5.2, -5.0), (3.6, -4.4)], width_m=1.15)
 
-    # North Bank — Left Bridge -> Central Hub -> Loom -> Sheep -> Red Barn
-    draw_spline([(-7.8, 1.5), (-7.6, 5.8), (-5.5, 8.8), (0.0, 9.6)], width_m=2.2)
-    draw_spline([(-5.5, 8.8), (-7.6, 11.4), (-7.6, 15.2), (-8.8, 18.8), (-12.2, 19.6)], width_m=2.0)
-    draw_spline([(-7.6, 15.2), (-4.5, 15.2), (-2.8, 13.0), (-2.8, 10.2)], width_m=1.9)
+    # North Bank — Graceful slender Y-fork from Left & Right Bridges meeting at (0, +8.0) -> clean green grass on BOTH sides!
+    draw_spline([(-7.8, 1.4), (-7.8, 4.8), (-5.8, 7.6), (0.0, 8.2)], width_m=1.40)
+    draw_spline([(7.8, 1.0), (7.8, 4.6), (6.0, 7.6), (0.0, 8.2)], width_m=1.40)
 
-    # North Bank — Right Bridge -> Apple -> Central Hub -> Cheese -> Cow -> Windmill
-    draw_spline([(7.8, 1.0), (7.8, 5.6), (6.4, 8.8), (0.0, 9.6)], width_m=2.2)
-    draw_spline([(6.4, 8.8), (8.4, 11.8), (8.4, 15.6), (10.5, 15.6)], width_m=1.9)
-    draw_spline([(8.4, 11.8), (11.8, 10.8), (12.6, 12.2)], width_m=1.8)
-    draw_spline([(10.5, 15.6), (13.6, 20.5), (14.6, 23.8)], width_m=1.5)
+    # North-West delicate trail: Left fork -> Clover pallet -> Loom/Wool -> Red Barn!
+    draw_spline([(-5.8, 7.6), (-7.6, 10.6), (-7.6, 15.2), (-8.8, 18.8), (-12.2, 19.4)], width_m=1.30)
+    draw_spline([(-7.6, 15.2), (-4.8, 15.2)], width_m=1.15)
+    draw_spline([(-5.8, 7.6), (-3.6, 9.6), (-2.8, 10.6)], width_m=1.15)
 
-    # North Central Trunk -> Top-Center Stage 2 Wooden Arch!
-    draw_spline([(0.0, 9.6), (0.0, 16.5), (0.0, 23.0), (0.0, 31.8)], width_m=2.3)
+    # North-East delicate trail: Right fork -> Apple/Alfalfa edge -> Milk/Cheese -> Cow -> Windmill
+    draw_spline([(6.0, 7.6), (8.2, 11.4), (8.4, 15.4), (10.8, 15.4)], width_m=1.30)
+    draw_spline([(8.2, 11.4), (11.6, 10.4), (12.6, 11.6)], width_m=1.20)
+    draw_spline([(10.8, 15.4), (14.4, 19.8), (14.8, 24.0)], width_m=1.10)
 
-    # Soft organic blur + noise erosion on path edge so dirt looks hand-painted!
-    path_blur = path_mask_img.filter(ImageFilter.GaussianBlur(radius=9))
+    # North Central Trunk -> Top-Center Stage 2 Wooden Arch (slender 1.35m country lane, ZERO mud blob!)
+    draw_spline([(0.0, 8.2), (0.0, 14.5), (0.0, 22.0), (0.0, 31.8)], width_m=1.38)
+
+    # Crisp soft painterly edge blend (tighter radius=6 so trails stay slender & clean!)
+    path_blur = path_mask_img.filter(ImageFilter.GaussianBlur(radius=6))
     pm = np.array(path_blur, dtype=np.float32) / 255.0
-    edge_warp = (n2 * 0.65 + n3 * 0.35 - 0.5) * 0.38
-    dirt_mask = np.clip((pm + edge_warp - 0.34) / 0.24, 0.0, 1.0)
+    edge_warp = (n2 * 0.65 + n3 * 0.35 - 0.5) * 0.28
+    dirt_mask = np.clip((pm + edge_warp - 0.38) / 0.22, 0.0, 1.0)
 
-    dirt_a = np.array([216.0, 178.0, 116.0], dtype=np.float32)  # warm sandy cream dirt
-    dirt_b = np.array([196.0, 154.0, 96.0], dtype=np.float32)   # deeper ochre dirt
+    dirt_a = np.array([216.0, 180.0, 120.0], dtype=np.float32)  # warm sunlit sandy trail
+    dirt_b = np.array([198.0, 158.0, 102.0], dtype=np.float32)  # deeper warm ochre
     dt = np.clip(n2 * 0.6 + n3 * 0.4, 0.0, 1.0)[..., None]
     dirt_col = dirt_b * (1.0 - dt) + dirt_a * dt
     col = col * (1.0 - dirt_mask[..., None]) + dirt_col * dirt_mask[..., None]
 
-    # 3. Creek riverbed & sandy shoreline underlay (exact match to build_v10_assets.py!)
+    # 3. Creek riverbed & sandy shoreline underlay (synced 1:1 with V10_CreekWater & V10_CreekBanks!)
     cz = creek_center_z(X)
     hw = creek_half_width(X)
     dist_creek = np.abs(Z - cz)
-    # Sandy shore band outside water edge
-    shore_mask = np.clip(1.0 - (dist_creek - hw) / 0.85, 0.0, 1.0) * np.clip((dist_creek - (hw - 0.25)) / 0.35, 0.0, 1.0)
+    shore_mask = np.clip(1.0 - (dist_creek - hw) / 0.80, 0.0, 1.0) * np.clip((dist_creek - (hw - 0.22)) / 0.30, 0.0, 1.0)
     shore_col = np.array([196.0, 162.0, 108.0], dtype=np.float32)
     col = col * (1.0 - shore_mask[..., None] * 0.78) + shore_col * (shore_mask[..., None] * 0.78)
-    # Riverbed deep turquoise underlay (so even seam edges never show green grass!)
-    water_under = np.clip(1.0 - (dist_creek - (hw - 0.10)) / 0.32, 0.0, 1.0)
-    water_col = np.array([82.0, 176.0, 214.0], dtype=np.float32)
+    water_under = np.clip(1.0 - (dist_creek - (hw - 0.08)) / 0.30, 0.0, 1.0)
+    water_col = np.array([58.0, 152.0, 198.0], dtype=np.float32)
     col = col * (1.0 - water_under[..., None]) + water_col * water_under[..., None]
 
-    # 4. Subtle scattered tiny meadow wildflowers (purely painterly dots on grass only!)
+    # 4. Scattered tiny meadow wildflowers (purely painterly dots on open grass only!)
     rng = np.random.RandomState(2026)
     img = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8), mode="RGB")
     d2 = ImageDraw.Draw(img)
     flower_cols = [(250, 246, 224), (248, 214, 92), (245, 165, 185)]
-    for _ in range(360):
+    for _ in range(420):
         fx = rng.uniform(X_MIN + 1.0, X_MAX - 1.0)
         fz = rng.uniform(Z_MIN + 2.0, Z_MAX - 1.5)
         px, py = world_to_px(fx, fz)
         ix, iy = int(px), int(py)
-        if dirt_mask[iy, ix] < 0.15 and water_under[iy, ix] < 0.05 and shore_mask[iy, ix] < 0.1:
+        if dirt_mask[iy, ix] < 0.12 and water_under[iy, ix] < 0.05 and shore_mask[iy, ix] < 0.1:
             fc = flower_cols[rng.randint(0, len(flower_cols))]
             r = rng.randint(1, 2)
             d2.ellipse((ix - r, iy - r, ix + r, iy + r), fill=fc)
 
     img.save(OUT_PNG, optimize=True)
-    print(f"[DONE] Saved V10.0 Macro Albedo Ground Map ({W}x{H}) -> {OUT_PNG}")
+    print(f"[DONE] Saved P0 V10.0 Macro Albedo Ground Map ({W}x{H}) -> {OUT_PNG}")
 
 
 if __name__ == "__main__":
