@@ -598,7 +598,7 @@ namespace CozyMowRanch
 
         private void ApplyPenExpansionState(PenRuntime pen, bool animate)
         {
-            if (pen == null) return;
+            if (pen == null || _v10Started) return;
             pen.level = Mathf.Clamp(pen.level, 0, 2);
             pen.troughLv = RanchGameplayRules.GetExpansionTroughLevel(pen.level, pen.troughLv, pen.cfg.trough_caps?.Length ?? 0);
             int troughCapacity = pen.cfg.trough_caps != null && pen.cfg.trough_caps.Length > pen.troughLv
@@ -960,7 +960,15 @@ namespace CozyMowRanch
                 }
             }
 
-            TeleportPlayer(new Vector3(Mathf.Clamp(d.playerX, -14f, 14f), 0.04f, Mathf.Clamp(d.playerZ, -21f, 25f)));
+            if (bindings != null && bindings.playableAreaBounds != null)
+            {
+                Bounds pb = bindings.playableAreaBounds.bounds;
+                TeleportPlayer(new Vector3(Mathf.Clamp(d.playerX, pb.min.x + 0.6f, pb.max.x - 0.6f), 0.04f, Mathf.Clamp(d.playerZ, pb.min.z + 0.6f, pb.max.z - 0.6f)));
+            }
+            else
+            {
+                TeleportPlayer(new Vector3(Mathf.Clamp(d.playerX, -27.2f, 27.2f), 0.04f, Mathf.Clamp(d.playerZ, -27.2f, 27.2f)));
+            }
             PlayerGrass = Mathf.Clamp(d.playerGrass, 0, GetMaxGrassBin());
             PlayerPills = Mathf.Clamp(d.playerPills, 0, SSOT.shop_and_events.pharmacy.max_pills_held);
             RanchGameplayRules.CopySavedArray(d.playerBag, PlayerBag, ProductMeta.Count);
@@ -5913,7 +5921,7 @@ namespace CozyMowRanch
             }
         }
 
-        private Transform SpawnSimpleVisual(string name, GameObject prefab, Vector3 pos, float targetSize, float yawDeg, Color fallbackColor)
+        private Transform SpawnSimpleVisual(string name, GameObject prefab, Vector3 pos, float targetSize, float yawDeg, Color fallbackColor, bool scaleByHeight = false)
         {
             Transform parent = bindings?.dynamicEntitiesRoot != null ? bindings.dynamicEntitiesRoot : transform;
             if (prefab == null)
@@ -5935,8 +5943,9 @@ namespace CozyMowRanch
             foreach (var rb in inst.GetComponentsInChildren<Rigidbody>(true)) Destroy(rb); // 纯逻辑驱动位移动画，禁用一切物理弹飞
 
             var humAnim = inst.GetComponentInChildren<Animator>(true);
-            bool isHumanoidGrounded = humAnim != null && humAnim.isHuman && humAnim.runtimeAnimatorController != null;
-            if (isHumanoidGrounded) humAnim.Update(0f);
+            bool hasRigController = humAnim != null && humAnim.runtimeAnimatorController != null;
+            bool isHumanoidGrounded = hasRigController && humAnim.isHuman;
+            if (hasRigController) humAnim.Update(0f);
 
             var rends = inst.GetComponentsInChildren<Renderer>(true);
             bool hasBounds = false;
@@ -5948,10 +5957,17 @@ namespace CozyMowRanch
                 if (!hasBounds) { b = rends[i].bounds; hasBounds = true; }
                 else b.Encapsulate(rends[i].bounds);
             }
+            float shadowRefSize = targetSize;
             if (hasBounds)
             {
                 float maxD = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
-                if (maxD > 0.001f) inst.transform.localScale = Vector3.one * (targetSize / maxD);
+                float denom = (scaleByHeight && b.size.y > 0.001f) ? b.size.y : maxD;
+                if (denom > 0.001f)
+                {
+                    float scaleFactor = targetSize / denom;
+                    inst.transform.localScale = Vector3.one * scaleFactor;
+                    shadowRefSize = maxD * scaleFactor;
+                }
 
                 if (isHumanoidGrounded)
                 {
@@ -5972,6 +5988,7 @@ namespace CozyMowRanch
                     }
                     if (hasB2)
                     {
+                        shadowRefSize = Mathf.Max(b2.size.x, Mathf.Max(b2.size.y, b2.size.z));
                         float yLift = inst.transform.position.y - b2.min.y;
                         // Keep the entity root at its logical ground position. Later simulation ticks write that
                         // position every frame, so the lift belongs on model children rather than on the root.
@@ -5988,8 +6005,10 @@ namespace CozyMowRanch
             }
 
             // Ensure all runtime animals, helpers, shoppers, raccoons, eggs, poops, and trash have CastShadows=Off!
-            bool isCharOrAnimal = name.StartsWith("Helper") || name.StartsWith("Cust") || name.StartsWith("Animal") || name.StartsWith("Raccoon");
-            bool isSmallDrop = name.StartsWith("Egg") || name.StartsWith("Poop") || name.StartsWith("Trash") || name.StartsWith("Loot");
+            bool isCharOrAnimal = name.StartsWith("Helper") || name.StartsWith("Cust") || name.StartsWith("Animal") || name.StartsWith("Raccoon")
+                || name.StartsWith("V10_Worker") || name.StartsWith("V10_Customer") || name.StartsWith("V10_Animal");
+            bool isSmallDrop = name.StartsWith("Egg") || name.StartsWith("Poop") || name.StartsWith("Trash") || name.StartsWith("Loot")
+                || name.StartsWith("V10_GroundEgg") || name.StartsWith("V10_AnimalPoop");
             // Unified warm-brown cartoon outline across ALL opaque characters, animals, props, items & vehicles
             CozyOutlineUnifier.ApplyToHierarchy(inst.transform, name);
             if (isCharOrAnimal || isSmallDrop)
@@ -6002,7 +6021,7 @@ namespace CozyMowRanch
             }
             // Reconfigure existing prefab shadows as well as fallbacks: normalized model scaling must not
             // turn a compact footprint into an oversized dark disc, and every moving entity gets one.
-            ConfigureRuntimeBlobShadow(inst.transform, name, targetSize);
+            ConfigureRuntimeBlobShadow(inst.transform, name, shadowRefSize);
             return inst.transform;
         }
 

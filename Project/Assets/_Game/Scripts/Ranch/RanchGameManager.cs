@@ -1458,6 +1458,7 @@ namespace CozyMowRanch
 
         private bool IsPointInsideAnyPen(Vector3 worldPos)
         {
+            if (IsV10Running) return _v10.IsPointInsideAnyPen(worldPos);
             for (int i = 0; i < Pens.Count; i++)
             {
                 GetPenSafeBounds(Pens[i], out float minX, out float maxX, out float minZ, out float maxZ);
@@ -1565,7 +1566,7 @@ namespace CozyMowRanch
                 // Push South boundary curb to bottom edge of street so player can walk onto street to summon customers!
                 southCurb.transform.position = new Vector3(0f, 1.0f, -31.8f);
             }
-            if (southCurb == null)
+            if (southCurb == null && (bindings == null || bindings.playableAreaBounds == null))
             {
                 var boundsRoot = new GameObject("RuntimeBoundaryColliders");
                 AddRuntimeWorldBox(boundsRoot.transform, "WestBoundaryCollider", new Vector3(-18.2f, 1.0f, 0f), new Vector3(0.5f, 2.0f, 64f));

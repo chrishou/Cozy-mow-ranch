@@ -97,12 +97,13 @@ namespace CozyMowRanch
         {
             float size = Math.Max(0.1f, targetSize);
             string kind = entityName ?? string.Empty;
+            if (kind.StartsWith("V10_", StringComparison.Ordinal)) kind = kind.Substring(4);
 
-            if (kind.StartsWith("Animal_cow", StringComparison.Ordinal)) { width = size * 0.50f; depth = size * 0.72f; return; }
-            if (kind.StartsWith("Animal_sheep", StringComparison.Ordinal)) { width = size * 0.52f; depth = size * 0.70f; return; }
-            if (kind.StartsWith("Animal_chicken", StringComparison.Ordinal)) { width = size * 0.62f; depth = size * 0.58f; return; }
-            if (kind.StartsWith("Raccoon", StringComparison.Ordinal)) { width = size * 0.46f; depth = size * 0.64f; return; }
-            if (kind.StartsWith("Animal_", StringComparison.Ordinal)) { width = size * 0.52f; depth = size * 0.68f; return; }
+            if (kind.StartsWith("Animal_cow", StringComparison.OrdinalIgnoreCase)) { width = size * 0.50f; depth = size * 0.72f; return; }
+            if (kind.StartsWith("Animal_sheep", StringComparison.OrdinalIgnoreCase)) { width = size * 0.52f; depth = size * 0.70f; return; }
+            if (kind.StartsWith("Animal_chicken", StringComparison.OrdinalIgnoreCase)) { width = size * 0.62f; depth = size * 0.58f; return; }
+            if (kind.StartsWith("Raccoon", StringComparison.Ordinal)) { width = size * 0.54f; depth = size * 0.72f; return; }
+            if (kind.StartsWith("Animal_", StringComparison.OrdinalIgnoreCase)) { width = size * 0.52f; depth = size * 0.68f; return; }
 
             if (kind.StartsWith("Traffic_car", StringComparison.Ordinal)) { width = size * 0.46f; depth = size * 0.80f; return; }
             if (kind.StartsWith("Traffic_trike", StringComparison.Ordinal)) { width = size * 0.44f; depth = size * 0.78f; return; }
@@ -118,13 +119,60 @@ namespace CozyMowRanch
         }
 
         /// <summary>
-        /// Stage 1 grass plots are always available. The legacy save array remains serialized
-        /// so older saves can be migrated without changing their schema or dropping other fields.
+        /// V9.1 Progressive grass plot initialization: strictly Plot 1 (0G) unlocked, Plots 2/3/4 (110/325/800G) locked.
+        /// </summary>
+        public static void InitializeProgressiveGrassPlots(bool[] plots)
+        {
+            if (plots == null || plots.Length == 0) return;
+            plots[0] = true;
+            for (int i = 1; i < plots.Length; i++) plots[i] = false;
+        }
+
+        /// <summary>
+        /// V9.1 Progressive grass plot save restore: preserves saved unlocks for V9.1+ saves (version >= 910);
+        /// older legacy saves that had forced all-unlock are reset to progressive unlock unless explicitly V9.1+.
+        /// </summary>
+        public static void RestoreProgressiveGrassPlots(bool[] target, bool[] saved, int saveVersion)
+        {
+            if (target == null || target.Length == 0) return;
+            InitializeProgressiveGrassPlots(target);
+            if (saved == null || saveVersion < 910) return;
+            int count = Math.Min(target.Length, saved.Length);
+            for (int i = 1; i < count; i++) target[i] = saved[i];
+            target[0] = true;
+        }
+
+        /// <summary>
+        /// Debug/free-explore helper only; never called during normal V9.1 runtime initialization.
         /// </summary>
         public static void UnlockAllGrassPlots(bool[] plots)
         {
             if (plots == null) return;
             for (int i = 0; i < plots.Length; i++) plots[i] = true;
+        }
+
+        /// <summary>V9.1 First-mow surprise treasure per grass plot (0..3).</summary>
+        public static void GetFirstMowSurpriseReward(int plotIndex, out int goldBonus, out int diamondBonus)
+        {
+            switch (plotIndex)
+            {
+                case 0: goldBonus = 25; diamondBonus = 0; break;
+                case 1: goldBonus = 45; diamondBonus = 2; break;
+                case 2: goldBonus = 90; diamondBonus = 4; break;
+                case 3: goldBonus = 180; diamondBonus = 8; break;
+                default: goldBonus = 25; diamondBonus = 0; break;
+            }
+        }
+
+        /// <summary>V9.1 Night Dew double mowing yield bonus during the 30s night window.</summary>
+        public static float GetNightDewYieldMultiplier(bool isNight) => isNight ? 2.0f : 1.0f;
+
+        /// <summary>V9.1 Anti-misclick hold duration: 0.35s-0.60s strictly for paid unlock/upgrade pads.</summary>
+        public static float GetPadConfirmHoldSeconds(int cost, float configuredSec)
+        {
+            if (cost <= 0) return 0.70f;
+            float clamped = configuredSec < 0.70f ? 0.70f : (configuredSec > 1.20f ? 1.20f : configuredSec);
+            return clamped;
         }
 
         public static void GetExpandedPenDimensions(int displayLevel, out float width, out float depth)
@@ -178,6 +226,22 @@ namespace CozyMowRanch
             if (source == null) return;
             int count = Math.Min(Math.Min(source.Length, destination.Length), Math.Max(0, capacity));
             if (count > 0) Array.Copy(source, destination, count);
+        }
+
+        /// <summary>全局天赋关卡等级上限公式：min(10, HighestUnlockedStage * 2)。</summary>
+        public static int CalculateGlobalTalentCap(int highestUnlockedStage, int maxLevel = 10, int levelsPerStage = 2)
+        {
+            int clampedStage = Math.Max(1, Math.Min(5, highestUnlockedStage));
+            return Math.Min(maxLevel, clampedStage * levelsPerStage);
+        }
+
+        /// <summary>全局天赋双锁校验（关卡解锁 + 关卡上限 + 蓝钻消耗）。</summary>
+        public static bool CanUpgradeGlobalTalent(int highestUnlockedStage, int unlockStage, int currentLevel, int currentDiamonds, int nextLevelCost, int maxLevel = 10, int levelsPerStage = 2)
+        {
+            if (highestUnlockedStage < unlockStage) return false;
+            int cap = CalculateGlobalTalentCap(highestUnlockedStage, maxLevel, levelsPerStage);
+            if (currentLevel >= cap || currentLevel >= maxLevel) return false;
+            return nextLevelCost > 0 && currentDiamonds >= nextLevelCost;
         }
     }
 }

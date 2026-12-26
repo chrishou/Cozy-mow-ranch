@@ -45,6 +45,21 @@ namespace CozyRanch
 #endif
         }
 
+        /// <summary>
+        /// V10 直接按世界坐标矩形 (centerX, centerZ, halfWidth, halfHeight) 同步围栏泥地区域；传 Vector4.zero 可清除旧泥地。
+        /// </summary>
+        public void SetPenRectImmediate(AnimalPenType type, Vector4 rect)
+        {
+            StopExpansion(type);
+            EnsureSharedMat();
+            if (_sharedMat == null) return;
+            _sharedMat.SetVector(GetPropertyId(type), rect);
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+                UnityEditor.EditorUtility.SetDirty(_sharedMat);
+#endif
+        }
+
         public void AnimatePenExpand(AnimalPenType type, float eastFixedX, float centerZ, float targetWidth, float targetHeight, float duration = 0.35f)
         {
             StopExpansion(type);

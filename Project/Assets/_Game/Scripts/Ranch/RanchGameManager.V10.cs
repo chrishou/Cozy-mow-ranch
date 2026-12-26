@@ -7,6 +7,7 @@ namespace CozyMowRanch
     {
         private RanchV10System _v10;
         private bool _v10Started;
+        private CozyRanch.PenGroundController _v10PenGround;
         public RanchV10System V10 => _v10;
         public bool IsV10Running => _v10Started && _v10 != null && _v10.IsInitialized;
         private bool IsMowStorageFull => IsV10Running ? _v10.BagCount >= _v10.BagCapacity : PlayerGrass >= GetMaxGrassBin();
@@ -24,7 +25,12 @@ namespace CozyMowRanch
             _activePadsCache.Clear();
             ActivePadHoldId = null;
             ActivePadHoldProgress = 0f;
+            // 清除 V9 旧版 AnimalPenExpansionRig 在 Start 早期写入的北岸中轴泥地矩形，交由 V10 按真实 SubPlot 同步。
+            V10SetPenGroundRect(CozyRanch.AnimalPenType.Chicken, Vector4.zero);
+            V10SetPenGroundRect(CozyRanch.AnimalPenType.Sheep, Vector4.zero);
+            V10SetPenGroundRect(CozyRanch.AnimalPenType.Cow, Vector4.zero);
             if (bindings == null) return;
+            EnsureV10HeroHeightAnchor();
             if (bindings.feederTruckVisual != null) bindings.feederTruckVisual.gameObject.SetActive(false);
             if (bindings.wholesaleTruckVisual != null) bindings.wholesaleTruckVisual.gameObject.SetActive(false);
             if (bindings.windmillStage2Ring != null) bindings.windmillStage2Ring.gameObject.SetActive(false);
@@ -44,11 +50,46 @@ namespace CozyMowRanch
             SyncPadVisuals();
         }
 
+        private void EnsureV10HeroHeightAnchor()
+        {
+            if (bindings == null || bindings.playerFootVisual == null) return;
+            Transform model = bindings.playerFootVisual.Find("FarmerModel_Meshy01");
+            if (model == null) return;
+            var rends = model.GetComponentsInChildren<Renderer>(true);
+            bool found = false;
+            Bounds b = default;
+            for (int i = 0; i < rends.Length; i++)
+            {
+                if (rends[i] == null || rends[i].gameObject.name.Contains("BlobShadow")) continue;
+                if (!found) { b = rends[i].bounds; found = true; }
+                else b.Encapsulate(rends[i].bounds);
+            }
+            if (found && b.size.y > 0.2f && (b.size.y < 1.65f || b.size.y > 1.95f))
+            {
+                float ratio = 1.80f / b.size.y;
+                model.localScale *= ratio;
+            }
+        }
+
+        public void V10SetPenGroundRect(CozyRanch.AnimalPenType type, Vector4 rect)
+        {
+            if (_v10PenGround == null) _v10PenGround = FindObjectOfType<CozyRanch.PenGroundController>(true);
+            if (_v10PenGround != null) _v10PenGround.SetPenRectImmediate(type, rect);
+        }
+
         public Transform V10SpawnSimple(string name, GameObject prefab, Vector3 position, float size, float yaw, Color color)
             => SpawnSimpleVisual(name, prefab, position, size, yaw, color);
 
+        public Transform V10SpawnByHeight(string name, GameObject prefab, Vector3 position, float targetHeight, float yaw, Color color)
+            => SpawnSimpleVisual(name, prefab, position, targetHeight, yaw, color, scaleByHeight: true);
+
         public Transform V10SpawnPrimitive(string name, PrimitiveType type, Vector3 position, Vector3 scale, Color color)
             => SpawnPrimitiveToken(name, type, position, scale, color);
+
+        public void V10PlayProduceSparkle(Vector3 position, int count = 5)
+        {
+            if (RanchVfxController.Instance != null) RanchVfxController.Instance.PlayProduceSparkle(position, count);
+        }
 
         public void V10SetActivePads(List<ActivePadInfo> pads)
         {

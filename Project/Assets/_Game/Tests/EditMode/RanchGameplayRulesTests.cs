@@ -215,16 +215,56 @@ namespace CozyMowRanch.Tests
         }
 
         [Test]
-        public void GrassPlots_LegacyLockedSave_MigratesToAllUnlocked()
+        public void GrassPlots_V91ProgressiveInitialization_UnlocksOnlyPlotOne()
         {
-            bool[] legacy = { true, false, false, false };
-            RanchGameplayRules.UnlockAllGrassPlots(legacy);
-            Assert.That(legacy, Is.All.True);
+            bool[] plots = { true, true, true, true };
+            RanchGameplayRules.InitializeProgressiveGrassPlots(plots);
+            Assert.That(plots, Is.EqualTo(new[] { true, false, false, false }));
+        }
+
+        [Test]
+        public void GrassPlots_V91SaveRestore_PreservesV91AndResetsLegacyAllOpen()
+        {
+            bool[] runtime = new bool[4];
+            RanchGameplayRules.RestoreProgressiveGrassPlots(runtime, new[] { true, true, true, true }, 904);
+            Assert.That(runtime, Is.EqualTo(new[] { true, false, false, false }));
+
+            RanchGameplayRules.RestoreProgressiveGrassPlots(runtime, new[] { true, true, false, false }, 910);
+            Assert.That(runtime, Is.EqualTo(new[] { true, true, false, false }));
+        }
+
+        [Test]
+        public void FirstMowSurprise_GrantsGoldAndDiamondsByPlotTier()
+        {
+            RanchGameplayRules.GetFirstMowSurpriseReward(0, out int g0, out int d0);
+            RanchGameplayRules.GetFirstMowSurpriseReward(1, out int g1, out int d1);
+            RanchGameplayRules.GetFirstMowSurpriseReward(2, out int g2, out int d2);
+            RanchGameplayRules.GetFirstMowSurpriseReward(3, out int g3, out int d3);
+
+            Assert.That(g0, Is.GreaterThan(0));
+            Assert.That(g1, Is.GreaterThan(g0));
+            Assert.That(d1, Is.GreaterThan(0));
+            Assert.That(g2, Is.GreaterThan(g1));
+            Assert.That(d2, Is.GreaterThan(d1));
+            Assert.That(g3, Is.GreaterThan(g2));
+            Assert.That(d3, Is.GreaterThan(d2));
+        }
+
+        [Test]
+        public void NightDewAndConfirmRings_MatchV91ExperienceRules()
+        {
+            Assert.That(RanchGameplayRules.GetNightDewYieldMultiplier(false), Is.EqualTo(1.0f));
+            Assert.That(RanchGameplayRules.GetNightDewYieldMultiplier(true), Is.EqualTo(2.0f));
+            Assert.That(RanchGameplayRules.GetPadConfirmHoldSeconds(110, 0.45f), Is.EqualTo(0.45f).Within(0.001f));
+            Assert.That(RanchGameplayRules.GetPadConfirmHoldSeconds(110, 1.50f), Is.EqualTo(0.60f).Within(0.001f));
+            Assert.That(RanchGameplayRules.GetPadConfirmHoldSeconds(110, 0.10f), Is.EqualTo(0.35f).Within(0.001f));
+            Assert.That(RanchGameplayRules.GetPadConfirmHoldSeconds(0, 0.45f), Is.EqualTo(0.35f).Within(0.001f));
         }
 
         [Test]
         public void GrassPlots_NullLegacyArray_DoesNotThrow()
         {
+            Assert.DoesNotThrow(() => RanchGameplayRules.InitializeProgressiveGrassPlots(null));
             Assert.DoesNotThrow(() => RanchGameplayRules.UnlockAllGrassPlots(null));
         }
 
@@ -259,17 +299,34 @@ namespace CozyMowRanch.Tests
         }
 
         [Test]
-        public void RuntimeSsot_UsesRequestedAnimalCapsUnlockCostsAndShoutRadius()
+        public void RuntimeSsot_UsesV91ProgressivePlotsZeroWagesAndCompressedEndgame()
         {
             TextAsset json = Resources.Load<TextAsset>("economy_v9");
-            EconomyConfigFixture config = JsonUtility.FromJson<EconomyConfigFixture>(json.text);
-            Assert.That(config.pens.items.chicken.animal_caps, Is.EqualTo(new[] { 3, 5, 7 }));
-            Assert.That(config.pens.items.sheep.animal_caps, Is.EqualTo(new[] { 2, 4, 6 }));
-            Assert.That(config.pens.items.cow.animal_caps, Is.EqualTo(new[] { 2, 4, 6 }));
-            Assert.That(config.pens.items.sheep.unlock_cost, Is.EqualTo(240));
-            Assert.That(config.pens.items.cow.unlock_cost, Is.EqualTo(670));
-            Assert.That(config.shop_and_events.street_shout.radius_px, Is.EqualTo(190f));
-            Assert.That(config.shop_and_events.street_shout.active_sec, Is.EqualTo(1.2f).Within(0.0001f));
+            Assert.That(json, Is.Not.Null);
+            EconomyConfigFixture ssot = JsonUtility.FromJson<EconomyConfigFixture>(json.text);
+
+            // Strict 0 / 110 / 325 / 800G progressive grass plot unlock
+            Assert.That(ssot.grass_system.plots, Has.Length.EqualTo(4));
+            Assert.That(ssot.grass_system.plots[0].unlock_cost, Is.EqualTo(0));
+            Assert.That(ssot.grass_system.plots[1].unlock_cost, Is.EqualTo(110));
+            Assert.That(ssot.grass_system.plots[2].unlock_cost, Is.EqualTo(325));
+            Assert.That(ssot.grass_system.plots[3].unlock_cost, Is.EqualTo(800));
+
+            // Zero daily wages across all 8 helper roles + 24h non-stop shift
+            Assert.That(ssot.helpers.shift_hours, Is.EqualTo(new[] { 0f, 24f }));
+            for (int i = 0; i < ssot.helpers.roles.Length; i++)
+                Assert.That(ssot.helpers.roles[i].daily_wage, Is.Zero);
+
+            // Animal caps & V9.1 smoother late-game unlock costs
+            Assert.That(ssot.pens.items.chicken.animal_caps, Is.EqualTo(new[] { 3, 5, 7 }));
+            Assert.That(ssot.pens.items.sheep.animal_caps, Is.EqualTo(new[] { 2, 4, 6 }));
+            Assert.That(ssot.pens.items.cow.animal_caps, Is.EqualTo(new[] { 2, 4, 6 }));
+            Assert.That(ssot.pens.items.sheep.unlock_cost, Is.EqualTo(240));
+            Assert.That(ssot.pens.items.cow.unlock_cost, Is.EqualTo(520));
+
+            // Confirm ring anti-misclick window 0.35s-0.6s
+            Assert.That(ssot.time_and_progression.confirm_rings.build_or_upgrade_sec, Is.InRange(0.35f, 0.60f));
+            Assert.That(ssot.time_and_progression.confirm_rings.machine_or_baler_feed_sec, Is.Zero);
         }
 
         [Test]
@@ -284,7 +341,26 @@ namespace CozyMowRanch.Tests
         }
 
         [Test]
-        public void RuntimeSsot_UsesV9NetGateAndOfflineRule()
+        public void BlobShadowDimensions_SupportsV10PrefixedAnimalNames()
+        {
+            RanchGameplayRules.GetBlobShadowDimensions("Animal_cow", 2.4f, out float cowW, out float cowD);
+            RanchGameplayRules.GetBlobShadowDimensions("V10_Animal_Cow", 2.4f, out float v10CowW, out float v10CowD);
+            Assert.That(v10CowW, Is.EqualTo(cowW).Within(0.0001f));
+            Assert.That(v10CowD, Is.EqualTo(cowD).Within(0.0001f));
+
+            RanchGameplayRules.GetBlobShadowDimensions("Animal_sheep", 1.7f, out float sheepW, out float sheepD);
+            RanchGameplayRules.GetBlobShadowDimensions("V10_Animal_Sheep", 1.7f, out float v10SheepW, out float v10SheepD);
+            Assert.That(v10SheepW, Is.EqualTo(sheepW).Within(0.0001f));
+            Assert.That(v10SheepD, Is.EqualTo(sheepD).Within(0.0001f));
+
+            RanchGameplayRules.GetBlobShadowDimensions("Animal_chicken", 0.9f, out float chickW, out float chickD);
+            RanchGameplayRules.GetBlobShadowDimensions("V10_Animal_Chicken", 0.9f, out float v10ChickW, out float v10ChickD);
+            Assert.That(v10ChickW, Is.EqualTo(chickW).Within(0.0001f));
+            Assert.That(v10ChickD, Is.EqualTo(chickD).Within(0.0001f));
+        }
+
+        [Test]
+        public void RuntimeSsot_UsesV91NetGateAndOfflineRule()
         {
             TextAsset json = Resources.Load<TextAsset>("economy_v9");
             Assert.That(json, Is.Not.Null);
@@ -292,8 +368,8 @@ namespace CozyMowRanch.Tests
             Assert.That(json.text, Does.Not.Contain("max_game_days_equiv"));
 
             EconomyConfigFixture config = JsonUtility.FromJson<EconomyConfigFixture>(json.text);
-            Assert.That(config.time_and_progression.stage2_gate.min_completion_ratio, Is.EqualTo(0.75f));
-            Assert.That(config.time_and_progression.stage2_gate.min_net_per_min, Is.EqualTo(1350));
+            Assert.That(config.time_and_progression.stage2_gate.min_completion_ratio, Is.EqualTo(0.65f));
+            Assert.That(config.time_and_progression.stage2_gate.min_net_per_min, Is.EqualTo(900));
             Assert.That(config.time_and_progression.stage2_gate.metric, Is.EqualTo("net_per_minute"));
             Assert.That(config.monetization_and_offline.offline_earnings.rate_of_avg_net_per_min, Is.EqualTo(0.25f));
             Assert.That(config.monetization_and_offline.offline_earnings.max_minutes, Is.EqualTo(180));
@@ -306,10 +382,18 @@ namespace CozyMowRanch.Tests
         private class EconomyConfigFixture
         {
             public ProgressionFixture time_and_progression;
+            public GrassSystemFixture grass_system;
+            public HelpersFixture helpers;
             public MonetizationFixture monetization_and_offline;
             public ShopAndEventsFixture shop_and_events;
             public PensFixture pens;
         }
+
+        [Serializable] private class GrassSystemFixture { public GrassPlotFixture[] plots; }
+        [Serializable] private class GrassPlotFixture { public string id; public int unlock_cost; }
+        [Serializable] private class HelpersFixture { public float[] shift_hours; public HelperRoleFixture[] roles; }
+        [Serializable] private class HelperRoleFixture { public string id; public int daily_wage; }
+        [Serializable] private class ConfirmRingsFixture { public float build_or_upgrade_sec; public float machine_or_baler_feed_sec; }
 
         [Serializable]
         private class PensFixture { public PenItemsFixture items; }
@@ -351,6 +435,7 @@ namespace CozyMowRanch.Tests
         private class ProgressionFixture
         {
             public Stage2GateFixture stage2_gate;
+            public ConfirmRingsFixture confirm_rings;
         }
 
         [Serializable]

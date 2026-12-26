@@ -6,6 +6,9 @@ namespace CozyMowRanch
 {
     public sealed partial class RanchV10System
     {
+        private static readonly int AniIsMovingHash = Animator.StringToHash("IsMoving");
+        private static readonly int AniIsEatingHash = Animator.StringToHash("IsEating");
+
         private readonly List<ActivePadInfo> _v10Pads = new List<ActivePadInfo>(24);
         private readonly Dictionary<string, ActivePadInfo> _v10PadPool = new Dictionary<string, ActivePadInfo>(24);
 
@@ -20,6 +23,12 @@ namespace CozyMowRanch
             for (int i = 0; i < _ownedVisuals.Count; i++) if (_ownedVisuals[i] != null) UnityEngine.Object.Destroy(_ownedVisuals[i].gameObject);
             _ownedVisuals.Clear();
             _flights.Clear(); _customers.Clear(); _appleTrees.Clear(); _riverItems.Clear();
+            for (int i = 0; i < Pens.Count; i++)
+            {
+                Pens[i].animals.Clear();
+                Pens[i].groundEggs.Clear();
+                Pens[i].poops.Clear();
+            }
             Workers.Clear();
             Array.Clear(_cashVisuals, 0, _cashVisuals.Length);
             _cashVisibleCount = -1;
@@ -89,6 +98,10 @@ namespace CozyMowRanch
             }
             for (int i = 0; i < _nodes.CanteenLevels.Length; i++)
                 if (_nodes.CanteenLevels[i] != null) _nodes.CanteenLevels[i].gameObject.SetActive(CanteenLevel == i + 1);
+            if (_nodes.ConstructionSiteCanteen != null) _nodes.ConstructionSiteCanteen.gameObject.SetActive(CanteenLevel == 0);
+            if (_nodes.ConstructionSiteBakery != null) _nodes.ConstructionSiteBakery.gameObject.SetActive(!IsMachineBuilt("bakery"));
+            if (_nodes.ConstructionSiteLoom != null) _nodes.ConstructionSiteLoom.gameObject.SetActive(!IsMachineBuilt("loom"));
+            if (_nodes.ConstructionSiteCheese != null) _nodes.ConstructionSiteCheese.gameObject.SetActive(!IsMachineBuilt("cheese"));
 
             var bindings = _gm.Bindings;
             if (bindings != null)
@@ -113,6 +126,10 @@ namespace CozyMowRanch
                 shelf5.gameObject.SetActive(IsMachineBuilt("bakery") || Shelves[4].unlocked);
             if (_nodes.Pads.TryGetValue("Pad_Shelf_6", out Transform shelf6) && shelf6 != null)
                 shelf6.gameObject.SetActive((IsMachineBuilt("loom") && IsMachineBuilt("cheese")) || Shelves[5].unlocked);
+
+            RefreshAllPenBoundsAndObstacles();
+            SyncV10PenGroundRects();
+            for (int i = 0; i < Pens.Count; i++) EnsureAnimalCount(Pens[i]);
         }
 
         private static void SetActive(Transform[] array, int index, bool active)
@@ -285,58 +302,824 @@ namespace CozyMowRanch
             }
         }
 
+        private void RefreshAllPenBoundsAndObstacles()
+        {
+            for (int i = 0; i < Pens.Count; i++) RefreshPenBoundsAndObstacles(Pens[i]);
+        }
+
+        private void SyncV10PenGroundRects()
+        {
+            // 仅鸡栏使用温暖泥地（严格贴合已解锁 SubPlot_Chicken_1..3 围栏内框），羊栏与牛栏保持自然绿草地，彻底清除北岸中轴残余泥块。
+            bool hasChicken = false;
+            float minX = 0f, maxX = 0f, minZ = 0f, maxZ = 0f;
+            for (int s = 0; s < 3; s++)
+            {
+                int idx = RanchV10Nodes.PlotIndex(4, s);
+                if (!UnlockedPlots[idx]) continue;
+                Bounds b = _nodes.SubPlotBounds[idx];
+                if (!hasChicken)
+                {
+                    minX = b.min.x; maxX = b.max.x; minZ = b.min.z; maxZ = b.max.z;
+                    hasChicken = true;
+                }
+                else
+                {
+                    if (b.min.x < minX) minX = b.min.x;
+                    if (b.max.x > maxX) maxX = b.max.x;
+                    if (b.min.z < minZ) minZ = b.min.z;
+                    if (b.max.z > maxZ) maxZ = b.max.z;
+                }
+            }
+            if (hasChicken)
+            {
+                const float inset = 0.28f;
+                float cx = (minX + maxX) * 0.5f;
+                float cz = (minZ + maxZ) * 0.5f;
+                float hw = Mathf.Max(1.0f, (maxX - minX) * 0.5f - inset);
+                float hh = Mathf.Max(1.0f, (maxZ - minZ) * 0.5f - inset);
+                _gm.V10SetPenGroundRect(CozyRanch.AnimalPenType.Chicken, new Vector4(cx, cz, hw, hh));
+            }
+            else
+            {
+                _gm.V10SetPenGroundRect(CozyRanch.AnimalPenType.Chicken, Vector4.zero);
+            }
+            _gm.V10SetPenGroundRect(CozyRanch.AnimalPenType.Sheep, Vector4.zero);
+            _gm.V10SetPenGroundRect(CozyRanch.AnimalPenType.Cow, Vector4.zero);
+        }
+
+        private void RefreshPenBoundsAndObstacles(V10PenRuntime pen)
+        {
+            if (pen == null) return;
+            pen.walkRects.Clear();
+            pen.obstacleRects.Clear();
+
+            float margin = pen.key == "Cow" ? 0.88f : (pen.key == "Sheep" ? 0.72f : 0.58f);
+            // 鸡栏扩建 SubPlot_Chicken_2 后自动隐藏中间隔断围栏 Fence_E_0/1，合并为一个连贯大鸡院。
+            if (pen.key == "Chicken")
+            {
+                Transform basePlot = _nodes.SubPlots[RanchV10Nodes.PlotIndex(pen.group, 0)];
+                if (basePlot != null)
+                {
+                    bool sub2Unlocked = UnlockedPlots[RanchV10Nodes.PlotIndex(pen.group, 1)];
+                    Transform fe0 = basePlot.Find("Fence_E_0");
+                    Transform fe1 = basePlot.Find("Fence_E_1");
+                    if (fe0 != null) fe0.gameObject.SetActive(!sub2Unlocked);
+                    if (fe1 != null) fe1.gameObject.SetActive(!sub2Unlocked);
+                }
+            }
+
+            // 1) 为每个已解锁子地块构建可行走矩形，外缘内收 margin，与相邻已解锁子地块共享边无缝相接。
+            Bounds[] raw = new Bounds[3];
+            bool[] active = new bool[3];
+            for (int s = 0; s < 3; s++)
+            {
+                int idx = RanchV10Nodes.PlotIndex(pen.group, s);
+                active[s] = UnlockedPlots[idx];
+                if (active[s]) raw[s] = _nodes.SubPlotBounds[idx];
+            }
+
+            for (int s = 0; s < 3; s++)
+            {
+                if (!active[s]) continue;
+                Bounds b = raw[s];
+                bool shareW = false, shareE = false, shareS = false, shareN = false;
+                for (int o = 0; o < 3; o++)
+                {
+                    if (o == s || !active[o]) continue;
+                    Bounds ob = raw[o];
+                    bool overlapZ = Mathf.Min(b.max.z, ob.max.z) - Mathf.Max(b.min.z, ob.min.z) > 1.0f;
+                    bool overlapX = Mathf.Min(b.max.x, ob.max.x) - Mathf.Max(b.min.x, ob.min.x) > 1.0f;
+                    if (overlapZ && ob.max.x >= b.min.x - 0.75f && ob.min.x < b.min.x) shareW = true;
+                    if (overlapZ && ob.min.x <= b.max.x + 0.75f && ob.max.x > b.max.x) shareE = true;
+                    if (overlapX && ob.max.z >= b.min.z - 0.75f && ob.min.z < b.min.z) shareS = true;
+                    if (overlapX && ob.min.z <= b.max.z + 0.75f && ob.max.z > b.max.z) shareN = true;
+                }
+                float minX = shareW ? b.min.x - 0.08f : b.min.x + margin;
+                float maxX = shareE ? b.max.x + 0.08f : b.max.x - margin;
+                float minZ = shareS ? b.min.z - 0.08f : b.min.z + margin;
+                float maxZ = shareN ? b.max.z + 0.08f : b.max.z - margin;
+                if (maxX <= minX + 0.25f) { float c = (b.min.x + b.max.x) * 0.5f; minX = c - 0.2f; maxX = c + 0.2f; }
+                if (maxZ <= minZ + 0.25f) { float c = (b.min.z + b.max.z) * 0.5f; minZ = c - 0.2f; maxZ = c + 0.2f; }
+                pen.walkRects.Add(Rect.MinMaxRect(minX, minZ, maxX, maxZ));
+            }
+            if (pen.walkRects.Count == 0)
+            {
+                Bounds fb = _nodes.SubPlotBounds[RanchV10Nodes.PlotIndex(pen.group, 0)];
+                pen.walkRects.Add(Rect.MinMaxRect(fb.min.x + margin, fb.min.z + margin, fb.max.x - margin, fb.max.z - margin));
+            }
+
+            // 2) 解析围栏内食槽 WaterTrough 与鸡舍 ChickenCoop 障碍区。
+            int baseIdx = RanchV10Nodes.PlotIndex(pen.group, 0);
+            Bounds baseBounds = _nodes.SubPlotBounds[baseIdx];
+            Transform plot0 = _nodes.SubPlots[baseIdx];
+            bool foundTrough = false;
+            if (plot0 != null)
+            {
+                var trs = plot0.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < trs.Length; i++)
+                {
+                    Transform t = trs[i];
+                    if (t == null || t == plot0) continue;
+                    if (t.name.IndexOf("WaterTrough", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Bounds tb = RanchV10Nodes.MeasureBounds(t);
+                        pen.troughPos = new Vector3(tb.center.x, 0.04f, tb.center.z);
+                        pen.obstacleRects.Add(Rect.MinMaxRect(tb.min.x - 0.20f, tb.min.z - 0.20f, tb.max.x + 0.20f, tb.max.z + 0.20f));
+                        foundTrough = true;
+                    }
+                    else if (t.name.IndexOf("ChickenCoop", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Bounds cb = RanchV10Nodes.MeasureBounds(t);
+                        pen.obstacleRects.Add(Rect.MinMaxRect(cb.min.x - 0.25f, cb.min.z - 0.25f, cb.max.x + 0.25f, cb.max.z + 0.25f));
+                    }
+                }
+            }
+            if (pen.key == "Chicken" && pen.obstacleRects.Count < 2)
+            {
+                var coopGo = GameObject.Find("ChickenCoop_1");
+                if (coopGo != null && coopGo.activeInHierarchy)
+                {
+                    Bounds cb = RanchV10Nodes.MeasureBounds(coopGo.transform);
+                    if (cb.center.x >= baseBounds.min.x - 1f && cb.center.x <= baseBounds.max.x + 1f &&
+                        cb.center.z >= baseBounds.min.z - 1f && cb.center.z <= baseBounds.max.z + 1f)
+                    {
+                        pen.obstacleRects.Add(Rect.MinMaxRect(cb.min.x - 0.25f, cb.min.z - 0.25f, cb.max.x + 0.25f, cb.max.z + 0.25f));
+                    }
+                }
+            }
+            if (!foundTrough)
+            {
+                pen.troughPos = new Vector3(baseBounds.min.x + 1.25f, 0.04f, baseBounds.max.z - 1.25f);
+            }
+
+            // 进食站位锚点：位于食槽朝向围栏空旷中心一侧。
+            Vector3 toCenter = new Vector3(baseBounds.center.x - pen.troughPos.x, 0f, baseBounds.center.z - pen.troughPos.z);
+            if (toCenter.sqrMagnitude < 0.01f) toCenter = Vector3.back;
+            else toCenter.Normalize();
+            float standDist = pen.key == "Cow" ? 1.45f : (pen.key == "Sheep" ? 1.25f : 1.05f);
+            Vector3 eatAnchor = pen.troughPos + toCenter * standDist;
+            eatAnchor.y = 0.04f;
+            ClampV10AnimalInsidePen(ref eatAnchor, pen);
+            pen.eatAnchorPos = eatAnchor;
+
+            for (int a = 0; a < pen.animals.Count; a++)
+            {
+                ClampV10AnimalInsidePen(ref pen.animals[a].position, pen);
+                ClampV10AnimalInsidePen(ref pen.animals[a].target, pen);
+            }
+        }
+
+        private static bool IsInV10PenObstacle(V10PenRuntime pen, Vector3 p)
+        {
+            var rects = pen.obstacleRects;
+            for (int i = 0; i < rects.Count; i++)
+                if (rects[i].Contains(new Vector2(p.x, p.z))) return true;
+            return false;
+        }
+
+        public bool IsPointInsideAnyPen(Vector3 worldPos)
+        {
+            for (int i = 0; i < Pens.Count; i++)
+                if (IsPointInV10WalkRects(Pens[i], worldPos, 0.85f)) return true;
+            return false;
+        }
+
+        private static bool IsPointInV10WalkRects(V10PenRuntime pen, Vector3 p, float pad = 0f)
+        {
+            var rects = pen.walkRects;
+            for (int i = 0; i < rects.Count; i++)
+            {
+                Rect r = rects[i];
+                if (p.x >= r.xMin - pad && p.x <= r.xMax + pad && p.z >= r.yMin - pad && p.z <= r.yMax + pad)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void ClampV10AnimalInsidePen(ref Vector3 p, V10PenRuntime pen)
+        {
+            p.y = 0.04f;
+            var rects = pen.walkRects;
+            if (rects.Count == 0) return;
+
+            bool inside = false;
+            float bestDistSq = float.MaxValue;
+            float bestX = p.x, bestZ = p.z;
+            for (int i = 0; i < rects.Count; i++)
+            {
+                Rect r = rects[i];
+                if (p.x >= r.xMin && p.x <= r.xMax && p.z >= r.yMin && p.z <= r.yMax)
+                {
+                    inside = true;
+                    break;
+                }
+                float cx = Mathf.Clamp(p.x, r.xMin, r.xMax);
+                float cz = Mathf.Clamp(p.z, r.yMin, r.yMax);
+                float dx = p.x - cx, dz = p.z - cz;
+                float dSq = dx * dx + dz * dz;
+                if (dSq < bestDistSq)
+                {
+                    bestDistSq = dSq;
+                    bestX = cx;
+                    bestZ = cz;
+                }
+            }
+            if (!inside) { p.x = bestX; p.z = bestZ; }
+
+            // 若落入鸡舍/食槽禁入矩形，沿最短边平滑推出并再次锁回围栏内。
+            var obs = pen.obstacleRects;
+            for (int i = 0; i < obs.Count; i++)
+            {
+                Rect o = obs[i];
+                if (!o.Contains(new Vector2(p.x, p.z))) continue;
+                float dL = Mathf.Abs(p.x - o.xMin);
+                float dR = Mathf.Abs(o.xMax - p.x);
+                float dB = Mathf.Abs(p.z - o.yMin);
+                float dT = Mathf.Abs(o.yMax - p.z);
+                float m = Mathf.Min(Mathf.Min(dL, dR), Mathf.Min(dB, dT));
+                if (m == dL) p.x = o.xMin - 0.04f;
+                else if (m == dR) p.x = o.xMax + 0.04f;
+                else if (m == dB) p.z = o.yMin - 0.04f;
+                else p.z = o.yMax + 0.04f;
+
+                if (!IsPointInV10WalkRects(pen, p))
+                {
+                    Rect r0 = rects[0];
+                    p.x = Mathf.Clamp(p.x, r0.xMin, r0.xMax);
+                    p.z = Mathf.Clamp(p.z, r0.yMin, r0.yMax);
+                }
+            }
+        }
+
+        private static Vector3 SampleOpenV10RoamTarget(V10PenRuntime pen)
+        {
+            if (pen.walkRects.Count == 0) return pen.troughPos;
+            for (int tries = 0; tries < 10; tries++)
+            {
+                Rect r = pen.walkRects[UnityEngine.Random.Range(0, pen.walkRects.Count)];
+                Vector3 candidate = new Vector3(UnityEngine.Random.Range(r.xMin, r.xMax), 0.04f, UnityEngine.Random.Range(r.yMin, r.yMax));
+                if (!IsInV10PenObstacle(pen, candidate)) return candidate;
+            }
+            Rect fb = pen.walkRects[0];
+            Vector3 center = new Vector3(fb.center.x, 0.04f, fb.center.y);
+            ClampV10AnimalInsidePen(ref center, pen);
+            return center;
+        }
+
         private void EnsureAnimalCount(V10PenRuntime pen)
         {
-            int wanted = 2;
-            for (int s = 1; s < 3; s++) if (UnlockedPlots[RanchV10Nodes.PlotIndex(pen.group, s)]) wanted++;
+            if (pen.walkRects.Count == 0) RefreshPenBoundsAndObstacles(pen);
+            // 与 V9 economy_v9.json 一致：鸡 3/5/7、羊 2/4/6、牛 2/4/6。
+            int wanted = pen.key == "Chicken" ? 3 : 2;
+            for (int s = 1; s < 3; s++) if (UnlockedPlots[RanchV10Nodes.PlotIndex(pen.group, s)]) wanted += 2;
+            // 按主角身高 1.80m 为唯一全局比例锚点（GDD V10.0）：鸡 0.72m、羊 1.15m、奶牛 1.65m。
+            float targetHeight = pen.key == "Cow" ? 1.65f : (pen.key == "Sheep" ? 1.15f : 0.72f);
+            GameObject prefab = pen.key == "Chicken" ? _gm.Bindings?.prefabChicken : (pen.key == "Sheep" ? _gm.Bindings?.prefabSheep : _gm.Bindings?.prefabCow);
+
             while (pen.animals.Count < wanted)
             {
-                int index = pen.animals.Count;
-                int plotIndex = RanchV10Nodes.PlotIndex(pen.group, Mathf.Min(index - 1, 2));
-                if (index == 0) plotIndex = RanchV10Nodes.PlotIndex(pen.group, 0);
-                Bounds bounds = _nodes.SubPlotBounds[plotIndex];
-                Vector3 position = bounds.center + new Vector3((index % 2 == 0 ? -0.3f : 0.3f) * bounds.size.x, 0f, ((index / 2) - 0.5f) * 0.2f * bounds.size.z);
-                position.y = 0.04f;
-                GameObject prefab = pen.key == "Chicken" ? _gm.Bindings?.prefabChicken : (pen.key == "Sheep" ? _gm.Bindings?.prefabSheep : _gm.Bindings?.prefabCow);
-                Transform visual = Own(_gm.V10SpawnSimple("V10_Animal_" + pen.key, prefab, position, pen.key == "Chicken" ? 0.75f : 1.15f, 0f, Color.white));
-                pen.animals.Add(new V10AnimalRuntime { visual = visual, position = position, target = position, plotIndex = plotIndex, wanderTimer = UnityEngine.Random.Range(1f, 3f) });
+                Vector3 position = SampleOpenV10RoamTarget(pen);
+                float yaw = UnityEngine.Random.Range(0f, 360f);
+                Transform visual = Own(_gm.V10SpawnByHeight("V10_Animal_" + pen.key, prefab, position, targetHeight, yaw, Color.white));
+                Transform shadowTf = visual != null ? visual.Find("BlobShadow") : null;
+                Transform woolTf = (pen.key == "Sheep" && visual != null) ? visual.Find("SheepWoolShell") : null;
+                Animator anim = visual != null ? visual.GetComponentInChildren<Animator>(true) : null;
+                var runtime = new V10AnimalRuntime
+                {
+                    visual = visual,
+                    position = position,
+                    target = SampleOpenV10RoamTarget(pen),
+                    yawDeg = yaw,
+                    plotIndex = RanchV10Nodes.PlotIndex(pen.group, 0),
+                    wanderTimer = UnityEngine.Random.Range(1.2f, 3.4f),
+                    state = "hungry",
+                    lastStuckPos = position,
+                    baseScale = visual != null ? visual.localScale : Vector3.one,
+                    shadowVisual = shadowTf,
+                    shadowBaseLocalScale = shadowTf != null ? shadowTf.localScale : Vector3.one,
+                    woolShell = woolTf,
+                    woolBaseScale = woolTf != null ? woolTf.localScale : Vector3.one,
+                    anim = anim
+                };
+                if (woolTf != null) woolTf.localScale = runtime.woolBaseScale * 0.50f;
+                pen.animals.Add(runtime);
             }
+        }
+
+        private void SpawnV10GroundEgg(V10PenRuntime pen, Vector3 pos)
+        {
+            ClampV10AnimalInsidePen(ref pos, pen);
+            Transform vis = (_gm.Bindings != null && _gm.Bindings.prefabEgg != null)
+                ? Own(_gm.V10SpawnSimple("V10_GroundEgg", _gm.Bindings.prefabEgg, new Vector3(pos.x, 0.04f, pos.z), 0.30f, UnityEngine.Random.Range(0f, 360f), new Color(1f, 0.96f, 0.84f)))
+                : Own(_gm.V10SpawnPrimitive("V10_GroundEgg", PrimitiveType.Sphere, pos + Vector3.up * 0.11f, new Vector3(0.18f, 0.22f, 0.18f), new Color(1f, 0.96f, 0.84f)));
+            pen.groundEggs.Add(new V10GroundToken { pos = pos, visual = vis, age = 0f });
+            _gm.V10PlayProduceSparkle(pos + Vector3.up * 0.2f, 5);
+        }
+
+        private void SpawnV10Poop(V10PenRuntime pen, Vector3 pos)
+        {
+            ClampV10AnimalInsidePen(ref pos, pen);
+            Transform vis = (_gm.Bindings != null && _gm.Bindings.prefabPoop != null)
+                ? Own(_gm.V10SpawnSimple("V10_AnimalPoop", _gm.Bindings.prefabPoop, new Vector3(pos.x, 0.04f, pos.z), 0.44f, UnityEngine.Random.Range(0f, 360f), new Color(0.58f, 0.45f, 0.32f)))
+                : Own(_gm.V10SpawnPrimitive("V10_AnimalPoop", PrimitiveType.Sphere, pos + Vector3.up * 0.08f, new Vector3(0.22f, 0.14f, 0.22f), new Color(0.58f, 0.45f, 0.32f)));
+            pen.poops.Add(new V10GroundToken { pos = pos, visual = vis, age = 0f });
+        }
+
+        private static float MoveV10Animal(ref Vector3 pos, ref float yawDeg, Vector3 target, float speed, float dt)
+        {
+            float dx = target.x - pos.x;
+            float dz = target.z - pos.z;
+            float dist = Mathf.Sqrt(dx * dx + dz * dz);
+            if (dist > 0.04f)
+            {
+                float step = Mathf.Min(dist, speed * dt);
+                pos.x += (dx / dist) * step;
+                pos.z += (dz / dist) * step;
+                pos.y = 0.04f;
+                float targetYaw = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
+                yawDeg = Mathf.MoveTowardsAngle(yawDeg, targetYaw, 380f * dt);
+                return dist - step;
+            }
+            pos.y = 0.04f;
+            return dist;
+        }
+
+        private static void RoamV10Animal(V10AnimalRuntime a, V10PenRuntime pen, float speed, float dt)
+        {
+            a.wanderTimer -= dt;
+            bool wantsMove = FlatDistance(a.position, a.target) >= 0.32f;
+
+            // V9 卡顿恢复检测：连续 0.4s 水平位移 < 0.05m -> 短暂 Idle 0.8~1.5s 后重采样空旷目标，杜绝边缘高频抖动。
+            if (wantsMove && Time.time >= a.idleUntil)
+            {
+                a.stuckCheckTimer += dt;
+                if (a.stuckCheckTimer >= 0.4f)
+                {
+                    if (FlatDistance(a.position, a.lastStuckPos) < 0.05f)
+                    {
+                        a.idleUntil = Time.time + UnityEngine.Random.Range(0.8f, 1.5f);
+                        a.target = SampleOpenV10RoamTarget(pen);
+                        a.wanderTimer = UnityEngine.Random.Range(2.2f, 5.0f);
+                    }
+                    a.stuckCheckTimer = 0f;
+                    a.lastStuckPos = a.position;
+                }
+            }
+            else if (!wantsMove)
+            {
+                a.stuckCheckTimer = 0f;
+                a.lastStuckPos = a.position;
+            }
+
+            if (a.wanderTimer <= 0f || FlatDistance(a.position, a.target) < 0.32f)
+            {
+                a.target = SampleOpenV10RoamTarget(pen);
+                a.wanderTimer = UnityEngine.Random.Range(2.2f, 5.2f);
+            }
+
+            if (Time.time < a.idleUntil)
+            {
+                ClampV10AnimalInsidePen(ref a.position, pen);
+                return;
+            }
+
+            MoveV10Animal(ref a.position, ref a.yawDeg, a.target, speed, dt);
+            ClampV10AnimalInsidePen(ref a.position, pen);
+            ClampV10AnimalInsidePen(ref a.target, pen);
         }
 
         private void TickPens(float dt)
         {
-            float speed = _waterwheelLeft > 0f ? 2f : 1f;
-            for (int i = 0; i < Pens.Count; i++)
+            float waterwheelMult = _waterwheelLeft > 0f ? 2f : 1f;
+            Vector3 playerPos = _gm.PlayerPos;
+
+            for (int pi = 0; pi < Pens.Count; pi++)
             {
-                var pen = Pens[i];
+                var pen = Pens[pi];
                 var pallet = Pallets[pen.outputResource];
-                if (pen.feed > 0 && pallet.count < pallet.Capacity)
+                bool isChicken = pen.key == "Chicken";
+                bool isSheep = pen.key == "Sheep";
+                bool isCow = pen.key == "Cow";
+
+                if (pen.fertilizerBoostLeft > 0f)
+                    pen.fertilizerBoostLeft = Mathf.Max(0f, pen.fertilizerBoostLeft - dt);
+
+                // 1) 鸡栏地面鸡蛋：玩家走近即吸，长时间未捡或过多时自动飞向鸡蛋托盘，保证 V10 托盘循环与 V9 拾蛋手感兼得。
+                if (isChicken)
                 {
-                    float animalMultiplier = 1f + Mathf.Max(0, pen.animals.Count - 2) * 0.25f;
-                    pen.timer += dt * speed * animalMultiplier;
-                    if (pen.timer >= pen.processSeconds)
+                    for (int e = pen.groundEggs.Count - 1; e >= 0; e--)
                     {
-                        pen.timer -= pen.processSeconds;
-                        pen.feed--;
-                        Vector3 start = pen.pad != null ? pen.pad.position + Vector3.up : pallet.Position;
-                        var target = pallet;
-                        SpawnResourceFlight(start, pallet.Position + Vector3.up * 0.35f, pen.outputResource, () => { AddPallet(target.resource, 1); });
+                        var egg = pen.groundEggs[e];
+                        egg.age += dt;
+                        bool playerCanTake = BagCount + _bagInbound < BagCapacity || (BarnBuilt && BarnTotal < RanchV10Rules.BarnCapacity);
+                        if (playerCanTake && FlatDistance(playerPos, egg.pos) <= 1.45f)
+                        {
+                            pen.groundEggs.RemoveAt(e);
+                            ReleaseOwnedVisual(egg.visual);
+                            int eggRes = (int)RanchV10Resource.Egg;
+                            _bagInbound++;
+                            SpawnResourceFlight(egg.pos + Vector3.up * 0.2f, playerPos + Vector3.up, eggRes, () =>
+                            {
+                                _bagInbound = Mathf.Max(0, _bagInbound - 1);
+                                AddToBagOrOverflow(eggRes, 1);
+                                _gm.NotifyUiDirty();
+                            }, true);
+                            _gm.V10PlayPop(_collectionCombo++);
+                            _collectionComboTimer = 0.55f;
+                            continue;
+                        }
+                        if ((egg.age >= 7.0f || pen.groundEggs.Count > 5) && pallet.count < pallet.Capacity)
+                        {
+                            pen.groundEggs.RemoveAt(e);
+                            ReleaseOwnedVisual(egg.visual);
+                            var targetPallet = pallet;
+                            SpawnResourceFlight(egg.pos + Vector3.up * 0.25f, pallet.Position + Vector3.up * 0.35f, (int)RanchV10Resource.Egg, () =>
+                            {
+                                AddPallet(targetPallet.resource, 1);
+                            });
+                        }
                     }
                 }
-                else if (pen.feed <= 0) pen.timer = 0f;
 
-                for (int a = 0; a < pen.animals.Count; a++)
+                // 2) V9.1 粪便福利化：走近清理获得额外绿钞 + 12 秒 ×1.6 围栏加速肥。
+                for (int pIdx = pen.poops.Count - 1; pIdx >= 0; pIdx--)
                 {
-                    var animal = pen.animals[a];
-                    animal.wanderTimer -= dt;
-                    Bounds bounds = _nodes.SubPlotBounds[animal.plotIndex];
-                    if (animal.wanderTimer <= 0f || FlatDistance(animal.position, animal.target) < 0.15f)
+                    var poop = pen.poops[pIdx];
+                    if (FlatDistance(playerPos, poop.pos) > 1.35f) continue;
+                    pen.poops.RemoveAt(pIdx);
+                    ReleaseOwnedVisual(poop.visual);
+                    int bonus = Mathf.RoundToInt(8 * Mathf.Max(1, _gm.RanchStar));
+                    _gm.Gold += bonus;
+                    pen.fertilizerBoostLeft = Mathf.Max(pen.fertilizerBoostLeft, 12f);
+                    _gm.V10CashPicked(poop.pos + Vector3.up * 0.25f, bonus);
+                    _gm.AddPopup(poop.pos + Vector3.up * 0.9f, $"🌱 加速肥 +{bonus}G", new Color(0.56f, 0.98f, 0.56f));
+                    _gm.NotifyUiDirty();
+                }
+
+                float fertMult = pen.fertilizerBoostLeft > 0f ? 1.6f : 1f;
+                float prodRate = waterwheelMult * fertMult;
+                float animalSoftPushR = isCow ? 1.10f : (isSheep ? 0.90f : 0.72f);
+                float animalSepDist = isCow ? 1.75f : (isSheep ? 1.25f : 0.82f);
+                float troughSpread = isCow ? 0.95f : (isSheep ? 0.78f : 0.58f);
+                int eggCap = 6 + Mathf.Max(0, pen.animals.Count - 3);
+                bool playerInPen = IsPointInV10WalkRects(pen, playerPos, 0.65f);
+                float maxProdProgress = 0f;
+
+                // 计算食槽切线方向，方便多只动物在槽前错开站位防叠罗汉。
+                Vector3 troughDir = pen.eatAnchorPos - pen.troughPos;
+                troughDir.y = 0f;
+                if (troughDir.sqrMagnitude < 0.01f) troughDir = Vector3.back;
+                else troughDir.Normalize();
+                Vector3 troughTangent = new Vector3(-troughDir.z, 0f, troughDir.x);
+
+                for (int ai = 0; ai < pen.animals.Count; ai++)
+                {
+                    var a = pen.animals[ai];
+
+                    // 软碰撞：仅当动物贴到玩家脚底时轻柔让路，杜绝卡人卡鸡。
+                    float pdx = a.position.x - playerPos.x;
+                    float pdz = a.position.z - playerPos.z;
+                    float pDistSq = pdx * pdx + pdz * pdz;
+                    float pDist = Mathf.Sqrt(pDistSq);
+                    if (pDistSq < animalSoftPushR * animalSoftPushR)
                     {
-                        animal.wanderTimer = UnityEngine.Random.Range(2f, 5f);
-                        animal.target = new Vector3(UnityEngine.Random.Range(bounds.min.x + 0.35f, bounds.max.x - 0.35f), 0.04f,
-                            UnityEngine.Random.Range(bounds.min.z + 0.35f, bounds.max.z - 0.35f));
+                        float nx = pDist > 0.001f ? pdx / pDist : Mathf.Cos(ai * 2.1f);
+                        float nz = pDist > 0.001f ? pdz / pDist : Mathf.Sin(ai * 2.1f);
+                        float pushStep = Mathf.Max(0.02f, (animalSoftPushR - pDist) * 5.5f * dt);
+                        a.position.x += nx * pushStep;
+                        a.position.z += nz * pushStep;
+                        ClampV10AnimalInsidePen(ref a.position, pen);
                     }
-                    MoveVisual(animal.visual, ref animal.position, animal.target, 0.55f, dt);
+
+                    // 剪毛 / 挤奶（走近即收，羊毛瞬间缩回 50% 重长）。
+                    if (a.state == "ready")
+                    {
+                        float harvestR = isCow ? 1.85f : 1.65f;
+                        bool playerCanTake = BagCount + _bagInbound < BagCapacity || (BarnBuilt && BarnTotal < RanchV10Rules.BarnCapacity);
+                        if (playerCanTake && FlatDistance(playerPos, a.position) <= harvestR)
+                        {
+                            int outRes = pen.outputResource;
+                            _bagInbound++;
+                            SpawnResourceFlight(a.position + Vector3.up * 0.7f, playerPos + Vector3.up, outRes, () =>
+                            {
+                                _bagInbound = Mathf.Max(0, _bagInbound - 1);
+                                AddToBagOrOverflow(outRes, 1);
+                                _gm.NotifyUiDirty();
+                            }, true);
+                            _gm.AddPopup(a.position + Vector3.up * 1.35f, $"+1{RanchV10Rules.ResourceIcons[outRes]}", new Color(1f, 0.96f, 0.72f));
+                            _gm.V10PlayPop(_collectionCombo++);
+                            _collectionComboTimer = 0.55f;
+                            a.state = "hungry";
+                            a.readyAutoTimer = 0f;
+                        }
+                    }
+
+                    if (a.state == "hungry")
+                    {
+                        bool eggFull = isChicken && pen.groundEggs.Count >= eggCap && pallet.count >= pallet.Capacity;
+                        if (!eggFull && pen.feed > 0)
+                        {
+                            // 优先铁律：槽内有饲料时无条件优先去吃槽，并按槽切线错开站位。
+                            float offset = ((ai % 3) - 1) * troughSpread;
+                            Vector3 eatSlot = pen.eatAnchorPos + troughTangent * offset;
+                            ClampV10AnimalInsidePen(ref eatSlot, pen);
+                            a.target = eatSlot;
+                            float eatWalkSpd = isChicken ? 2.4f : (isSheep ? 2.15f : 1.95f);
+                            if (MoveV10Animal(ref a.position, ref a.yawDeg, eatSlot, eatWalkSpd, dt) < 0.62f && pen.feed > 0)
+                            {
+                                pen.feed--;
+                                a.state = "eating";
+                                a.eatTimer = 1.45f;
+                                a.target = a.position;
+                            }
+                        }
+                        else if (playerInPen)
+                        {
+                            // 槽空且玩家进圈 -> 饥饿动物按黄金角错开围随玩家讨食。
+                            float ringAng = ai * 2.39996f;
+                            float ringR = animalSepDist * 0.95f;
+                            Vector3 followTarget = new Vector3(playerPos.x + Mathf.Cos(ringAng) * ringR, 0.04f, playerPos.z + Mathf.Sin(ringAng) * ringR);
+                            ClampV10AnimalInsidePen(ref followTarget, pen);
+                            float distToSlot = FlatDistance(a.position, followTarget);
+                            float followSpd = isChicken ? 2.7f : (isSheep ? 2.3f : 2.0f);
+                            if (distToSlot > 0.35f)
+                            {
+                                a.target = followTarget;
+                                MoveV10Animal(ref a.position, ref a.yawDeg, followTarget, followSpd, dt);
+                            }
+                            else
+                            {
+                                a.target = a.position;
+                                float lookYaw = Mathf.Atan2(playerPos.x - a.position.x, playerPos.z - a.position.z) * Mathf.Rad2Deg;
+                                a.yawDeg = Mathf.MoveTowardsAngle(a.yawDeg, lookYaw, 320f * dt);
+                            }
+                        }
+                        else
+                        {
+                            RoamV10Animal(a, pen, isChicken ? 0.85f : (isSheep ? 0.68f : 0.55f), dt);
+                        }
+                    }
+                    else if (a.state == "eating")
+                    {
+                        // 站在食槽前低头进食 1.45s（触发奶牛 Cow_Eat / 小鸡啄食动作）。
+                        a.target = a.position;
+                        float lookTrough = Mathf.Atan2(pen.troughPos.x - a.position.x, pen.troughPos.z - a.position.z) * Mathf.Rad2Deg;
+                        a.yawDeg = Mathf.MoveTowardsAngle(a.yawDeg, lookTrough, 340f * dt);
+                        a.eatTimer -= dt;
+                        if (a.eatTimer <= 0f)
+                        {
+                            a.state = "producing";
+                            a.prodTimer = pen.processSeconds;
+                            a.target = SampleOpenV10RoamTarget(pen);
+                            a.wanderTimer = UnityEngine.Random.Range(2.0f, 4.5f);
+                        }
+                    }
+                    else if (a.state == "producing")
+                    {
+                        // 吃饱产蛋/产毛/产奶中：玩家靠近时俏皮闪避逃离（遇墙切线滑动，绝不越狱）。
+                        const float fleeR = 2.75f;
+                        if (pDist < fleeR)
+                        {
+                            float fx = pDist > 0.001f ? pdx / pDist : Mathf.Cos(ai * 2.1f);
+                            float fz = pDist > 0.001f ? pdz / pDist : Mathf.Sin(ai * 2.1f);
+                            Vector3 fleeTarget = new Vector3(a.position.x + fx * 3.0f, 0.04f, a.position.z + fz * 3.0f);
+                            ClampV10AnimalInsidePen(ref fleeTarget, pen);
+                            if (FlatDistance(a.position, fleeTarget) < 0.35f)
+                            {
+                                float tx = -fz, tz = fx;
+                                Vector3 candA = new Vector3(a.position.x + tx * 2.4f, 0.04f, a.position.z + tz * 2.4f);
+                                Vector3 candB = new Vector3(a.position.x - tx * 2.4f, 0.04f, a.position.z - tz * 2.4f);
+                                ClampV10AnimalInsidePen(ref candA, pen);
+                                ClampV10AnimalInsidePen(ref candB, pen);
+                                fleeTarget = FlatDistance(candA, playerPos) >= FlatDistance(candB, playerPos) ? candA : candB;
+                            }
+                            float fleeSpd = isChicken ? 3.6f : (isSheep ? 3.1f : 2.6f);
+                            a.target = fleeTarget;
+                            MoveV10Animal(ref a.position, ref a.yawDeg, fleeTarget, fleeSpd, dt);
+                        }
+                        else
+                        {
+                            RoamV10Animal(a, pen, isChicken ? 0.95f : (isSheep ? 0.78f : 0.65f), dt);
+                        }
+
+                        a.prodTimer -= dt * prodRate;
+                        float prog = pen.processSeconds - Mathf.Max(0f, a.prodTimer);
+                        if (prog > maxProdProgress) maxProdProgress = prog;
+
+                        if (a.prodTimer <= 0f)
+                        {
+                            if (pen.poops.Count < 5 && UnityEngine.Random.value < 0.35f)
+                            {
+                                SpawnV10Poop(pen, a.position + new Vector3(UnityEngine.Random.Range(-0.5f, 0.5f), 0f, UnityEngine.Random.Range(-0.5f, 0.5f)));
+                            }
+                            if (isChicken)
+                            {
+                                if (pen.groundEggs.Count < eggCap)
+                                    SpawnV10GroundEgg(pen, a.position + new Vector3(UnityEngine.Random.Range(-0.55f, 0.55f), 0f, UnityEngine.Random.Range(-0.55f, 0.55f)));
+                                else if (pallet.count < pallet.Capacity)
+                                {
+                                    var targetPallet = pallet;
+                                    SpawnResourceFlight(a.position + Vector3.up * 0.4f, pallet.Position + Vector3.up * 0.35f, pen.outputResource, () => AddPallet(targetPallet.resource, 1));
+                                }
+                                a.state = "hungry";
+                            }
+                            else
+                            {
+                                a.state = "ready";
+                                a.readyAutoTimer = 7.0f;
+                                _gm.V10PlayProduceSparkle(a.position + Vector3.up * 0.65f, 5);
+                            }
+                        }
+                    }
+                    else if (a.state == "ready")
+                    {
+                        // 已成熟待剪毛/挤奶：轻微闪避（慢于主角方便追上），7 秒后若托盘有空则自动送入托盘防止 V10 产线停摆。
+                        const float fleeR = 2.35f;
+                        if (pDist < fleeR)
+                        {
+                            float fx = pDist > 0.001f ? pdx / pDist : Mathf.Cos(ai * 2.1f);
+                            float fz = pDist > 0.001f ? pdz / pDist : Mathf.Sin(ai * 2.1f);
+                            Vector3 fleeTarget = new Vector3(a.position.x + fx * 2.4f, 0.04f, a.position.z + fz * 2.4f);
+                            ClampV10AnimalInsidePen(ref fleeTarget, pen);
+                            float fleeSpd = isSheep ? 2.15f : 1.90f;
+                            a.target = fleeTarget;
+                            MoveV10Animal(ref a.position, ref a.yawDeg, fleeTarget, fleeSpd, dt);
+                        }
+                        else
+                        {
+                            RoamV10Animal(a, pen, 0.48f, dt);
+                        }
+
+                        a.readyAutoTimer -= dt;
+                        if (a.readyAutoTimer <= 0f && pallet.count < pallet.Capacity)
+                        {
+                            var targetPallet = pallet;
+                            SpawnResourceFlight(a.position + Vector3.up * 0.7f, pallet.Position + Vector3.up * 0.35f, pen.outputResource, () => AddPallet(targetPallet.resource, 1));
+                            a.state = "hungry";
+                        }
+                    }
+
+                    ClampV10AnimalInsidePen(ref a.position, pen);
+                    ClampV10AnimalInsidePen(ref a.target, pen);
+                }
+
+                pen.timer = maxProdProgress;
+
+                // 3) 动物间柔和分离（零 GC），防止进食/讨食/漫游/逃跑时叠成一团。
+                float sepSq = animalSepDist * animalSepDist;
+                for (int i = 0; i < pen.animals.Count; i++)
+                {
+                    var aiObj = pen.animals[i];
+                    for (int j = i + 1; j < pen.animals.Count; j++)
+                    {
+                        var ajObj = pen.animals[j];
+                        float dx = ajObj.position.x - aiObj.position.x;
+                        float dz = ajObj.position.z - aiObj.position.z;
+                        float dSq = dx * dx + dz * dz;
+                        if (dSq < sepSq)
+                        {
+                            float d = Mathf.Sqrt(dSq);
+                            float nx, nz;
+                            if (d > 0.001f) { nx = dx / d; nz = dz / d; }
+                            else
+                            {
+                                float ang = i * 1.9f + j * 2.7f;
+                                nx = Mathf.Cos(ang); nz = Mathf.Sin(ang);
+                            }
+                            float push = Mathf.Min(0.18f, (animalSepDist - d) * 0.5f * Mathf.Clamp01(dt * 8.0f));
+                            aiObj.position.x -= nx * push; aiObj.position.z -= nz * push;
+                            ajObj.position.x += nx * push; ajObj.position.z += nz * push;
+                            ClampV10AnimalInsidePen(ref aiObj.position, pen);
+                            ClampV10AnimalInsidePen(ref ajObj.position, pen);
+                        }
+                    }
+                }
+
+                // 4) 同步动物动画、羊毛球动态缩放与贴地平整阴影。
+                SyncV10AnimalVisuals(pen, pi, dt);
+            }
+        }
+
+        private static void SyncV10AnimalVisuals(V10PenRuntime pen, int pi, float dt)
+        {
+            bool isChicken = pen.key == "Chicken";
+            bool isSheep = pen.key == "Sheep";
+            float spd = isChicken ? 8.8f : (isSheep ? 5.6f : 3.6f);
+
+            for (int ai = 0; ai < pen.animals.Count; ai++)
+            {
+                var a = pen.animals[ai];
+                if (a.visual == null) continue;
+
+                float phase = Time.time * spd + ai * 1.73f + pi * 0.97f;
+                bool isEating = a.state == "eating";
+                bool moving = !isEating && Time.time >= a.idleUntil && FlatDistance(a.position, a.target) > 0.25f;
+                bool nearTrough = isEating || (!moving && FlatDistance(a.position, pen.troughPos) < 1.50f);
+
+                if (a.anim == null) a.anim = a.visual.GetComponentInChildren<Animator>(true);
+                bool hasRigAnim = a.anim != null && a.anim.runtimeAnimatorController != null;
+                if (hasRigAnim)
+                {
+                    if (!a.animParamsCached)
+                    {
+                        a.animParamsCached = true;
+                        var aps = a.anim.parameters;
+                        for (int pIdx = 0; pIdx < aps.Length; pIdx++)
+                        {
+                            int h = aps[pIdx].nameHash;
+                            if (h == AniIsMovingHash) a.hasAnimIsMoving = true;
+                            else if (h == AniIsEatingHash) a.hasAnimIsEating = true;
+                        }
+                    }
+                    if (a.hasAnimIsMoving) a.anim.SetBool(AniIsMovingHash, moving);
+                    if (a.hasAnimIsEating) a.anim.SetBool(AniIsEatingHash, nearTrough);
+                }
+
+                float hopY = 0f;
+                float pitchTilt = 0f;
+                float rollTilt = 0f;
+                float squashY = 1f;
+
+                if (hasRigAnim)
+                {
+                    // 骨骼动画（奶牛 AC_Cow / 绵羊 AC_Sheep）：由骨骼驱动 Idle/Walk/Eat，叠加成熟 Q 弹呼吸反馈。
+                    if (a.state == "ready")
+                    {
+                        float pulse = Mathf.Sin(phase * 0.85f);
+                        squashY = 1f + pulse * 0.045f;
+                    }
+                }
+                else if (moving)
+                {
+                    // 无骨骼小鸡（PF_Meshy_Chicken）：完整 V9 跳跃行走 + 俯仰左右摇摆 + 体积守恒挤压拉伸。
+                    float bounce = Mathf.Abs(Mathf.Sin(phase));
+                    hopY = bounce * (isChicken ? 0.16f : (isSheep ? 0.11f : 0.07f));
+                    pitchTilt = Mathf.Sin(phase) * (isChicken ? 12f : (isSheep ? 6f : 4.5f));
+                    rollTilt = Mathf.Cos(phase) * (isChicken ? 9f : (isSheep ? 8f : 4.5f));
+                    squashY = 0.95f + bounce * 0.10f;
+                }
+                else if (nearTrough)
+                {
+                    // 食槽前有节奏低头啄食。
+                    float peck = Mathf.Max(0f, Mathf.Sin(phase * 1.35f));
+                    pitchTilt = peck * (isChicken ? 28f : 16f);
+                    hopY = peck * (isChicken ? 0.04f : 0.015f);
+                    squashY = 1f - peck * 0.07f;
+                }
+                else
+                {
+                    // 原地待机呼吸 + 小鸡啄地与轻跳 + 成熟轻快弹跳。
+                    float breath = Mathf.Sin(phase * 0.65f);
+                    if (isChicken)
+                    {
+                        float peckWave = Mathf.Max(0f, Mathf.Sin(phase * 0.72f) - 0.35f) / 0.65f;
+                        pitchTilt = peckWave * 26f;
+                        rollTilt = Mathf.Sin(phase * 0.42f) * 5f;
+                        hopY = Mathf.Max(0f, Mathf.Sin(phase * 0.9f) - 0.7f) * 0.18f;
+                    }
+                    else if (isSheep)
+                    {
+                        pitchTilt = breath * 4.5f;
+                        rollTilt = Mathf.Sin(phase * 0.45f) * 4f;
+                    }
+                    else
+                    {
+                        pitchTilt = breath * 7.5f;
+                        rollTilt = Mathf.Sin(phase * 0.35f) * 3f;
+                    }
+                    squashY = 1f + breath * (a.state == "ready" ? 0.065f : 0.038f);
+                    if (a.state == "ready")
+                        hopY += Mathf.Abs(Mathf.Sin(phase * 0.9f)) * 0.06f;
+                }
+
+                float invXZ = 1f / Mathf.Sqrt(Mathf.Clamp(squashY, 0.85f, 1.15f));
+                a.visual.position = new Vector3(a.position.x, a.position.y + hopY, a.position.z);
+                a.visual.rotation = Quaternion.Euler(pitchTilt, a.yawDeg, rollTilt);
+                Vector3 bs = a.baseScale.sqrMagnitude > 0.0001f ? a.baseScale : Vector3.one;
+                a.visual.localScale = new Vector3(bs.x * invXZ, bs.y * squashY, bs.z * invXZ);
+
+                // 贴地平整阴影：跳跃/啄地时阴影严格贴地并微微缩放，杜绝随身体倾倒。
+                if (a.shadowVisual == null)
+                {
+                    a.shadowVisual = a.visual.Find("BlobShadow");
+                    if (a.shadowVisual != null) a.shadowBaseLocalScale = a.shadowVisual.localScale;
+                }
+                if (a.shadowVisual != null)
+                {
+                    float shrink = Mathf.Clamp(1f - hopY * 0.85f, 0.72f, 1f);
+                    a.shadowVisual.position = new Vector3(a.position.x, 0.056f, a.position.z);
+                    a.shadowVisual.rotation = Quaternion.Euler(90f, a.yawDeg, 0f);
+                    a.shadowVisual.localScale = a.shadowBaseLocalScale * shrink;
+                }
+
+                // 绵羊动态毛球：刚剪完缩至 50%，产毛期平滑长回 50% -> 100%，成熟时蓬松满毛！
+                if (a.woolShell != null)
+                {
+                    float prodRatio = 1f - Mathf.Clamp01(a.prodTimer / Mathf.Max(0.5f, pen.processSeconds));
+                    float targetWoolRatio = a.state == "ready" ? 1f
+                        : (a.state == "producing" ? Mathf.Clamp01(0.50f + 0.50f * prodRatio) : 0.50f);
+                    Vector3 tgtScale = a.woolBaseScale * targetWoolRatio;
+                    a.woolShell.localScale = Vector3.Lerp(a.woolShell.localScale, tgtScale, Mathf.Clamp01(dt * 10f));
                 }
             }
         }
@@ -346,12 +1129,12 @@ namespace CozyMowRanch
             for (int i = 0; i < Pens.Count; i++)
             {
                 var pen = Pens[i];
-                if (pen.pad == null || FlatDistance(_gm.PlayerPos, pen.pad.position) > 1.65f) continue;
+                if (pen.pad == null || FlatDistance(_gm.PlayerPos, pen.pad.position) > 1.75f) continue;
                 if (Bag[pen.inputResource] <= 0 || pen.feed + pen.feedInFlight >= pen.FeedCapacity) continue;
                 pen.feedInFlight++;
                 Bag[pen.inputResource]--;
                 Vector3 start = _gm.PlayerPos + Vector3.up;
-                Vector3 end = pen.pad.position + Vector3.up * 0.65f;
+                Vector3 end = pen.troughPos.sqrMagnitude > 0.01f ? pen.troughPos + Vector3.up * 0.45f : pen.pad.position + Vector3.up * 0.65f;
                 var target = pen;
                 SpawnResourceFlight(start, end, pen.inputResource, () =>
                 {
@@ -467,7 +1250,11 @@ namespace CozyMowRanch
                     if (obstacle.groupIndex >= 4)
                     {
                         var pen = Pens.Find(p => p.group == obstacle.groupIndex);
-                        if (pen != null) EnsureAnimalCount(pen);
+                        if (pen != null)
+                        {
+                            RefreshPenBoundsAndObstacles(pen);
+                            EnsureAnimalCount(pen);
+                        }
                     }
                 }
                 SyncGrassUnlocks();
@@ -484,7 +1271,8 @@ namespace CozyMowRanch
             Vector3 position = _nodes.Canteen != null ? _nodes.Canteen.position : _gm.PlayerPos;
             position += new Vector3((Workers.Count % 3 - 1) * 0.55f, 0.04f, 0f);
             position.y = 0.04f;
-            Transform visual = Own(_gm.V10SpawnSimple("V10_Worker", _gm.Bindings?.prefabFarmer, position, 1.38f, 0f, Color.white));
+            // 按主角 1.80m 身高锚点归一化：员工统一身高 1.72m。
+            Transform visual = Own(_gm.V10SpawnByHeight("V10_Worker", _gm.Bindings?.prefabFarmer, position, 1.72f, 0f, Color.white));
             var worker = new V10WorkerRuntime
             {
                 assignment = Mathf.Clamp(assignment, 0, 2), stamina = Mathf.Clamp(stamina, 0f, 100f), buffLeft = Mathf.Max(0f, buff),
@@ -737,6 +1525,30 @@ namespace CozyMowRanch
             _gm.NotifyUiDirty();
         }
 
+        private Vector3 GetCustomerDoorPosition()
+        {
+            Transform door = _gm.Bindings?.shopSouthDoorExit;
+            if (door != null)
+            {
+                Vector3 p = door.position;
+                // 若场景内旧 V9 门点仍停留在南街外 (-3.6, -28.55)，自动回落至 V10 南中草地土路入口。
+                if (Mathf.Abs(p.x) <= 2.5f && p.z >= -27.8f && p.z <= -24.5f)
+                    return new Vector3(p.x, 0.04f, p.z);
+            }
+            float sumX = 0f, minZ = 0f;
+            int cnt = 0;
+            for (int i = 0; i < Shelves.Count && i < 4; i++)
+            {
+                if (Shelves[i].pad == null) continue;
+                Vector3 sp = Shelves[i].pad.position;
+                sumX += sp.x;
+                minZ = cnt == 0 ? sp.z : Mathf.Min(minZ, sp.z);
+                cnt++;
+            }
+            if (cnt > 0) return new Vector3(sumX / cnt, 0.04f, Mathf.Max(-27.2f, minZ - 2.9f));
+            return new Vector3(0f, 0.04f, -27.2f);
+        }
+
         private void TickCustomers(float dt)
         {
             _customerSpawnTimer -= dt;
@@ -745,13 +1557,14 @@ namespace CozyMowRanch
                 _customerSpawnTimer = 7f;
                 if (_customers.Count < 6) SpawnCustomer();
             }
-            Vector3 exit = _gm.Bindings?.shopSouthDoorExit != null ? _gm.Bindings.shopSouthDoorExit.position : Vector3.zero;
+            Vector3 exit = GetCustomerDoorPosition();
             for (int i = _customers.Count - 1; i >= 0; i--)
             {
                 var customer = _customers[i];
+                customer.motion?.SetCarry(customer.bought > 0);
                 if (customer.state == "Leaving")
                 {
-                    if (MoveVisual(customer.visual, ref customer.position, exit, 1.7f, dt) || FlatDistance(customer.position, exit) < 0.5f)
+                    if (MoveVisual(customer.visual, ref customer.position, exit, 1.85f, dt) || FlatDistance(customer.position, exit) < 0.55f)
                     {
                         ReleaseOwnedVisual(customer.visual);
                         _customers.RemoveAt(i);
@@ -760,8 +1573,12 @@ namespace CozyMowRanch
                 }
                 if (customer.shelfId < 0 || customer.shelfId >= Shelves.Count) { customer.state = "Leaving"; continue; }
                 var shelf = Shelves[customer.shelfId];
-                if (MoveVisual(customer.visual, ref customer.position, shelf.Position + new Vector3(0f, 0f, -0.75f), 1.55f, dt))
+                Vector3 standPos = shelf.Position + new Vector3(customer.slotOffsetX, 0f, -0.65f);
+                if (MoveVisual(customer.visual, ref customer.position, standPos, 1.70f, dt))
                 {
+                    // 到达货架后平滑面向北方货架（yaw = 0°），避免背对或侧对商店。
+                    if (customer.visual != null)
+                        customer.visual.rotation = Quaternion.Slerp(customer.visual.rotation, Quaternion.identity, Mathf.Clamp01(dt * 10f));
                     customer.buyTimer -= dt;
                     if (customer.buyTimer > 0f) continue;
                     customer.buyTimer = 1.05f;
@@ -769,6 +1586,7 @@ namespace CozyMowRanch
                     if (resource < 0) continue; // 缺货时耐心原地等待，绝不因等待流失。
                     shelf.items[resource]--;
                     customer.bought++;
+                    customer.motion?.SetCarry(true);
                     SyncShelfVisual(shelf);
                     int price = RanchV10Rules.SellPrice(resource);
                     _gm.V10RecordSale(resource, 1, price);
@@ -800,14 +1618,25 @@ namespace CozyMowRanch
                 if (pick-- == 0) { shelfId = i; break; }
             }
             if (shelfId < 0) return;
-            Vector3 spawn = _gm.Bindings?.shopSouthDoorExit != null ? _gm.Bindings.shopSouthDoorExit.position : Shelves[shelfId].Position;
+            Vector3 spawn = GetCustomerDoorPosition();
+            spawn.x += UnityEngine.Random.Range(-0.85f, 0.85f);
             spawn.y = 0.04f;
-            GameObject[] prefabs = { _gm.Bindings?.prefabShopperWoman, _gm.Bindings?.prefabShopperBoy, _gm.Bindings?.prefabShopperGirl };
-            var visual = Own(_gm.V10SpawnSimple("V10_Customer", prefabs[UnityEngine.Random.Range(0, prefabs.Length)], spawn, 1.32f, 0f, Color.white));
+            int sameShelfCount = 0;
+            for (int i = 0; i < _customers.Count; i++)
+                if (_customers[i].shelfId == shelfId && _customers[i].state != "Leaving") sameShelfCount++;
+            float slotOffsetX = sameShelfCount == 0 ? 0f : ((sameShelfCount % 2 == 1 ? 1f : -1f) * 0.52f);
+
+            // 按主角身高 1.80m 比例校准顾客身高：女顾客 1.68m / 男顾客 1.64m / 女孩 1.56m。
+            int variant = UnityEngine.Random.Range(0, 3);
+            GameObject prefab = variant == 0 ? _gm.Bindings?.prefabShopperWoman
+                : (variant == 1 ? _gm.Bindings?.prefabShopperBoy : _gm.Bindings?.prefabShopperGirl);
+            float height = variant == 0 ? 1.68f : (variant == 1 ? 1.64f : 1.56f);
+            var visual = Own(_gm.V10SpawnByHeight("V10_Customer", prefab, spawn, height, 0f, Color.white));
             _customers.Add(new V10CustomerRuntime
             {
                 visual = visual, motion = visual != null ? visual.GetComponentInChildren<CozyMeshyPlayerMotion>(true) : null,
-                position = spawn, shelfId = shelfId, wantQty = UnityEngine.Random.Range(1, 4), buyTimer = 0.5f, state = "ToShelf"
+                position = spawn, shelfId = shelfId, wantQty = UnityEngine.Random.Range(1, 4),
+                buyTimer = 0.5f, slotOffsetX = slotOffsetX, state = "ToShelf"
             });
         }
 

@@ -16,6 +16,13 @@ namespace CozyMowRanch
         public int visibleCount = -1;
     }
 
+    public sealed class V10GroundToken
+    {
+        public Transform visual;
+        public Vector3 pos;
+        public float age;
+    }
+
     public sealed class V10PenRuntime
     {
         public string key;
@@ -23,12 +30,19 @@ namespace CozyMowRanch
         public int inputResource;
         public int outputResource;
         public Transform pad;
+        public Vector3 troughPos;
+        public Vector3 eatAnchorPos;
         public int feed;
         public int feedInFlight;
         public int FeedCapacity => 16;
         public float timer;
         public float processSeconds;
-        public readonly List<V10AnimalRuntime> animals = new List<V10AnimalRuntime>(5);
+        public float fertilizerBoostLeft;
+        public readonly List<Rect> walkRects = new List<Rect>(3);
+        public readonly List<Rect> obstacleRects = new List<Rect>(6);
+        public readonly List<V10AnimalRuntime> animals = new List<V10AnimalRuntime>(7);
+        public readonly List<V10GroundToken> groundEggs = new List<V10GroundToken>(12);
+        public readonly List<V10GroundToken> poops = new List<V10GroundToken>(6);
     }
 
     public sealed class V10AnimalRuntime
@@ -36,8 +50,25 @@ namespace CozyMowRanch
         public Transform visual;
         public Vector3 position;
         public Vector3 target;
+        public float yawDeg;
         public float wanderTimer;
         public int plotIndex;
+        public string state = "hungry";
+        public float eatTimer;
+        public float prodTimer;
+        public float readyAutoTimer;
+        public float stuckCheckTimer;
+        public float idleUntil;
+        public Vector3 lastStuckPos;
+        public Vector3 baseScale = Vector3.one;
+        public Transform shadowVisual;
+        public Vector3 shadowBaseLocalScale = Vector3.one;
+        public Transform woolShell;
+        public Vector3 woolBaseScale = Vector3.one;
+        public Animator anim;
+        public bool animParamsCached;
+        public bool hasAnimIsMoving;
+        public bool hasAnimIsEating;
     }
 
     public sealed class V10MachineRuntime
@@ -156,6 +187,7 @@ namespace CozyMowRanch
         public int wantQty;
         public int bought;
         public float buyTimer;
+        public float slotOffsetX;
         public string state;
         public Vector3 Position => position;
     }
@@ -445,6 +477,7 @@ namespace CozyMowRanch
             _nodes.Pads.TryGetValue("Pad_Feeder_" + key, out Transform pad);
             var pen = new V10PenRuntime { key = key, group = group, inputResource = input, outputResource = output, pad = pad, processSeconds = seconds };
             Pens.Add(pen);
+            RefreshPenBoundsAndObstacles(pen);
             EnsureAnimalCount(pen);
         }
 
