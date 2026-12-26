@@ -1457,19 +1457,12 @@ def build_shared_kit(ao_jobs):
     m = b.join_mesh("MeshBody")
     export_asset("V10_SlotFrame", [m], sockets={}, tex_size=128, skip_pivot_z=True, skip_ao=True)
 
-    # 12. V10_CashZone (Emerald green cash zone outline + starter green bill stacks matching Fig.1!)
+    # 12. V10_CashZone (Emerald green cash zone ground frame ONLY — real Meshy PF_H02_CashBundle stacked inside!)
     reset_scene()
     b = MeshBuilder("V10_CashZone")
     b.rect_frame_flat(2.10, 2.10, 0.16, z=0.025, color="cash_green")
-    # Neat starter stacks of green bills on low pallet
-    for ix in (-0.42, 0.0, 0.42):
-        for iy in (-0.42, 0.0, 0.42):
-            stacks = 2 if (abs(ix) + abs(iy) > 0.5) else 3
-            for k in range(stacks):
-                b.box((0.30, 0.18, 0.07), (ix, iy, 0.04 + k * 0.075), color="cash_bill")
-                b.box((0.08, 0.19, 0.075), (ix, iy, 0.04 + k * 0.075), color="cash_band")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_CashZone", [m], sockets={"Socket_CashCenter": (0, 0, 0.35)}, tex_size=256, ao_preset="warm", ao_strength=0.30, ao_dist=0.22, ao_jobs=ao_jobs)
+    export_asset("V10_CashZone", [m], sockets={"Socket_CashCenter": (0, 0, 0.25)}, tex_size=128, skip_pivot_z=True, skip_ao=True)
 
 
 def main():
