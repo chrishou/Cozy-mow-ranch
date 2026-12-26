@@ -19,6 +19,7 @@ namespace CozyMowRanch
     public interface IAdService
     {
         AdQuotaStatus CheckQuota(string slotKey, bool isFieldPickup);
+        float GetCooldownLeft(string slotKey);
         void ShowRewardedAd(string slotKey, bool isFieldPickup, Action<bool> onComplete);
         void TickCooldowns(float dt);
     }
@@ -39,6 +40,7 @@ namespace CozyMowRanch
             public int offline_2x;
             public int tour_bus;
             public int wholesale_2x;
+            public int free_diamonds_25;
             public int field_shared;
         }
 
@@ -84,6 +86,7 @@ namespace CozyMowRanch
                 case "offline_2x": return _data.offline_2x;
                 case "tour_bus": return _data.tour_bus;
                 case "wholesale_2x": return _data.wholesale_2x;
+                case "free_diamonds_25": return _data.free_diamonds_25;
                 default: return 0;
             }
         }
@@ -97,6 +100,7 @@ namespace CozyMowRanch
                 case "offline_2x": _data.offline_2x++; break;
                 case "tour_bus": _data.tour_bus++; break;
                 case "wholesale_2x": _data.wholesale_2x++; break;
+                case "free_diamonds_25": _data.free_diamonds_25++; break;
             }
         }
 
@@ -115,8 +119,14 @@ namespace CozyMowRanch
                 case "offline_2x":    cap = m?.offline_2x?.real_day_cap ?? 5;    cd = m?.offline_2x?.cooldown_sec ?? 180f; break;
                 case "tour_bus":      cap = m?.tour_bus?.real_day_cap ?? 4;      cd = m?.tour_bus?.cooldown_sec ?? 240f; break;
                 case "wholesale_2x":  cap = m?.wholesale_2x?.real_day_cap ?? 5;  cd = m?.wholesale_2x?.cooldown_sec ?? 180f; break;
+                case "free_diamonds_25": cap = 5; cd = 120f; break;
                 default: cap = 5; cd = 180f; break;
             }
+        }
+
+        public float GetCooldownLeft(string slotKey)
+        {
+            return _cds.TryGetValue(slotKey, out float cdLeft) && cdLeft > 0f ? cdLeft : 0f;
         }
 
         public AdQuotaStatus CheckQuota(string slotKey, bool isFieldPickup)

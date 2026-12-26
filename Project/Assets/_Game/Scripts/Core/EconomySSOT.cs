@@ -127,7 +127,7 @@ namespace CozyMowRanch
         public Stage2GateConfig stage2_gate;
         public ConfirmRingsConfig confirm_rings;
         public float player_base_speed_px_s = 300f;
-        public float cash_magnet_radius_px = 65f;
+        public float cash_magnet_radius_px = 34f;
         public int starting_gold = 60;
         public float mower_mount_speed_mult = 1.08f;
         public bool mount_mower_in_grass_frame = true;

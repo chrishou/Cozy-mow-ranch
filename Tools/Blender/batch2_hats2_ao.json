@@ -1,0 +1,38 @@
+[
+  {
+    "name": "G01_Hat_Straw",
+    "fbx": "Project/Assets/_Game/Art/Models/Stage1/G01_Hat_Straw.fbx",
+    "albedo": "Project/Assets/_Game/Art/Models/Stage1/G01_Hat_Straw_Albedo.png",
+    "preset": "warm",
+    "tint": "#5C361A",
+    "world_size": 0.457,
+    "ao_distance": 0.18,
+    "ao_gamma": 1.0,
+    "strength": 0.34,
+    "ground_ao": false,
+    "height_bottom": 0.94,
+    "height_top": 1.03,
+    "normal_contrast": 0.12,
+    "albedo_gain": 1.02,
+    "samples": 48,
+    "margin": 8
+  },
+  {
+    "name": "G01_Hat_Vet",
+    "fbx": "Project/Assets/_Game/Art/Models/Stage1/G01_Hat_Vet.fbx",
+    "albedo": "Project/Assets/_Game/Art/Models/Stage1/G01_Hat_Vet_Albedo.png",
+    "preset": "warm",
+    "tint": "#5C361A",
+    "world_size": 0.382,
+    "ao_distance": 0.16,
+    "ao_gamma": 1.0,
+    "strength": 0.28,
+    "ground_ao": false,
+    "height_bottom": 0.94,
+    "height_top": 1.03,
+    "normal_contrast": 0.12,
+    "albedo_gain": 1.02,
+    "samples": 48,
+    "margin": 8
+  }
+]

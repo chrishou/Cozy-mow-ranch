@@ -39,11 +39,15 @@ Shader "CozyMow/GrassInstancedURP"
             float _WindSpeed;
             float _WindStrength;
 
-            // Global uniforms updated per-frame by MowerController (0 GC)
-            // _MowerPos.xyz = mower center world pos, _MowerPos.w = 1 when cargo full
+            // Global uniforms updated per-frame by MowerController / RanchGrassSystem (0 GC)
+            // _MowerPos.xyz = mower body center world pos, _MowerPos.w = 1 when cargo full
             // _MowerBendParams.x = trample radius, _MowerBendParams.y = bend strength
+            // _MowerBladePos.xyz = front spinning blade center, _MowerBladePos.w = expanding cut wave phase (0..1)
+            // _MowerBladeParams.x = blade cut radius, _MowerBladeParams.y = wave bend strength
             float4 _MowerPos;
             float4 _MowerBendParams;
+            float4 _MowerBladePos;
+            float4 _MowerBladeParams;
 
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _BaseColor)
@@ -81,8 +85,9 @@ Shader "CozyMow/GrassInstancedURP"
                 float3 posOS = input.positionOS.xyz;
                 posOS.y *= heightScale;
 
-                // Gentle breeze only affects upper vertices (uv.y from 0 at root to 1 at tip)
-                float swayFactor = input.uv.y * input.uv.y * heightScale;
+                // Gentle breeze only affects standing grass (short cut stubble stays crisp and calm for strong contrast!)
+                float windStandMask = smoothstep(0.18, 0.42, heightScale);
+                float swayFactor = input.uv.y * input.uv.y * heightScale * windStandMask;
                 float wave = sin(_Time.y * _WindSpeed + windPhase);
                 posOS.x += wave * _WindStrength * swayFactor;
                 posOS.z += cos(_Time.y * _WindSpeed * 0.8 + windPhase) * (_WindStrength * 0.6) * swayFactor;
@@ -108,6 +113,41 @@ Shader "CozyMow/GrassInstancedURP"
 
                     posWS.xz += pushDir * (push * 0.82 * tipFactor * heightScale);
                     posWS.y = max(rootWS.y + 0.03, posWS.y - push * 0.68 * tipFactor * heightScale);
+                }
+
+                // Expanding ripple imprint + tangential rotary blade vortex shear around front spinning mower blade
+                float bladeRad = _MowerBladeParams.x;
+                float waveStrength = _MowerBladeParams.y;
+                float swirlStrength = _MowerBladeParams.z;
+                if (bladeRad > 0.01 && (waveStrength > 0.001 || swirlStrength > 0.001))
+                {
+                    float2 fromBlade = rootWS.xz - _MowerBladePos.xz;
+                    float bDist = length(fromBlade);
+                    float standMask = smoothstep(0.18, 0.40, heightScale);
+                    float2 bDir = bDist > 0.001 ? (fromBlade / bDist) : float2(1.0, 0.0);
+
+                    if (waveStrength > 0.001)
+                    {
+                        float phase = saturate(_MowerBladePos.w);
+                        float waveRadius = lerp(bladeRad * 0.25, bladeRad * 1.65, phase);
+                        float band = exp(-pow((bDist - waveRadius) / max(0.28, bladeRad * 0.34), 2.0));
+                        float fade = (1.0 - phase);
+                        float wavePush = band * fade * waveStrength * standMask;
+                        posWS.xz += bDir * (wavePush * 0.90 * input.uv.y * heightScale);
+                        posWS.y = max(rootWS.y + 0.03, posWS.y - wavePush * 0.55 * input.uv.y * heightScale);
+                    }
+
+                    if (swirlStrength > 0.001)
+                    {
+                        float swirlReach = bladeRad * 1.48;
+                        float st = saturate(1.0 - bDist / swirlReach);
+                        float swirlMask = st * st * standMask * swirlStrength * input.uv.y;
+                        // Tangential clockwise shear + slight outward flare around the spinning cutter deck
+                        float2 tangent = float2(bDir.y, -bDir.x);
+                        float flutter = 0.82 + 0.18 * sin(_MowerBladeParams.w * 2.0 + windPhase);
+                        posWS.xz += (tangent * 0.72 + bDir * 0.38) * (swirlMask * flutter * heightScale);
+                        posWS.y = max(rootWS.y + 0.03, posWS.y - swirlMask * 0.34 * heightScale);
+                    }
                 }
 
                 VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS);

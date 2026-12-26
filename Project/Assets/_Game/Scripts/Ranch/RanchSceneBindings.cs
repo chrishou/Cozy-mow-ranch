@@ -74,6 +74,12 @@ namespace CozyMowRanch
         public GameObject prefabFarmer;
         public GameObject prefabHelperVet;
         public GameObject prefabHelperSecurity;
+        public GameObject prefabHelperCashier;
+        public GameObject prefabHelperChicken;
+        public GameObject prefabHelperSheep;
+        public GameObject prefabHelperCow;
+        public GameObject prefabHelperMechanic;
+        public GameObject prefabAppleTree;
         public GameObject prefabShopperWoman;
         public GameObject prefabShopperBoy;
         public GameObject prefabShopperGirl;
@@ -98,13 +104,18 @@ namespace CozyMowRanch
         public GameObject prefabRickshaw;
         public GameObject prefabCarSedan;
         public GameObject prefabEgg;
+        public GameObject prefabWool;
         public GameObject prefabMilk;
         public GameObject prefabCheese;
         public GameObject prefabCake;
+        public GameObject prefabSweater;
         public GameObject prefabDiamond;
+        public GameObject prefabCashBundle;
         public GameObject prefabTrash;
+        public GameObject prefabPoop;
         public GameObject prefabSyringe;
         public GameObject prefabMegaphone;
         public GameObject prefabBroom;
+        public GameObject prefabGrassBasket;
     }
 }

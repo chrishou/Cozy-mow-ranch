@@ -1,7 +1,7 @@
 {
     "meta": {
         "project": "Cozy Mow Ranch (暖阳割草牧场)",
-        "version": "9.0.1-option-c",
+        "version": "9.1.0-option-c",
         "status": "LOCKED_SSOT",
         "ssot_gdd_url": "https://docs.google.com/document/d/1BVH-UhuHGcEKcRJvQVTFxl9lKVAA1EsudIui4v-TMfs/edit",
         "ssot_sheet_url": "https://docs.google.com/spreadsheets/d/1JtW3GI93SjoUt6vFerxf6l7y51548mEOjJFxIaRrcpk/edit",
@@ -20,16 +20,16 @@
             "double_profit_ad_expires_game_hour": 12
         },
         "stage2_gate": {
-            "min_completion_ratio": 0.75,
-            "min_daily_revenue": 18000,
-            "metric": "daily_revenue"
+            "min_completion_ratio": 0.65,
+            "min_net_per_min": 900,
+            "metric": "net_per_minute"
         },
         "confirm_rings": {
-            "build_or_upgrade_sec": 1.15,
-            "machine_or_baler_feed_sec": 0.95
+            "build_or_upgrade_sec": 0.45,
+            "machine_or_baler_feed_sec": 0.0
         },
         "player_base_speed_px_s": 300,
-        "cash_magnet_radius_px": 65,
+        "cash_magnet_radius_px": 95,
         "starting_gold": 60,
         "mower_mount_speed_mult": 1.08,
         "mount_mower_only_inside_plots": false,
@@ -50,12 +50,12 @@
         "hit_interval_sec": 0.22,
         "helper_fixed_yield_per_tuft": 1,
         "helper_must_damage_real_tuft": true,
-        "tufts_per_plot": 91,
-        "total_tufts": 364,
+        "tufts_per_plot": 235,
+        "total_tufts": 940,
         "grid_per_plot": {
-            "cols": 13,
-            "rows": 7,
-            "pitch_px": 28
+            "cols": 32,
+            "rows": 14,
+            "pitch_px": 16
         },
         "plots": [
             {
@@ -63,44 +63,44 @@
                 "name": "草场1(初始)",
                 "region": "top_right",
                 "unlock_cost": 0,
-                "tufts": 91,
-                "x": 478,
-                "y": 842,
-                "w": 364,
-                "h": 200
+                "tufts": 230,
+                "x": 686,
+                "y": 1448,
+                "w": 488,
+                "h": 212
             },
             {
                 "id": "plot_2",
                 "name": "草场2",
                 "region": "bottom_right",
                 "unlock_cost": 110,
-                "tufts": 91,
-                "x": 478,
-                "y": 1068,
-                "w": 364,
-                "h": 200
+                "tufts": 230,
+                "x": 686,
+                "y": 1748,
+                "w": 488,
+                "h": 212
             },
             {
                 "id": "plot_3",
                 "name": "草场3",
                 "region": "top_left",
                 "unlock_cost": 325,
-                "tufts": 91,
-                "x": 84,
-                "y": 842,
-                "w": 364,
-                "h": 200
+                "tufts": 240,
+                "x": 104,
+                "y": 1448,
+                "w": 506,
+                "h": 212
             },
             {
                 "id": "plot_4",
                 "name": "草场4",
                 "region": "bottom_left",
                 "unlock_cost": 800,
-                "tufts": 91,
-                "x": 84,
-                "y": 1068,
-                "w": 364,
-                "h": 200
+                "tufts": 240,
+                "x": 104,
+                "y": 1748,
+                "w": 506,
+                "h": 212
             }
         ],
         "tiers": [
@@ -142,7 +142,7 @@
                 "price_mult": 1.45,
                 "regrow_day_sec": 95,
                 "mature_75_sec": 71.25,
-                "upgrade_cost": 1000
+                "upgrade_cost": 750
             },
             {
                 "lv": 5,
@@ -152,7 +152,7 @@
                 "price_mult": 1.65,
                 "regrow_day_sec": 85,
                 "mature_75_sec": 63.75,
-                "upgrade_cost": 2400
+                "upgrade_cost": 1600
             }
         ]
     },
@@ -180,16 +180,16 @@
         "grass_bin": {
             "max_lv": 10,
             "values": [
-                20,
-                30,
-                40,
-                50,
-                60,
-                75,
-                90,
-                110,
-                130,
-                155
+                80,
+                120,
+                170,
+                230,
+                300,
+                380,
+                480,
+                600,
+                750,
+                950
             ],
             "cost_base": 55,
             "cost_mult": 1.8,
@@ -310,7 +310,7 @@
                 "animal_caps": [
                     3,
                     5,
-                    8
+                    7
                 ],
                 "buy_base_cost": 70,
                 "buy_cost_mult": 1.45,
@@ -335,7 +335,7 @@
                     4000
                 ],
                 "grass_per_eat": 4,
-                "prod_cd_sec": 12,
+                "prod_cd_sec": 9,
                 "qty_upgrade_costs": [
                     0,
                     175,
@@ -354,13 +354,13 @@
                 "unlock_cost": 240,
                 "expand_costs": [
                     0,
-                    375,
-                    1050
+                    300,
+                    780
                 ],
                 "animal_caps": [
                     2,
                     4,
-                    7
+                    6
                 ],
                 "buy_base_cost": 160,
                 "buy_cost_mult": 1.5,
@@ -385,27 +385,27 @@
                     5800
                 ],
                 "grass_per_eat": 7,
-                "prod_cd_sec": 15,
+                "prod_cd_sec": 11,
                 "qty_upgrade_costs": [
                     0,
-                    325,
-                    800,
-                    1800
+                    260,
+                    600,
+                    1250
                 ],
                 "raw_product": "wool"
             },
             "cow": {
                 "name": "奶牛场",
-                "unlock_cost": 675,
+                "unlock_cost": 520,
                 "expand_costs": [
                     0,
-                    900,
-                    2250
+                    680,
+                    1450
                 ],
                 "animal_caps": [
                     2,
                     4,
-                    7
+                    6
                 ],
                 "buy_base_cost": 350,
                 "buy_cost_mult": 1.55,
@@ -430,12 +430,12 @@
                     8200
                 ],
                 "grass_per_eat": 11,
-                "prod_cd_sec": 18,
+                "prod_cd_sec": 13,
                 "qty_upgrade_costs": [
                     0,
-                    550,
-                    1300,
-                    2900
+                    400,
+                    900,
+                    1800
                 ],
                 "raw_product": "milk"
             }
@@ -494,7 +494,7 @@
                     325,
                     800
                 ],
-                "base_process_sec": 10,
+                "base_process_sec": 7.5,
                 "hopper_caps": [
                     10,
                     20,
@@ -509,11 +509,11 @@
                 "output_item": "sweater",
                 "output_qty": 1,
                 "build_and_upgrade_costs": [
-                    475,
-                    700,
-                    1600
+                    380,
+                    560,
+                    1150
                 ],
-                "base_process_sec": 13,
+                "base_process_sec": 9.5,
                 "hopper_caps": [
                     8,
                     16,
@@ -528,11 +528,11 @@
                 "output_item": "cheese",
                 "output_qty": 1,
                 "build_and_upgrade_costs": [
-                    1100,
-                    1400,
-                    3000
+                    780,
+                    1050,
+                    2000
                 ],
-                "base_process_sec": 16,
+                "base_process_sec": 11.5,
                 "hopper_caps": [
                     6,
                     12,
@@ -588,8 +588,8 @@
     },
     "helpers": {
         "shift_hours": [
-            8,
-            20
+            0,
+            24
         ],
         "hire_cost_mult": 1.65,
         "speed_cost_mult": 1.75,
@@ -601,7 +601,7 @@
                 "max_count": 3,
                 "first_hire_cost": 225,
                 "speed_base_cost": 110,
-                "daily_wage": 75,
+                "daily_wage": 0,
                 "grass_yield_override": 1
             },
             {
@@ -610,7 +610,7 @@
                 "max_count": 2,
                 "first_hire_cost": 275,
                 "speed_base_cost": 120,
-                "daily_wage": 85
+                "daily_wage": 0
             },
             {
                 "id": "cashier",
@@ -618,23 +618,23 @@
                 "max_count": 2,
                 "first_hire_cost": 300,
                 "speed_base_cost": 130,
-                "daily_wage": 100
+                "daily_wage": 0
             },
             {
                 "id": "vet",
                 "name": "牧场兽医",
                 "max_count": 2,
-                "first_hire_cost": 350,
+                "first_hire_cost": 320,
                 "speed_base_cost": 140,
-                "daily_wage": 110
+                "daily_wage": 0
             },
             {
                 "id": "security",
                 "name": "保洁保安",
                 "max_count": 2,
-                "first_hire_cost": 320,
+                "first_hire_cost": 300,
                 "speed_base_cost": 145,
-                "daily_wage": 118,
+                "daily_wage": 0,
                 "duties": [
                     "chase_raccoon",
                     "sweep_shop_trash"
@@ -644,25 +644,25 @@
                 "id": "pen_sheep",
                 "name": "绵羊牧工",
                 "max_count": 2,
-                "first_hire_cost": 550,
-                "speed_base_cost": 180,
-                "daily_wage": 118
+                "first_hire_cost": 420,
+                "speed_base_cost": 160,
+                "daily_wage": 0
             },
             {
                 "id": "workshop",
                 "name": "工坊技工",
                 "max_count": 2,
-                "first_hire_cost": 750,
-                "speed_base_cost": 220,
-                "daily_wage": 142
+                "first_hire_cost": 560,
+                "speed_base_cost": 190,
+                "daily_wage": 0
             },
             {
                 "id": "pen_cow",
                 "name": "奶牛牧工",
                 "max_count": 2,
-                "first_hire_cost": 1100,
-                "speed_base_cost": 280,
-                "daily_wage": 168
+                "first_hire_cost": 780,
+                "speed_base_cost": 240,
+                "daily_wage": 0
             }
         ],
         "base_speed_px_s": 175,
@@ -679,13 +679,13 @@
             0,
             80,
             210,
-            450,
-            900,
-            1700
+            420,
+            680,
+            1200
         ],
         "shelf_base_cap": 6,
         "shelf_cap_bonus_per_talent_lv": 2,
-        "cashier_checkout_sec": 1.6,
+        "cashier_checkout_sec": 1.0,
         "customer_impatient_wait_sec": 14,
         "customer_demand_weighting": {
             "in_stock_weight": 0.8,
@@ -703,8 +703,8 @@
         "raccoon_thief": {
             "visual_theme": "cute_masked_raccoon_or_fox",
             "unlock_min_shelves": 2,
-            "unlock_min_day": 3,
-            "spawn_chance": 0.1,
+            "unlock_min_day": 1,
+            "spawn_chance": 0.12,
             "hp": 3,
             "max_active": 2,
             "steal_target_count": [
@@ -716,11 +716,32 @@
         "street_shout": {
             "trigger_min_y": 1880,
             "interval_sec": 6,
-            "radius_px": 190
+            "active_sec": 1.4,
+            "radius_px": 38
+        },
+        "street_traffic": {
+            "passerby_spawn_interval_sec": [
+                1.7,
+                3.0
+            ],
+            "max_active_passersby": 12,
+            "car_spawn_interval_sec": [
+                4.0,
+                5.5
+            ],
+            "max_active_cars": 2,
+            "car_speed": 3.2,
+            "car_target_size": 2.9,
+            "car_passenger_unlock_star": 4,
+            "car_riders": 4,
+            "initial_car_positions_x": [
+                -6.0,
+                7.0
+            ]
         },
         "passive_customer_interval_sec": [
-            9.0,
-            11.5
+            6.5,
+            9.0
         ],
         "max_customers_in_shop": 8,
         "customer_browse_sec": [
@@ -732,9 +753,9 @@
             "max_score": 100,
             "litter_chance_on_buy": 0.38,
             "max_trash_on_floor": 10,
-            "penalty_per_trash": 12,
-            "dirty_walkout_threshold": 65,
-            "player_sweep_radius_px": 42
+            "penalty_per_trash": 0,
+            "dirty_walkout_threshold": 0,
+            "player_sweep_radius_px": 50
         },
         "shop_capacity_levels": {
             "max_lv": 6,
@@ -748,24 +769,24 @@
             ],
             "upgrade_costs": [
                 0,
-                180,
-                420,
-                900,
-                1800,
-                3200
+                150,
+                340,
+                680,
+                1250,
+                2100
             ]
         }
     },
     "wholesale_and_diamonds": {
-        "unlock_completion_ratio": 0.35,
-        "unlock_min_star": 4,
+        "unlock_completion_ratio": 0.30,
+        "unlock_min_star": 3,
         "stay_sec": 45,
-        "cooldown_sec": 35,
-        "max_trucks_per_game_day": 5,
+        "cooldown_sec": 20,
+        "max_trucks_per_game_day": 8,
         "targeted_orders": {
             "enabled": true,
-            "gold_premium_mult": 1.15,
-            "full_order_gem_mult": 1.5,
+            "gold_premium_mult": 1.45,
+            "full_order_gem_mult": 1.6,
             "partial_departure_pays": true
         },
         "diamond_formula": {
@@ -793,9 +814,9 @@
                     ]
                 },
                 "wage": {
-                    "name": "精简人事",
+                    "name": "高效团队",
                     "max_lv": 5,
-                    "effect_per_lv": "-10% daily_wage",
+                    "effect_per_lv": "+12% helper_speed",
                     "total_cost": 150,
                     "costs": [
                         9,
@@ -846,13 +867,13 @@
             },
             "tour_bus": {
                 "real_day_cap": 4,
-                "cooldown_sec": 240,
+                "cooldown_sec": 120,
                 "allowed_game_hours": [
-                    8,
-                    18
+                    0,
+                    24
                 ],
                 "mutates_game_clock": false,
-                "spawn_customers": 14
+                "spawn_customers": 16
             },
             "wholesale_2x": {
                 "real_day_cap": 5,
@@ -883,361 +904,106 @@
         },
         "offline_earnings": {
             "lookback_game_days": 3,
-            "rate_of_avg_net_per_min": 0.04,
+            "rate_of_avg_net_per_min": 0.25,
             "max_minutes": 180,
             "grants_diamonds": false,
             "uses_server_time": true,
-            "max_game_days_equiv": 1.5,
             "requires_settled_day": true
         }
     },
     "map_layout_portrait_9_16": {
         "world": {
-            "w": 1260,
-            "h": 2240,
+            "w": 1440,
+            "h": 2560,
             "outer_margin": 40,
             "pixels_per_meter_3d": 40,
             "world_3d_meters": {
-                "w": 31.5,
-                "h": 56
+                "w": 36.0,
+                "h": 64.0
             },
             "recommended_camera_view_width_px": 700,
             "recommended_camera_view_width_m": 17.5,
             "north_scenic_mountain_ext_px": 320
         },
         "left_service_strip": {
-            "pharmacy": {
-                "cx": 135,
-                "cy": 250,
-                "w": 80,
-                "h": 64
-            },
-            "vet_hire": {
-                "cx": 135,
-                "cy": 365,
-                "w": 80,
-                "h": 64
-            },
-            "grass_pavilion": {
-                "cx": 135,
-                "cy": 520,
-                "w": 80,
-                "h": 64
-            },
-            "mower_hire": {
-                "cx": 135,
-                "cy": 645,
-                "w": 80,
-                "h": 64
-            }
+            "pharmacy": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+            "vet_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 },
+            "grass_pavilion": { "cx": 635, "cy": 1578, "w": 44, "h": 44 },
+            "mower_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 }
         },
         "pen_pipelines": {
             "cow": {
-                "pen_max_rect": {
-                    "x": 330,
-                    "y": 70,
-                    "w": 380,
-                    "h": 210
-                },
-                "trough": {
-                    "cx": 287,
-                    "cy": 175,
-                    "w": 65,
-                    "h": 110
-                },
-                "processor": {
-                    "id": "cheese_maker",
-                    "cx": 790,
-                    "cy": 175,
-                    "w": 88,
-                    "h": 66
-                },
-                "manage_pad": {
-                    "cx": 790,
-                    "cy": 245,
-                    "w": 80,
-                    "h": 46
-                },
-                "processor_upgrade_pad": {
-                    "cx": 790,
-                    "cy": 107,
-                    "w": 76,
-                    "h": 44
-                },
-                "trough_upgrade_pad": {
-                    "cx": 218,
-                    "cy": 175,
-                    "w": 52,
-                    "h": 38,
-                    "compact": true
-                }
+                "pen_max_rect": { "x": 130, "y": 210, "w": 570, "h": 190 },
+                "trough": { "cx": 665, "cy": 305, "w": 52, "h": 110 },
+                "processor": { "id": "cheese_maker", "cx": 1215, "cy": 1195, "w": 110, "h": 90 },
+                "manage_pad": { "cx": 415, "cy": 425, "w": 44, "h": 44 },
+                "processor_upgrade_pad": { "cx": 1045, "cy": 1245, "w": 44, "h": 44 },
+                "trough_upgrade_pad": { "cx": 765, "cy": 305, "w": 44, "h": 44, "compact": true }
             },
             "sheep": {
-                "pen_max_rect": {
-                    "x": 330,
-                    "y": 310,
-                    "w": 380,
-                    "h": 210
-                },
-                "trough": {
-                    "cx": 287,
-                    "cy": 415,
-                    "w": 65,
-                    "h": 110
-                },
-                "processor": {
-                    "id": "loom",
-                    "cx": 790,
-                    "cy": 415,
-                    "w": 88,
-                    "h": 66
-                },
-                "manage_pad": {
-                    "cx": 790,
-                    "cy": 485,
-                    "w": 80,
-                    "h": 46
-                },
-                "processor_upgrade_pad": {
-                    "cx": 790,
-                    "cy": 347,
-                    "w": 76,
-                    "h": 44
-                },
-                "trough_upgrade_pad": {
-                    "cx": 218,
-                    "cy": 415,
-                    "w": 52,
-                    "h": 38,
-                    "compact": true
-                }
+                "pen_max_rect": { "x": 130, "y": 515, "w": 570, "h": 190 },
+                "trough": { "cx": 665, "cy": 610, "w": 52, "h": 110 },
+                "processor": { "id": "loom", "cx": 1215, "cy": 905, "w": 110, "h": 90 },
+                "manage_pad": { "cx": 415, "cy": 730, "w": 44, "h": 44 },
+                "processor_upgrade_pad": { "cx": 1045, "cy": 955, "w": 44, "h": 44 },
+                "trough_upgrade_pad": { "cx": 765, "cy": 610, "w": 44, "h": 44, "compact": true }
             },
             "chicken": {
-                "pen_max_rect": {
-                    "x": 330,
-                    "y": 550,
-                    "w": 380,
-                    "h": 210
-                },
-                "trough": {
-                    "cx": 287,
-                    "cy": 655,
-                    "w": 65,
-                    "h": 110
-                },
-                "processor": {
-                    "id": "bakery",
-                    "cx": 790,
-                    "cy": 655,
-                    "w": 88,
-                    "h": 66
-                },
-                "manage_pad": {
-                    "cx": 790,
-                    "cy": 725,
-                    "w": 80,
-                    "h": 46
-                },
-                "processor_upgrade_pad": {
-                    "cx": 790,
-                    "cy": 587,
-                    "w": 76,
-                    "h": 44
-                },
-                "trough_upgrade_pad": {
-                    "cx": 218,
-                    "cy": 655,
-                    "w": 52,
-                    "h": 38,
-                    "compact": true
-                }
+                "pen_max_rect": { "x": 130, "y": 820, "w": 570, "h": 190 },
+                "trough": { "cx": 665, "cy": 915, "w": 52, "h": 110 },
+                "processor": { "id": "bakery", "cx": 1215, "cy": 615, "w": 110, "h": 90 },
+                "manage_pad": { "cx": 415, "cy": 1045, "w": 44, "h": 44 },
+                "processor_upgrade_pad": { "cx": 1045, "cy": 665, "w": 44, "h": 44 },
+                "trough_upgrade_pad": { "cx": 765, "cy": 915, "w": 44, "h": 44, "compact": true }
             }
         },
         "right_logistics_column": {
-            "stage2_gate": {
-                "cx": 1045,
-                "cy": 175,
-                "w": 160,
-                "h": 120
-            },
-            "workshop_hire": {
-                "cx": 1045,
-                "cy": 365,
-                "w": 90,
-                "h": 64
-            },
+            "stage2_gate": { "cx": 1245, "cy": 25, "w": 120, "h": 120 },
+            "workshop_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 },
             "warehouse": {
-                "x": 890,
-                "y": 480,
-                "w": 310,
-                "h": 280,
-                "deposit_pad": {
-                    "cx": 965,
-                    "cy": 700
-                },
-                "manage_pad": {
-                    "cx": 1125,
-                    "cy": 700
-                }
+                "x": 1000, "y": 240, "w": 280, "h": 200,
+                "deposit_pad": { "cx": 1085, "cy": 455 },
+                "manage_pad": { "cx": 1085, "cy": 455 }
             },
-            "mower_bench": {
-                "cx": 960,
-                "cy": 895,
-                "w": 120,
-                "h": 72
-            },
-            "hay_baler": {
-                "cx": 970,
-                "cy": 1075,
-                "w": 88,
-                "h": 66
-            },
-            "hay_baler_upgrade": {
-                "cx": 1110,
-                "cy": 1075,
-                "w": 76,
-                "h": 64
-            }
+            "mower_bench": { "cx": 1175, "cy": 1495, "w": 44, "h": 44 },
+            "hay_baler": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+            "hay_baler_upgrade": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 }
         },
         "grass_field_frame": {
-            "x": 60,
-            "y": 820,
-            "w": 810,
-            "h": 475
+            "x": 100,
+            "y": 1390,
+            "w": 1220,
+            "h": 375
         },
         "shop": {
-            "bounds": {
-                "x": 60,
-                "y": 1355,
-                "w": 800,
-                "h": 340
-            },
+            "bounds": { "x": 100, "y": 1915, "w": 980, "h": 335 },
             "shelves": [
-                {
-                    "id": "shelf_1",
-                    "cx": 175,
-                    "cy": 1430,
-                    "w": 110,
-                    "h": 52
-                },
-                {
-                    "id": "shelf_2",
-                    "cx": 355,
-                    "cy": 1430,
-                    "w": 110,
-                    "h": 52
-                },
-                {
-                    "id": "shelf_3",
-                    "cx": 535,
-                    "cy": 1430,
-                    "w": 110,
-                    "h": 52
-                },
-                {
-                    "id": "shelf_4",
-                    "cx": 175,
-                    "cy": 1560,
-                    "w": 110,
-                    "h": 52
-                },
-                {
-                    "id": "shelf_5",
-                    "cx": 355,
-                    "cy": 1560,
-                    "w": 110,
-                    "h": 52
-                },
-                {
-                    "id": "shelf_6",
-                    "cx": 535,
-                    "cy": 1560,
-                    "w": 110,
-                    "h": 52
-                }
+                { "id": "shelf_1", "cx": 245, "cy": 2050, "w": 115, "h": 58 },
+                { "id": "shelf_2", "cx": 465, "cy": 2050, "w": 115, "h": 58 },
+                { "id": "shelf_3", "cx": 685, "cy": 2050, "w": 115, "h": 58 },
+                { "id": "shelf_4", "cx": 245, "cy": 2158, "w": 115, "h": 58 },
+                { "id": "shelf_5", "cx": 465, "cy": 2158, "w": 115, "h": 58 },
+                { "id": "shelf_6", "cx": 685, "cy": 2158, "w": 115, "h": 58 }
             ],
-            "cashier_counter": {
-                "cx": 735,
-                "cy": 1495,
-                "w": 90,
-                "h": 70
-            },
-            "cash_stack": {
-                "cx": 775,
-                "cy": 1605,
-                "magnet_radius_px": 65
-            },
+            "cashier_counter": { "cx": 975, "cy": 2010, "w": 96, "h": 66 },
+            "cash_stack": { "cx": 885, "cy": 2015, "magnet_radius_px": 65 },
             "south_pads": {
-                "security_hire": {
-                    "cx": 150,
-                    "cy": 1760,
-                    "w": 84,
-                    "h": 56
-                },
-                "tour_bus_ad": {
-                    "cx": 330,
-                    "cy": 1760,
-                    "w": 84,
-                    "h": 56
-                },
-                "diamond_talent": {
-                    "cx": 510,
-                    "cy": 1760,
-                    "w": 84,
-                    "h": 56
-                },
-                "cashier_hire": {
-                    "cx": 690,
-                    "cy": 1760,
-                    "w": 84,
-                    "h": 56
-                }
+                "security_hire": { "cx": 1085, "cy": 455, "w": 44, "h": 44 },
+                "tour_bus_ad": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+                "diamond_talent": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+                "cashier_hire": { "cx": 885, "cy": 2015, "w": 44, "h": 44 }
             },
-            "capacity_upgrade_pad": {
-                "cx": 815,
-                "cy": 1425,
-                "w": 64,
-                "h": 38,
-                "compact": true
-            }
+            "capacity_upgrade_pad": { "cx": 885, "cy": 2015, "w": 44, "h": 44, "compact": true }
         },
         "wholesale_truck_bay": {
-            "bounds": {
-                "x": 890,
-                "y": 1355,
-                "w": 310,
-                "h": 470
-            },
-            "load_pad": {
-                "cx": 955,
-                "cy": 1555,
-                "w": 76,
-                "h": 64
-            },
-            "double_gem_ad": {
-                "cx": 955,
-                "cy": 1690,
-                "w": 76,
-                "h": 64
-            },
-            "truck_park_rect": {
-                "x": 1025,
-                "y": 1400,
-                "w": 160,
-                "h": 380
-            }
+            "bounds": { "x": 1110, "y": 1915, "w": 250, "h": 345 },
+            "load_pad": { "cx": 1235, "cy": 2205, "w": 44, "h": 44 },
+            "double_gem_ad": { "cx": -9999, "cy": -9999, "w": 0, "h": 0 },
+            "truck_park_rect": { "x": 1175, "y": 2005, "w": 120, "h": 180 }
         },
         "street": {
-            "bounds": {
-                "x": 40,
-                "y": 1890,
-                "w": 1180,
-                "h": 290
-            },
-            "north_sidewalk_y": [
-                1890,
-                1950
-            ]
+            "bounds": { "x": 0, "y": 2295, "w": 1440, "h": 265 },
+            "north_sidewalk_y": [ 2265, 2325 ]
         }
     }
 }

@@ -29,8 +29,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _ContactAOHeight: 0.25
-    - _ContactAOStrength: 0.09
+    - _ContactAOHeight: 0.48
+    - _ContactAOStrength: 0.38
     - _EnableRim: 0
     - _RimPower: 3.2
     - _RimStrength: 0
@@ -40,6 +40,6 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 1, g: 0.96, b: 0.86, a: 1}
-    - _ShadowColor: {r: 0.62, g: 0.651, b: 0.784, a: 1}
+    - _ShadowColor: {r: 0.43137255, g: 0.2784314, b: 0.19607843, a: 1}
     - _TopLightColor: {r: 1, g: 0.97, b: 0.9, a: 1}
   m_BuildTextureStacks: []

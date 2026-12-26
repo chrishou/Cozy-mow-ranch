@@ -78,7 +78,7 @@ namespace CozyMowRanch
             {
                 bg.sprite = JellyUITheme.Btn;
                 bg.color = SkinFallbackTint(skin);
-                bg.type = (!square && JellyUITheme.Btn != null && JellyUITheme.Btn.border != Vector4.zero)
+                bg.type = (JellyUITheme.Btn != null && JellyUITheme.Btn.border != Vector4.zero)
                     ? Image.Type.Sliced : Image.Type.Simple;
             }
             var btn = root.gameObject.AddComponent<Button>();
@@ -86,10 +86,11 @@ namespace CozyMowRanch
             if (onClick != null) btn.onClick.AddListener(onClick);
             root.gameObject.AddComponent<JellyButtonFeedback>();
 
+            bool hasText = !string.IsNullOrEmpty(label) && fontSize > 0.1f;
             var labelRt = JellyUGUI.FullRect(root, "LabelRoot");
             var h = labelRt.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.childAlignment = TextAnchor.MiddleCenter;
-            h.spacing = 8;
+            h.spacing = (iconName != null && hasText) ? 8 : 0;
             h.childControlWidth = true;
             h.childControlHeight = false;
             h.childForceExpandWidth = false;
@@ -103,10 +104,14 @@ namespace CozyMowRanch
                 ile.preferredHeight = isz;
                 ile.flexibleWidth = 0f;
             }
-            var txt = JellyUGUI.Text(labelRt, "Label", label, Color.white, fontSize,
-                TextAlignmentOptions.Center, outlined: true);
-            var tle = txt.gameObject.AddComponent<LayoutElement>();
-            tle.flexibleWidth = 0f;
+            if (hasText)
+            {
+                var txt = JellyUGUI.Text(labelRt, "Label", label, Color.white, fontSize,
+                    TextAlignmentOptions.Center, outlined: true);
+                txt.rectTransform.sizeDelta = new Vector2(0f, Mathf.Max(32f, fontSize * 1.4f));
+                var tle = txt.gameObject.AddComponent<LayoutElement>();
+                tle.flexibleWidth = 0f;
+            }
             var csf = labelRt.gameObject.AddComponent<ContentSizeFitter>();
             csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             return btn;
@@ -177,31 +182,41 @@ namespace CozyMowRanch
 
         // ---------------------------------------------------------------- Style2_SideIconButton
         /// <summary>
-        /// 主界面侧边悬浮按钮：圆角果冻底板 + 居中图标 + 可选右上角红标（如 x2）。
-        /// 右侧所有入口统一尺寸/圆角/间距。返回按钮本体；红标经 EnsureBadge 创建。
+        /// 主界面侧边悬浮按钮：采用 1080×2400 标准圆角果冻方块（UI_Btn_Sq_Orange / UI_Btn_Sq_Blue）+ 居中高清图标。
         /// </summary>
         public static Button SideIconButton(Transform parent, string name, string iconName, BtnSkin skin,
-            UnityAction onClick, float size = 108f)
+            UnityAction onClick, float size = 88f)
         {
-            var btn = JellyButton(parent, name, "", skin, onClick, new Vector2(size, size), iconName: iconName, iconSize: size * 0.54f);
-            var rt = (RectTransform)btn.transform;
-            // 图标在 LabelRoot 内，正方形按钮整铺
+            var btn = JellyButton(parent, name, "", skin, onClick, new Vector2(size, size), iconName: iconName, iconSize: size * 0.60f);
+            var bg = btn.GetComponent<Image>();
+            if (bg != null)
+            {
+                Sprite sq = skin == BtnSkin.Orange ? JellyUITheme.BtnSqOrange : (skin == BtnSkin.Blue ? JellyUITheme.BtnSqBlue : null);
+                if (sq != null)
+                {
+                    bg.sprite = sq;
+                    bg.color = Color.white;
+                    bg.type = Image.Type.Sliced;
+                }
+            }
             return btn;
         }
 
-        /// <summary>给悬浮钮加右上角红底白字角标（如 x2），返回角标文本便于刷新。</summary>
+        /// <summary>给悬浮钮加右上角圆润红底白字角标（如 x2），内收不越出屏幕右边缘。</summary>
         public static TMP_Text EnsureBadge(Button target, string text)
         {
             var rt = (RectTransform)target.transform;
-            var badge = JellyUGUI.Slice(rt, "Badge", JellyUITheme.Btn, JellyUITheme.BtnRed,
+            var badgeSp = JellyUITheme.DotRed != null ? JellyUITheme.DotRed : JellyUITheme.Btn;
+            var badge = JellyUGUI.Slice(rt, "Badge", badgeSp, badgeSp == JellyUITheme.DotRed ? Color.white : JellyUITheme.BtnRed,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(6f, 6f), new Vector2(58f, 42f), sliced: false);
+                new Vector2(-6f, -4f), new Vector2(44f, 34f), sliced: false);
             badge.raycastTarget = false;
             var badgeBtn = badge.gameObject.AddComponent<Button>();
             badgeBtn.transition = Selectable.Transition.None;
             badgeBtn.onClick.AddListener(() => target.onClick.Invoke());
-            var badgeTxt = JellyUGUI.Text(badge.transform, "Txt", text, Color.white, 22f,
-                TextAlignmentOptions.Center, outlined: true);
+            var badgeTxt = JellyUGUI.Text(badge.transform, "Txt", text, Color.white, 20f,
+                TextAlignmentOptions.Center, outlined: true, useNumberFont: true,
+                customMat: JellyUITheme.OrangeNumberOutlinedMaterial);
             badgeTxt.rectTransform.anchorMin = Vector2.zero;
             badgeTxt.rectTransform.anchorMax = Vector2.one;
             badgeTxt.rectTransform.offsetMin = Vector2.zero;

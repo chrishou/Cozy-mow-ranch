@@ -856,6 +856,27 @@ namespace CozyMowRanch.Editor
             bindingsComp.prefabHelperSecurity = BuildMeshyHumanoidNpcPrefab("PF_Meshy_Helper_Security",
                 CreateTexturedMeshyMat("Mat_Meshy_Helper_Security", charAlbedoPath, 0.009f, 0.11f, enableRim: true, tint: new Color(0.86f, 0.92f, 1.00f)),
                 "Assets/_Game/Art/Models/Meshy/05_PropsAndGoods/02b_Hat_Security.fbx", matMeshyHatSecurity, matBlobShadow);
+            bindingsComp.prefabHelperCashier = BuildMeshyHumanoidNpcPrefab("PF_Meshy_Helper_Cashier",
+                CreateTexturedMeshyMat("Mat_Meshy_Helper_Cashier", charAlbedoPath, 0.009f, 0.11f, enableRim: true, tint: new Color(1.00f, 0.95f, 0.92f)),
+                "Assets/_Game/Art/Models/Stage1/G01_Hat_Cashier.fbx",
+                CreateTexturedMeshyMat("Mat_Stage1_G01_Hat_Cashier", "Assets/_Game/Art/Models/Stage1/G01_Hat_Cashier_Albedo.png", 0.008f, 0.10f), matBlobShadow);
+            bindingsComp.prefabHelperChicken = BuildMeshyHumanoidNpcPrefab("PF_Meshy_Helper_Chicken",
+                CreateTexturedMeshyMat("Mat_Meshy_Helper_Chicken", charAlbedoPath, 0.009f, 0.11f, enableRim: true, tint: new Color(1.00f, 0.99f, 0.90f)),
+                "Assets/_Game/Art/Models/Stage1/G01_Hat_Chicken.fbx",
+                CreateTexturedMeshyMat("Mat_Stage1_G01_Hat_Chicken", "Assets/_Game/Art/Models/Stage1/G01_Hat_Chicken_Albedo.png", 0.008f, 0.10f), matBlobShadow);
+            bindingsComp.prefabHelperSheep = BuildMeshyHumanoidNpcPrefab("PF_Meshy_Helper_Sheep",
+                CreateTexturedMeshyMat("Mat_Meshy_Helper_Sheep", charAlbedoPath, 0.009f, 0.11f, enableRim: true, tint: new Color(0.95f, 0.98f, 1.00f)),
+                "Assets/_Game/Art/Models/Stage1/G01_Hat_Sheep.fbx",
+                CreateTexturedMeshyMat("Mat_Stage1_G01_Hat_Sheep", "Assets/_Game/Art/Models/Stage1/G01_Hat_Sheep_Albedo.png", 0.008f, 0.10f), matBlobShadow);
+            bindingsComp.prefabHelperCow = BuildMeshyHumanoidNpcPrefab("PF_Meshy_Helper_Cow",
+                CreateTexturedMeshyMat("Mat_Meshy_Helper_Cow", charAlbedoPath, 0.009f, 0.11f, enableRim: true, tint: new Color(0.96f, 0.96f, 0.96f)),
+                "Assets/_Game/Art/Models/Stage1/G01_Hat_Cow.fbx",
+                CreateTexturedMeshyMat("Mat_Stage1_G01_Hat_Cow", "Assets/_Game/Art/Models/Stage1/G01_Hat_Cow_Albedo.png", 0.008f, 0.10f), matBlobShadow);
+            bindingsComp.prefabHelperMechanic = BuildMeshyHumanoidNpcPrefab("PF_Meshy_Helper_Mechanic",
+                CreateTexturedMeshyMat("Mat_Meshy_Helper_Mechanic", charAlbedoPath, 0.009f, 0.11f, enableRim: true, tint: new Color(1.00f, 0.93f, 0.85f)),
+                "Assets/_Game/Art/Models/Stage1/G01_Hat_Mechanic.fbx",
+                CreateTexturedMeshyMat("Mat_Stage1_G01_Hat_Mechanic", "Assets/_Game/Art/Models/Stage1/G01_Hat_Mechanic_Albedo.png", 0.008f, 0.10f), matBlobShadow);
+            bindingsComp.prefabAppleTree = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Stage1/PF_A10_AppleTree.prefab");
             bindingsComp.prefabShopperWoman = BuildMeshyHumanoidNpcPrefab("PF_Meshy_Shopper_1",
                 CreateTexturedMeshyMat("Mat_Meshy_Shopper_1", charAlbedoPath, 0.009f, 0.11f, enableRim: true, tint: new Color(1.00f, 0.90f, 0.87f)),
                 null, null, matBlobShadow);
@@ -2508,6 +2529,17 @@ namespace CozyMowRanch.Editor
 
         private static GameObject BuildLowPolyAppleTree(Transform parent, string name, Vector3 pos, float height, float yawDeg, Material matFoliage, Material matTrunk, Material matApple)
         {
+            var meshyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Stage1/PF_A10_AppleTree.prefab");
+            if (meshyPrefab != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(meshyPrefab, parent);
+                inst.name = name;
+                inst.transform.position = pos;
+                inst.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+                float scaleFactor = Mathf.Max(0.4f, height / 2.6f);
+                inst.transform.localScale = Vector3.one * scaleFactor;
+                return inst;
+            }
             var tree = BuildLowPolyStylizedTree(parent, name, pos, height, yawDeg, true, matFoliage, matTrunk);
             Vector3[] aOff = { new Vector3(0.55f, height * 0.58f, 0.38f), new Vector3(-0.52f, height * 0.65f, 0.35f), new Vector3(0.18f, height * 0.74f, -0.45f), new Vector3(-0.36f, height * 0.54f, -0.42f) };
             for (int i = 0; i < aOff.Length; i++)
@@ -4210,9 +4242,9 @@ namespace CozyMowRanch.Editor
                     {
                         float dx = (x / (float)(sz - 1)) * 2f - 1f;
                         float r = Mathf.Sqrt(dx * dx + dy * dy);
-                        float a = Mathf.Clamp01(1f - Mathf.SmoothStep(0.18f, 0.96f, r));
-                        a = a * a * 0.50f;
-                        pixels[y * sz + x] = new Color(0.16f, 0.12f, 0.08f, a);
+                        float a = Mathf.Clamp01(1f - Mathf.SmoothStep(0.22f, 0.96f, r));
+                        a = Mathf.Pow(a, 1.35f) * 0.65f;
+                        pixels[y * sz + x] = new Color(0.10f, 0.08f, 0.07f, a);
                     }
                 }
                 tex.SetPixels(pixels);
@@ -4282,6 +4314,7 @@ namespace CozyMowRanch.Editor
             if (parent == null || blobMat == null) return;
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "BlobShadow";
+            quad.isStatic = false;
             quad.transform.SetParent(parent, false);
             quad.transform.localPosition = new Vector3(0f, yOffset, 0f);
             quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);

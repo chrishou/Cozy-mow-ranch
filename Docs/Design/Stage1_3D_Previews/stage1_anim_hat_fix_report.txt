@@ -1,0 +1,54 @@
+﻿=== Stage1AnimationFixer ===
+[ANIM_FIX] Anim_Human_AngryStomp: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_BroomSwing: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_Carry_Idle: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_Carry_Run: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_Drive_Sit: avgY 0.72 -> 0.72 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_FeedToss: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_Happy_Cheer: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_KEEP] Anim_Human_Idle (already grounded)
+[ANIM_FIX] Anim_Human_OffDutyStretch: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_Push_Mow: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_KEEP] Anim_Human_Run (already grounded)
+[ANIM_FIX] Anim_Human_Shout_Megaphone: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_Treat_Heal: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_VictorySpin: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_KEEP] Anim_Human_Walk (already grounded)
+[ANIM_FIX] Anim_Human_WipeSweat: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_FIX] Anim_Human_Work_Action: avgY 0.93 -> 0.93 (bounceScale=0.50, XZ pinned in-place)
+[ANIM_SUMMARY] Fixed 14 Humanoid clips.
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Cashier.prefab: localY 0.260 (already lowered)
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Chicken.prefab: localY 0.260 (already lowered)
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Cow.prefab: localY 0.260 (already lowered)
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Mechanic.prefab: localY 0.260 (already lowered)
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Security.prefab: localY 0.260 (already lowered)
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Sheep.prefab: localY 0.260 (already lowered)
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Vet.prefab: localY 0.260 (already lowered)
+[HAT_PREFAB_KEEP] PF_Meshy_Helper_Worker.prefab: localY 0.260 (already lowered)
+[HAT_SUMMARY] Updated 0 helper prefabs + 0 scene player hat(s).
+[CTRL_FIX] AC_PlayerFoot: Base Carry_Idle->Idle, Carry_Run->Run, UpperBody weight=1 Carry_Upper transitions active
+[GROUND_PREFAB] PF_Meshy_Helper_Cashier.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Helper_Chicken.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Helper_Cow.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Helper_Mechanic.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Helper_Security.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Helper_Sheep.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Helper_Vet.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Helper_Worker.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Shopper_1.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Shopper_2.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_PREFAB] PF_Meshy_Shopper_3.prefab: posY 0.000->0.000, scale 0.607->0.607
+[GROUND_SCENE] PlayerFootVisual/FarmerModel_Meshy01: posY 0.000->0.000 (scale=0.607)
+[GROUND_SUMMARY] Grounded 11 NPC prefabs + PlayerFootVisual.
+[CASH_PREFAB] Ready Assets/_Game/Prefabs/Stage1/PF_H02_CashBundle.prefab (H=0.48, S=0.38, 256px Albedo)
+[BIND_OK] prefabCashBundle -> PF_H02_CashBundle
+[HELPER_AUDIT] PF_Meshy_Helper_Cashier.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.356 size=(1.13,1.57,0.75) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[HELPER_AUDIT] PF_Meshy_Helper_Chicken.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.432 size=(1.13,1.64,0.75) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[HELPER_AUDIT] PF_Meshy_Helper_Cow.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.408 size=(1.13,1.62,0.75) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[HELPER_AUDIT] PF_Meshy_Helper_Mechanic.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.345 size=(1.13,1.56,0.75) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[HELPER_AUDIT] PF_Meshy_Helper_Security.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.390 size=(1.13,1.60,0.75) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[HELPER_AUDIT] PF_Meshy_Helper_Sheep.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.402 size=(1.13,1.61,0.69) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[HELPER_AUDIT] PF_Meshy_Helper_Vet.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.393 size=(1.13,1.60,0.74) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[HELPER_AUDIT] PF_Meshy_Helper_Worker.prefab | posY=0.000 scale=0.607 | minY=-0.212 maxY=1.257 size=(1.13,1.47,0.75) | hatY=0.260 | ctrl=AC_PlayerFoot av=01_BaseCharacter_RiggedAvatar cull=AlwaysAnimate
+[BONE_SAMPLE] Idle | LF=(-0.053,0.078,-0.007) RF=(0.094,0.096,-0.015) | LH=(-0.147,0.375,0.022) RH=(0.188,0.387,0.074) | Head=(0.016,0.729,0.006)
+[BONE_SAMPLE] Carry_Idle | LF=(-0.124,0.093,-0.029) RF=(0.049,0.087,0.019) | LH=(-0.221,0.610,0.184) RH=(0.245,0.590,0.205) | Head=(0.013,0.698,-0.011)

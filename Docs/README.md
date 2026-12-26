@@ -19,6 +19,8 @@
 | [`Economy/IAA_Placements_40.csv`](Economy/IAA_Placements_40.csv) | 40 个 IAA 激励视频点位（`RV-01`–`RV-40`）完整明细表 |
 | [`Economy/economy_v9.json`](Economy/economy_v9.json) | V9.0 (方案 C) SSOT 单一数据源 JSON 配置 |
 | [`Art/Art_Style_Guide.md`](Art/Art_Style_Guide.md) | Low-Poly + 二阶卡通美术规范、零侵入替换约束、纹理压缩与资产清单 |
+| [`Art/Stage1_未制作美术资源缺口总清单.md`](Art/Stage1_未制作美术资源缺口总清单.md) | 2026-12-20 云端同步缺口总清单 + 本地实机资产逐项核对台账 |
+| [`Art/UI设计规范文档_方案B定稿版.md`](Art/UI设计规范文档_方案B定稿版.md) | 2026-12-20 方案 B 微信小游戏定稿 UI 规范（含 6 张定稿图） |
 | [`Art/Art_Assets_V9.csv`](Art/Art_Assets_V9.csv) | 52 项 V9.0 3D 资产清单、面数预算、制作状态与贴图勾边执行规范 |
 | [`Art/Custom_Models_Spec.md`](Art/Custom_Models_Spec.md) | 自建与局部改造 3D 补件的尺寸、面数与枢轴规范 |
 | [`Tech/MiniGame_Tech_Checklist.md`](Tech/MiniGame_Tech_Checklist.md) | 团结引擎 1.11.1 + URP Mobile + WebGL 2.0 小游戏性能红线与核查清单 |

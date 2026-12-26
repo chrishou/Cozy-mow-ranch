@@ -60,7 +60,7 @@ namespace CozyMowRanch.Editor
             }
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
             LogDetailedRenderBudget();
-            string msg = $"静态合批预览已完成！\n\n• 合并 Submesh：{mergedSubmeshes}\n• 隐藏原静态 Renderer：{disabledRenderers}\n• 生成合批节点 (00_CombinedStaticBatches)：{batchCount} 个\n\n提示：查看完 Stats 面板后，请点击\n「CozyMow/渲染/还原独立可编辑 (Unseal Static Batches)」恢复编辑状态。";
+            string msg = $"静态合批预览已完成！\n\n• 合并 Submesh：{mergedSubmeshes}\n• 隐藏原静态 Renderer：{disabledRenderers}\n• 生成合批节点 (含围栏组内 LocalStaticBatch)：{batchCount} 个\n• 已自动保护：草车/车辆/门扇/交互区/属性块/透明物体\n\n提示：查看完 Stats 面板后，请点击\n「CozyMow/渲染/还原独立可编辑 (Unseal Static Batches)」恢复编辑状态。";
             Debug.Log($"[CozyMow] {msg.Replace("\n", " ")}");
             EditorUtility.DisplayDialog("静态合批预览完成", msg, "确定");
         }
@@ -91,16 +91,41 @@ namespace CozyMowRanch.Editor
                 UnityEngine.Object.DestroyImmediate(oldRoot);
             }
 
+            // Destroy any per-scope local static batch meshes inside pen fence/prop LV groups
+            var allTransforms = UnityEngine.Object.FindObjectsOfType<Transform>(true);
+            var localBatchesToDestroy = new List<GameObject>();
+            for (int i = 0; i < allTransforms.Length; i++)
+            {
+                if (allTransforms[i] != null && allTransforms[i].name.StartsWith("LocalStaticBatch_", StringComparison.Ordinal))
+                    localBatchesToDestroy.Add(allTransforms[i].gameObject);
+            }
+            for (int i = 0; i < localBatchesToDestroy.Count; i++)
+                UnityEngine.Object.DestroyImmediate(localBatchesToDestroy[i]);
+
+            var bindingExclusions = BuildBindingsExclusionSet(SceneManager.GetActiveScene());
             int reEnabled = 0;
             var allRenderers = UnityEngine.Object.FindObjectsOfType<MeshRenderer>(true);
             for (int i = 0; i < allRenderers.Length; i++)
             {
                 var mr = allRenderers[i];
-                if (mr == null || mr.enabled) continue;
-                if ((GameObjectUtility.GetStaticEditorFlags(mr.gameObject) & StaticEditorFlags.BatchingStatic) != 0)
+                if (mr == null) continue;
+                bool isDynamic = IsExcludedFromBatching(mr, GetHierarchyPath(mr.transform), bindingExclusions);
+                if (!mr.enabled)
                 {
-                    mr.enabled = true;
-                    reEnabled++;
+                    bool wasBatched = (GameObjectUtility.GetStaticEditorFlags(mr.gameObject) & StaticEditorFlags.BatchingStatic) != 0;
+                    if (wasBatched || isDynamic)
+                    {
+                        // Only auto-restore dynamic renderers that were mistakenly disabled by older batching runs
+                        if (wasBatched)
+                        {
+                            mr.enabled = true;
+                            reEnabled++;
+                        }
+                    }
+                }
+                if (isDynamic && (GameObjectUtility.GetStaticEditorFlags(mr.gameObject) & StaticEditorFlags.BatchingStatic) != 0)
+                {
+                    GameObjectUtility.SetStaticEditorFlags(mr.gameObject, GameObjectUtility.GetStaticEditorFlags(mr.gameObject) & ~StaticEditorFlags.BatchingStatic);
                 }
             }
             return reEnabled;
@@ -131,6 +156,17 @@ namespace CozyMowRanch.Editor
             {
                 UnityEngine.Object.DestroyImmediate(oldRoot);
             }
+
+            // Destroy any per-scope local static batch meshes inside pen fence/prop LV groups
+            var allTransforms = UnityEngine.Object.FindObjectsOfType<Transform>(true);
+            var localBatchesToDestroy = new List<GameObject>();
+            for (int i = 0; i < allTransforms.Length; i++)
+            {
+                if (allTransforms[i] != null && allTransforms[i].name.StartsWith("LocalStaticBatch_", StringComparison.Ordinal))
+                    localBatchesToDestroy.Add(allTransforms[i].gameObject);
+            }
+            for (int i = 0; i < localBatchesToDestroy.Count; i++)
+                UnityEngine.Object.DestroyImmediate(localBatchesToDestroy[i]);
 
             int reEnabled = 0;
             var allRenderers = UnityEngine.Object.FindObjectsOfType<MeshRenderer>(true);
@@ -213,8 +249,8 @@ namespace CozyMowRanch.Editor
                 return;
             }
 
-            Material matBold = CreateOrUpdateOutlineMat("Mat_CozyOutline_Bold", outlineShader, 0.013f, 0.09f);
-            Material matFine = CreateOrUpdateOutlineMat("Mat_CozyOutline_Fine", outlineShader, 0.0085f, 0.11f);
+            Material matBold = CreateOrUpdateOutlineMat("Mat_CozyOutline_Bold", outlineShader, 0.015f, 0.045f);
+            Material matFine = CreateOrUpdateOutlineMat("Mat_CozyOutline_Fine", outlineShader, 0.0115f, 0.040f);
 
             // Remove any existing RenderObjects sub-assets to keep renderer clean & idempotent
             var allSub = AssetDatabase.LoadAllAssetsAtPath(RendererAssetPath);
@@ -365,47 +401,23 @@ namespace CozyMowRanch.Editor
                 string fullPath = GetHierarchyPath(r.transform);
                 string goName = r.gameObject.name;
 
-                // 1. Always Default Layer (NO Outline) + No Shadow: Ground, Pads, Mountains, Tiny Props, Shelf Items, Off-screen Edge Trees, North Boundary Fence
-                if (goName.Contains("BlobShadow") || goName.StartsWith("PadIcon_") || goName.StartsWith("PadLabel_")
-                    || goName.StartsWith("SmokePuff_") || goName.Contains("GrassClippingFX")
-                    || fullPath.Contains("01_Environment_Ground")
-                    || fullPath.Contains("06b_Beveled_Floor_Pads")
-                    || fullPath.Contains("06c_WorldPadLabelsCanvas")
-                    || fullPath.Contains("09_GrassField_Instanced")
-                    || fullPath.Contains("QuestGuideArrow")
-                    || fullPath.Contains("PenFloor_")
-                    || fullPath.Contains("Item_") || fullPath.Contains("CashStack_")
-                    || fullPath.Contains("OutputPilePallet_") || fullPath.Contains("Wholesale_Crates")
-                    || fullPath.Contains("VetBench") || fullPath.Contains("MowerScarecrow")
-                    || fullPath.Contains("StreetLamp_") || fullPath.Contains("StreetBike_")
-                    || fullPath.Contains("DistantHill_Stage2Windmill") || fullPath.Contains("Warehouse_Silo")
-                    || fullPath.Contains("NorthBoundaryFence")
-                    || goName.Contains("ShopFloor") || goName.Contains("TruckBay") || goName.Contains("BayFloor")
-                    || goName.Contains("NorthSidewalk") || goName.Contains("AsphaltRoad") || goName.Contains("RoadDash_")
-                    || goName.Contains("Stage2GateBase") || goName.Contains("PortalGlowPad")
-                    || goName.Contains("Mountain") || goName.Contains("Foothill") || goName.Contains("SnowCap")
-                    || goName.Contains("MachinePedestal") || goName.Contains("BalerPedestal")
-                    || goName.Contains("PedCorner") || goName.Contains("BalerCorner"))
+                int unifiedLayer = CozyOutlineUnifier.ClassifyRenderer(r);
+                r.gameObject.layer = unifiedLayer;
+                // Keep ground, pads, grass, shadows, FX & tiny props non-shadow-casting; preserve existing ShadowCasters budget
+                if (unifiedLayer == LayerDefault || goName.Contains("BlobShadow") || goName.StartsWith("Apple_")
+                    || goName == "OccupationalHat" || goName.StartsWith("GarageCrate") || goName.StartsWith("GarageBarrel"))
                 {
-                    r.gameObject.layer = LayerDefault;
-                    // Ground, Pads, Grass, Fences, Edge Trees & tiny props: CastShadows = Off (keep Shadow Casters <= 30!)
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     continue;
                 }
-
-                // 2. Fine Outline (Layer 9, 0.0085): Pen Fences, Troughs, Animals, Player
                 if (fullPath.Contains("Fence") || fullPath.Contains("Trough_")
                     || fullPath.Contains("PreviewPenAnimals") || fullPath.Contains("PreviewRaccoon") || fullPath.Contains("10_Player_DualForm"))
                 {
-                    r.gameObject.layer = LayerOutlinedFine;
-                    // Static fences & Player main body cast directional shadows; blob-shadowed animals & troughs stay Off to keep ShadowCasters <= 50
                     bool isStaticFence = fullPath.Contains("Fence") && !fullPath.Contains("LV2") && !fullPath.Contains("LV3");
                     bool castChar = fullPath.Contains("FarmerModel_Meshy01");
                     r.shadowCastingMode = (isStaticFence || castChar) ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     continue;
                 }
-
-                // 3. Bold Outline (Layer 8, 0.013): Main Buildings, Workshops, Processing Machines, Trees, Vehicles, Shop Shell
                 if (fullPath.Contains("NorthTree_") || fullPath.Contains("AppleTree_")
                     || fullPath.Contains("NorthAppleTree_") || fullPath.Contains("WestEdgeTree_") || fullPath.Contains("EastEdgeTree_")
                     || fullPath.Contains("BigBarn_Warehouse") || fullPath.Contains("NE_Stage2_Windmill")
@@ -421,7 +433,6 @@ namespace CozyMowRanch.Editor
                     || fullPath.Contains("ShopShelf_") || fullPath.Contains("CashierCounter")
                     || fullPath.Contains("NorthWallCrate_") || fullPath.Contains("WestWallCrate_"))
                 {
-                    r.gameObject.layer = LayerOutlinedBold;
                     bool isTinyDetail = goName.StartsWith("Apple_") || goName == "WorkingFX" || goName == "OvenMouthGlow"
                         || goName == "OccupationalHat" || goName.StartsWith("GarageCrate") || goName.StartsWith("GarageBarrel");
                     bool castShadow = !isTinyDetail && (
@@ -473,10 +484,14 @@ namespace CozyMowRanch.Editor
             SceneManager.MoveGameObjectToScene(combinedRoot, scene);
             GameObjectUtility.SetStaticEditorFlags(combinedRoot, StaticEditorFlags.BatchingStatic);
 
-            // Group ALL static submeshes by (Material, Layer, ShadowCastingMode, ReceiveShadows)
+            // Auto-exclude every Transform referenced as a dynamic/animated slot in RanchSceneBindings!
+            var bindingExclusions = BuildBindingsExclusionSet(scene);
+
+            // Group ALL static opaque submeshes by (Material, Layer, ShadowCastingMode, ReceiveShadows)
             var groups = new Dictionary<CombineKey, List<SubmeshEntry>>();
             var rendererTotalSubmeshes = new Dictionary<MeshRenderer, int>();
             var rendererMergedSubmeshes = new Dictionary<MeshRenderer, int>();
+            int skippedDynamic = 0;
 
             var rootObjects = scene.GetRootGameObjects();
             var allFilters = new List<MeshFilter>();
@@ -491,13 +506,21 @@ namespace CozyMowRanch.Editor
                 if (mf == null || mf.sharedMesh == null) continue;
                 var mr = mf.GetComponent<MeshRenderer>();
                 if (mr == null || !mr.enabled) continue;
-                if (mf.GetComponent<TextMesh>() != null) continue;
 
                 string path = GetHierarchyPath(mf.transform);
-                if (IsDynamicRuntimeObject(path)) continue;
-                if (HasExcludedRuntimeMaterial(mr)) continue;
+                if (IsExcludedFromBatching(mr, path, bindingExclusions))
+                {
+                    skippedDynamic++;
+                    continue;
+                }
 
-                GameObjectUtility.SetStaticEditorFlags(mf.gameObject, StaticEditorFlags.BatchingStatic);
+                // Skip inverted-winding negative-scale meshes so combined normals/faces never flip inside-out
+                Vector3 ls = mf.transform.lossyScale;
+                if (ls.x * ls.y * ls.z < 0f)
+                {
+                    skippedDynamic++;
+                    continue;
+                }
 
                 int smCount = Mathf.Min(mr.sharedMaterials.Length, mf.sharedMesh.subMeshCount);
                 if (smCount <= 0) continue;
@@ -507,7 +530,7 @@ namespace CozyMowRanch.Editor
                 for (int sm = 0; sm < smCount; sm++)
                 {
                     Material mat = mr.sharedMaterials[sm];
-                    if (mat == null) continue;
+                    if (mat == null || IsExcludedMaterial(mat)) continue;
                     var key = new CombineKey
                     {
                         mat = mat,
@@ -555,7 +578,17 @@ namespace CozyMowRanch.Editor
                     if (chunk.Count >= 2)
                     {
                         Mesh combined = new Mesh { name = $"CombinedStatic_{batchIdx}_{kv.Key.mat.name}" };
-                        combined.CombineMeshes(chunk.ToArray(), true, true, false);
+                        try
+                        {
+                            combined.CombineMeshes(chunk.ToArray(), true, true, false);
+                        }
+                        catch (Exception ex)
+                        {
+                            Debug.LogWarning($"[CozyMow] Skipped static batch chunk ({kv.Key.mat.name}): {ex.Message}");
+                            UnityEngine.Object.DestroyImmediate(combined);
+                            start = end;
+                            continue;
+                        }
                         if (kv.Key.layer == LayerOutlinedBold || kv.Key.layer == LayerOutlinedFine)
                         {
                             var uv3Check = new List<Vector3>();
@@ -577,6 +610,7 @@ namespace CozyMowRanch.Editor
 
                         for (int k = start; k < end; k++)
                         {
+                            GameObjectUtility.SetStaticEditorFlags(list[k].mr.gameObject, StaticEditorFlags.BatchingStatic);
                             rendererMergedSubmeshes[list[k].mr]++;
                             sourceSubmeshesMerged++;
                         }
@@ -597,49 +631,361 @@ namespace CozyMowRanch.Editor
                 }
             }
 
-            Debug.Log($"[CozyMow] Build-Time Static Combine ({scene.name}): merged {sourceSubmeshesMerged} submeshes ({disabledRenderers} renderers disabled) into {batchIdx} in-memory batches!");
+            Debug.Log($"[CozyMow] Build-Time Static Combine ({scene.name}): global merged {sourceSubmeshesMerged} submeshes ({disabledRenderers} renderers) into {batchIdx} batches (skipped {skippedDynamic} dynamic/UI/zone).");
+
+            // Second pass: per-group local combining for toggleable pen fence & prop levels (Fences_*_LV*, Props_*_LV*, FenceEast_*).
+            // Each combined mesh lives inside its own toggle group so LV.1 -> LV.2 -> LV.3 SetActive() works identically
+            // while crushing ~260 fence DrawCalls down to ~6-12!
+            var localResult = CombineLocalStaticGroups(scene, bindingExclusions);
+            sourceSubmeshesMerged += localResult.merged;
+            disabledRenderers += localResult.disabled;
+            batchIdx += localResult.batches;
+
             return (sourceSubmeshesMerged, disabledRenderers, batchIdx);
         }
 
-        private static Mesh EnsureValidMeshForCombine(Mesh src)
+        private static (int merged, int disabled, int batches) CombineLocalStaticGroups(Scene scene, HashSet<Transform> bindingExclusions)
         {
-            // Unity's CombineMeshes requires consistent vertex attribute channels (if some have colors and some don't, keep src)
-            return src;
+            int mergedTotal = 0, disabledTotal = 0, batchTotal = 0;
+            var rootObjects = scene.GetRootGameObjects();
+            var candidateParents = new List<Transform>();
+            for (int r = 0; r < rootObjects.Length; r++)
+            {
+                var trs = rootObjects[r].GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < trs.Length; i++)
+                {
+                    string n = trs[i].name;
+                    if (n.StartsWith("Fences_", StringComparison.Ordinal)
+                        || n.StartsWith("Props_", StringComparison.Ordinal)
+                        || n.StartsWith("FenceEast_", StringComparison.Ordinal))
+                    {
+                        candidateParents.Add(trs[i]);
+                    }
+                }
+            }
+
+            for (int p = 0; p < candidateParents.Count; p++)
+            {
+                Transform parent = candidateParents[p];
+                if (parent == null) continue;
+
+                // Clean any previous local batch children first
+                for (int c = parent.childCount - 1; c >= 0; c--)
+                {
+                    var ch = parent.GetChild(c);
+                    if (ch.name.StartsWith("LocalStaticBatch_", StringComparison.Ordinal))
+                        UnityEngine.Object.DestroyImmediate(ch.gameObject);
+                }
+
+                var filters = parent.GetComponentsInChildren<MeshFilter>(false);
+                var groups = new Dictionary<CombineKey, List<SubmeshEntry>>();
+                var rendererTotal = new Dictionary<MeshRenderer, int>();
+                var rendererMerged = new Dictionary<MeshRenderer, int>();
+
+                for (int i = 0; i < filters.Length; i++)
+                {
+                    var mf = filters[i];
+                    if (mf == null || mf.sharedMesh == null) continue;
+                    var mr = mf.GetComponent<MeshRenderer>();
+                    if (mr == null || !mr.enabled) continue;
+                    if (bindingExclusions != null && bindingExclusions.Contains(mr.transform)) continue;
+                    if (mr.HasPropertyBlock()) continue;
+                    if (mr.GetComponent<TextMesh>() != null) continue;
+
+                    // Strictly skip moving doors/gates/pivots/troughs/shadows/FX/editable zones inside the group!
+                    string subPath = GetHierarchyPath(mf.transform);
+                    if (IsLocalGroupChildExcluded(mf.transform, parent, subPath, mr)) continue;
+
+                    Vector3 ls = mf.transform.lossyScale;
+                    if (ls.x * ls.y * ls.z < 0f) continue;
+
+                    int smCount = Mathf.Min(mr.sharedMaterials.Length, mf.sharedMesh.subMeshCount);
+                    if (smCount <= 0) continue;
+                    rendererTotal[mr] = smCount;
+                    rendererMerged[mr] = 0;
+
+                    for (int sm = 0; sm < smCount; sm++)
+                    {
+                        Material mat = mr.sharedMaterials[sm];
+                        if (mat == null || IsExcludedMaterial(mat)) continue;
+                        var key = new CombineKey
+                        {
+                            mat = mat,
+                            layer = mf.gameObject.layer,
+                            shadow = mr.shadowCastingMode,
+                            receiveShadows = mr.receiveShadows
+                        };
+                        if (!groups.TryGetValue(key, out var list))
+                        {
+                            list = new List<SubmeshEntry>();
+                            groups[key] = list;
+                        }
+                        list.Add(new SubmeshEntry { mf = mf, mr = mr, submeshIdx = sm });
+                    }
+                }
+
+                Matrix4x4 parentWorldToLocal = parent.worldToLocalMatrix;
+                int localIdx = 0;
+                foreach (var kv in groups)
+                {
+                    var list = kv.Value;
+                    if (list.Count < 2) continue;
+
+                    var chunk = new List<CombineInstance>(list.Count);
+                    for (int k = 0; k < list.Count; k++)
+                    {
+                        chunk.Add(new CombineInstance
+                        {
+                            mesh = list[k].mf.sharedMesh,
+                            subMeshIndex = list[k].submeshIdx,
+                            transform = parentWorldToLocal * list[k].mf.transform.localToWorldMatrix
+                        });
+                    }
+
+                    Mesh combined = new Mesh { name = $"LocalStatic_{parent.name}_{localIdx}_{kv.Key.mat.name}" };
+                    try
+                    {
+                        combined.CombineMeshes(chunk.ToArray(), true, true, false);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning($"[CozyMow] Skipped local batch ({parent.name}/{kv.Key.mat.name}): {ex.Message}");
+                        UnityEngine.Object.DestroyImmediate(combined);
+                        continue;
+                    }
+
+                    if (kv.Key.layer == LayerOutlinedBold || kv.Key.layer == LayerOutlinedFine)
+                    {
+                        var uv3Check = new List<Vector3>();
+                        combined.GetUVs(3, uv3Check);
+                        if (uv3Check.Count != combined.vertexCount)
+                            MeshySmoothNormalPostprocessor.BakeSmoothNormalsToUV3(combined);
+                    }
+
+                    var go = new GameObject($"LocalStaticBatch_{localIdx}_{kv.Key.mat.name}_L{kv.Key.layer}_x{chunk.Count}");
+                    go.transform.SetParent(parent, false);
+                    go.layer = kv.Key.layer;
+                    GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+                    go.AddComponent<MeshFilter>().sharedMesh = combined;
+                    var cmr = go.AddComponent<MeshRenderer>();
+                    cmr.sharedMaterial = kv.Key.mat;
+                    cmr.shadowCastingMode = kv.Key.shadow;
+                    cmr.receiveShadows = kv.Key.receiveShadows;
+
+                    for (int k = 0; k < list.Count; k++)
+                    {
+                        GameObjectUtility.SetStaticEditorFlags(list[k].mr.gameObject, StaticEditorFlags.BatchingStatic);
+                        rendererMerged[list[k].mr]++;
+                        mergedTotal++;
+                    }
+                    localIdx++;
+                    batchTotal++;
+                }
+
+                foreach (var kv in rendererTotal)
+                {
+                    if (rendererMerged[kv.Key] >= kv.Value)
+                    {
+                        kv.Key.enabled = false;
+                        disabledTotal++;
+                    }
+                }
+            }
+
+            Debug.Log($"[CozyMow] Local Group Static Combine (Fences/Props): merged {mergedTotal} submeshes ({disabledTotal} renderers) into {batchTotal} toggle-safe batches!");
+            return (mergedTotal, disabledTotal, batchTotal);
+        }
+
+        private static bool IsLocalGroupChildExcluded(Transform t, Transform stopParent, string path, MeshRenderer mr)
+        {
+            if (HasExcludedRuntimeMaterial(mr)) return true;
+            Transform cur = t;
+            while (cur != null && cur != stopParent)
+            {
+                string n = cur.name;
+                if (n.Contains("Gate_") || n.Contains("Door_") || n.Contains("Pivot_Door_")
+                    || n.Contains("SouthGate_") || n.Contains("Trough_") || n.Contains("WaterTrough")
+                    || n.Contains("HayFill") || n.Contains("BlobShadow") || n.Contains("ContactShadow")
+                    || n.Contains("FX_") || n.Contains("Zone_") || n.Contains("FloorPad_")
+                    || cur.GetComponent<InteractiveSwingDoor>() != null
+                    || cur.GetComponent<EditableItemZone>() != null
+                    || cur.GetComponent<ParticleSystem>() != null
+                    || cur.GetComponent<Animator>() != null)
+                {
+                    return true;
+                }
+                cur = cur.parent;
+            }
+            return false;
+        }
+
+        private static HashSet<Transform> BuildBindingsExclusionSet(Scene scene)
+        {
+            var set = new HashSet<Transform>();
+            var roots = scene.GetRootGameObjects();
+            void AddTree(Transform t)
+            {
+                if (t == null) return;
+                set.Add(t);
+                for (int i = 0; i < t.childCount; i++) AddTree(t.GetChild(i));
+            }
+            void AddArr(Transform[] arr)
+            {
+                if (arr == null) return;
+                for (int i = 0; i < arr.Length; i++) AddTree(arr[i]);
+            }
+
+            for (int r = 0; r < roots.Length; r++)
+            {
+                var bindingsList = roots[r].GetComponentsInChildren<RanchSceneBindings>(true);
+                for (int b = 0; b < bindingsList.Length; b++)
+                {
+                    var bd = bindingsList[b];
+                    AddTree(bd.playerRoot);
+                    AddTree(bd.playerFootVisual);
+                    AddTree(bd.playerMowerVisual);
+                    AddTree(bd.mowerBladeVisual);
+                    AddTree(bd.parkedGarageMower);
+                    AddTree(bd.questGuideArrow);
+                    AddTree(bd.dynamicEntitiesRoot);
+                    AddTree(bd.dynamicPadsRoot);
+                    AddTree(bd.wholesaleTruckVisual);
+                    AddTree(bd.feederTruckVisual);
+                    AddTree(bd.playerBackDrawerRoot);
+                    AddTree(bd.windmillStage2Ring);
+                    AddArr(bd.feederTruckGrassTiers);
+                    AddArr(bd.processorVisuals);
+                    AddArr(bd.outputPalletVisuals);
+                    AddArr(bd.troughHayVisuals);
+                    AddArr(bd.shelfVisuals);
+                    AddArr(bd.shelfLockOverlays);
+                    AddArr(bd.plotLockOverlays);
+                    if (bd.workshopMachineAnimators != null)
+                        for (int i = 0; i < bd.workshopMachineAnimators.Length; i++)
+                            if (bd.workshopMachineAnimators[i] != null) AddTree(bd.workshopMachineAnimators[i].transform);
+                }
+            }
+            return set;
+        }
+
+        private static bool IsExcludedFromBatching(MeshRenderer mr, string path, HashSet<Transform> bindingExclusions)
+        {
+            if (mr == null) return true;
+            if (bindingExclusions != null && bindingExclusions.Contains(mr.transform)) return true;
+            if (mr.HasPropertyBlock()) return true; // Preserve MaterialPropertyBlock overrides (zones, progress, glows!)
+            if (mr.GetComponent<TextMesh>() != null) return true;
+            if (HasDynamicComponentInHierarchy(mr.transform)) return true;
+            if (IsDynamicRuntimeObject(path)) return true;
+            if (HasExcludedRuntimeMaterial(mr)) return true;
+            return false;
+        }
+
+        private static bool HasDynamicComponentInHierarchy(Transform t)
+        {
+            Transform cur = t;
+            while (cur != null)
+            {
+                if (cur.GetComponent<EditableItemZone>() != null
+                    || cur.GetComponent<InteractiveSwingDoor>() != null
+                    || cur.GetComponent<WorkshopMachineAnimator>() != null
+                    || cur.GetComponent<WindmillBladesSpinner>() != null
+                    || cur.GetComponent<CozyRanch.AnimalPenExpansionRig>() != null
+                    || cur.GetComponent<ParticleSystem>() != null
+                    || cur.GetComponent<Animator>() != null)
+                {
+                    return true;
+                }
+                cur = cur.parent;
+            }
+            return false;
+        }
+
+        private static bool IsExcludedMaterial(Material m)
+        {
+            if (m == null) return true;
+            if (m.hideFlags != HideFlags.None) return true; // Never bake runtime HideAndDontSave materials!
+            if (m.renderQueue >= 2450) return true; // Never bake transparent/overlay/decal/FX/zone/ring materials!
+            string mn = m.name;
+            return mn.IndexOf("LanternGlass", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("NightGlow", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("WindowGlow", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("InteractRing", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("SquareZone", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("EditableSquareZone", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("BlobShadow", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("ContactShadow", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("Cloud", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("LockOverlay", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("LockFrame", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("OvenMouthGlow", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("OvenGlow", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("MacroTerrain", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("DynamicGround", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("RanchTerrainBlend", StringComparison.OrdinalIgnoreCase) >= 0
+                || mn.IndexOf("FX_", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static bool HasExcludedRuntimeMaterial(MeshRenderer mr)
         {
             var mats = mr.sharedMaterials;
+            if (mats == null || mats.Length == 0) return true;
             for (int i = 0; i < mats.Length; i++)
             {
-                Material m = mats[i];
-                if (m == null) continue;
-                string mn = m.name;
-                if (mn.IndexOf("LanternGlass", StringComparison.OrdinalIgnoreCase) >= 0
-                    || mn.IndexOf("NightGlow", StringComparison.OrdinalIgnoreCase) >= 0
-                    || mn.IndexOf("WindowGlow", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return true;
-                }
+                if (IsExcludedMaterial(mats[i])) return true;
             }
             return false;
         }
 
         private static bool IsDynamicRuntimeObject(string path)
         {
-            return path.Contains("Processor_")
+            return path.Contains("00_CombinedStaticBatches")
+                || path.Contains("Processor_")
                 || path.Contains("ShopShelf_")
                 || path.Contains("Wholesale_Truck")
+                || path.Contains("FeederPickup")
+                || path.Contains("FeederTruck")
+                || path.Contains("GrassPickup")
+                || path.Contains("F06_")
+                || path.Contains("BedGrass")
+                || path.Contains("CombineHarvester")
+                || path.Contains("GoldenHarvester")
+                || path.Contains("F02_")
+                || path.Contains("HeaderReel")
+                || path.Contains("RideOnMower")
+                || path.Contains("F01_")
+                || path.Contains("MowerBlade")
                 || path.Contains("ParkedGarageMower")
                 || path.Contains("PreviewPenAnimals")
+                || path.Contains("PreviewRaccoon")
+                || path.Contains("PreviewHelpersAndShoppers")
                 || path.Contains("10_Player_DualForm")
                 || path.Contains("09_GrassField_Instanced")
                 || path.Contains("11_DynamicEntities")
                 || path.Contains("12_DynamicPads")
                 || path.Contains("13_RanchGameManager_V9")
+                || path.Contains("15_ItemDropZones_Editable")
+                || path.Contains("ZoneVisualQuad")
+                || path.Contains("Zone_")
+                || path.Contains("06b_Beveled_Floor_Pads")
+                || path.Contains("06c_WorldPadLabelsCanvas")
+                || path.Contains("FloorPad_")
+                || path.Contains("PadLabel_")
+                || path.Contains("PadIcon_")
+                || path.Contains("ShelfLockOverlay")
+                || path.Contains("PlotLockOverlay")
                 || path.Contains("QuestGuideArrow")
                 || path.Contains("StreetPreviewTraffic")
+                || path.Contains("StreetCar_")
+                || path.Contains("StreetBike_")
+                || path.Contains("StreetRickshaw_")
                 || path.Contains("FeedZoneHayPile")
+                || path.Contains("OutputPallet")
+                || path.Contains("PalletSample")
+                || path.Contains("TroughHay")
+                || path.Contains("HayFill")
+                || path.Contains("CashPile")
+                || path.Contains("CashStack")
+                || path.Contains("CashBill")
                 || path.Contains("Fences_")
                 || path.Contains("Props_")
                 || path.Contains("AnimalPenExpansionRig")
@@ -651,14 +997,22 @@ namespace CozyMowRanch.Editor
                 || path.Contains("Socket_GroundGlow")
                 || path.Contains("Socket_LanternCenter")
                 || path.Contains("Mesh_LanternGlass")
+                || path.Contains("LowPolyCloud")
+                || path.Contains("CloudShadow")
                 || path.Contains("BladesPivot")
                 || path.Contains("Pivot_Blades")
+                || path.Contains("Windmill_Stage2_Ring")
+                || path.Contains("Stage2GateBase")
+                || path.Contains("PortalGlowPad")
                 || path.Contains("Gate_")
                 || path.Contains("Door_")
                 || path.Contains("Pivot_Door_")
                 || path.Contains("SouthGate_")
                 || path.Contains("MeadowNorthDoubleGate")
-                || path.Contains("NorthStoneGate");
+                || path.Contains("NorthStoneGate")
+                || path.Contains("BlobShadow")
+                || path.Contains("ContactShadow")
+                || path.Contains("FX_");
         }
 
         public static void LogDetailedRenderBudget()

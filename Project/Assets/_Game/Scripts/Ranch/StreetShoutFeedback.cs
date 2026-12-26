@@ -10,20 +10,20 @@ namespace CozyMowRanch
     [DisallowMultipleComponent]
     public sealed class StreetShoutFeedback : MonoBehaviour
     {
-        private const float GroundY = 0.03f;
-        private const float FlashDuration = 0.18f;
-        private const float BarWidth = 0.96f;
-        private const float BarHeight = 0.12f;
+        private const float GroundY = 0.08f;
+        private const float FlashDuration = 0.22f;
+        private const float BarWidth = 1.05f;
+        private const float BarHeight = 0.14f;
         private const int RingSegments = 64;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int FillId = Shader.PropertyToID("_Fill");
         private static readonly int UseFillId = Shader.PropertyToID("_UseFill");
-        private static readonly Color ActiveColor = new Color(0.30f, 0.95f, 0.54f, 0.34f);
-        private static readonly Color ActiveBarColor = new Color(0.32f, 0.94f, 0.48f, 0.96f);
-        private static readonly Color CooldownBarColor = new Color(1.00f, 0.68f, 0.22f, 0.96f);
-        private static readonly Color BackgroundColor = new Color(0.12f, 0.10f, 0.09f, 0.72f);
-        private static readonly Color FlashColor = new Color(1.00f, 0.96f, 0.64f, 0.72f);
+        private static readonly Color ActiveColor = new Color(0.22f, 0.96f, 0.52f, 0.72f);
+        private static readonly Color ActiveBarColor = new Color(0.26f, 0.96f, 0.46f, 1.0f);
+        private static readonly Color CooldownBarColor = new Color(1.00f, 0.68f, 0.20f, 1.0f);
+        private static readonly Color BackgroundColor = new Color(0.12f, 0.10f, 0.09f, 0.80f);
+        private static readonly Color FlashColor = new Color(1.00f, 0.95f, 0.48f, 0.92f);
 
         private RanchGameManager _game;
         private Camera _camera;
@@ -45,7 +45,7 @@ namespace CozyMowRanch
             _properties = new MaterialPropertyBlock();
             Shader shader = Shader.Find("CozyMow/StreetShoutFeedback");
             if (shader == null) { enabled = false; return; }
-            _material = new Material(shader) { name = "MAT_StreetShoutFeedback_Runtime", enableInstancing = true };
+            _material = new Material(shader) { name = "MAT_StreetShoutFeedback_Runtime", enableInstancing = true, renderQueue = 3020 };
             _ringMesh = BuildRingMesh();
             _quadMesh = BuildQuadMesh();
             _ring = CreateRenderer("StreetShoutRadiusRing", _ringMesh, out _ringRenderer);
@@ -89,9 +89,16 @@ namespace CozyMowRanch
                 _ring.position = new Vector3(player.x, GroundY, player.z);
                 _ring.rotation = Quaternion.identity;
                 float radius = _game.StreetShoutRadius;
-                float pulse = state == 2 ? 1f + (1f - _flashLeft / FlashDuration) * 0.08f : 1f;
+                // 肉眼清晰可见的向外扩散喊话声波环（0.35 -> 1.0 -> 脉冲扩散）
+                float waveT = state == 1
+                    ? Mathf.Clamp01(1f - _game.StreetShoutActiveLeft / Mathf.Max(0.01f, _game.StreetShoutActiveDuration))
+                    : 1f;
+                float pulse = state == 1
+                    ? Mathf.Lerp(0.38f, 1.05f, 1f - (1f - waveT) * (1f - waveT))
+                    : (1f + (1f - _flashLeft / FlashDuration) * 0.12f);
                 _ring.localScale = new Vector3(radius * pulse, 1f, radius * pulse);
                 Color ringColor = state == 2 ? FlashColor : ActiveColor;
+                ringColor.a *= state == 1 ? Mathf.Lerp(1.0f, 0.35f, waveT) : (_flashLeft / FlashDuration);
                 _properties.SetColor(BaseColorId, ringColor);
                 _properties.SetFloat(FillId, 1f);
                 _properties.SetFloat(UseFillId, 0f);

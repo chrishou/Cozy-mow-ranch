@@ -26,8 +26,8 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _OutlineWidth: 0.0085
-    - _OutlineZBias: 0.11
+    - _OutlineWidth: 0.0115
+    - _OutlineZBias: 0.04
     - _UseSmoothNormalUV3: 1
     m_Colors:
     - _OutlineColor: {r: 0.29, g: 0.188, b: 0.114, a: 1}

@@ -122,14 +122,14 @@ namespace CozyMowRanch
 
         public void Attach(RanchGameManager gm) { Gm = gm; }
 
-        /// <summary>换方案二彩色拱形缎带（UI_Ribbon_Orange/Blue/Green），白色染色 Simple 拉伸；缺失时保留白底染色。</summary>
+        /// <summary>换方案二彩色拱形缎带（UI_Ribbon_Orange/Blue/Green），白色染色 9-Slice 拉伸；缺失时保留白底染色。</summary>
         protected void SetRibbon(string spriteName)
         {
             var sp = JellyUITheme.Icon(spriteName);
             if (sp == null) return;
             RibbonImg.sprite = sp;
             RibbonImg.color = Color.white;
-            RibbonImg.type = Image.Type.Simple;
+            RibbonImg.type = sp.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
         }
 
         /// <summary>刷新数据并播放入场动画；onClosed 在弹窗完全关闭后回调（用于同步 gm 状态）。</summary>

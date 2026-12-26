@@ -53,7 +53,8 @@
 - **几何中心 Pivot 必须归底对齐 `y = 0`**：Meshy 静态资产默认 Pivot 在包围盒中心（直接放置会半身陷地）。封装 Prefab 时**必须**根据 `Renderer.bounds` 将子网格偏移至 `(-b.center.x, -b.min.y, -b.center.z)`，且运行时生成接口须自带贴地兜底，确保脚底/底座严格踩在 `y = 0`。
 - **Humanoid 骨骼与动作复用铁律**：Meshy 动画端导出统一选 `格式=FBX`、`骨架模板=Unity Humanoid`、`30fps`；Unity 导入时母体 `CreateFromThisModel`，全部动作 `.fbx`（`Idle/Walk/Run/M01–M12`）均选 `CopyFromOther` 复用同一母体 `Avatar`；同一角色切换形态（如步行/驾驶）必须实例化同一母体骨架并仅切换 `AnimatorController`。
 - **骨骼挂件（帽子/手持道具）世界空间先摆正再 `SetParent(bone, true)`**：Meshy 自动绑骨的 `Neck`/`Head`/手部骨骼自带约 `47°` 局部俯仰角与骨架缩放，**严禁**挂在骨骼下直接写死 `localPosition/localRotation`；必须先在世界空间按角色 `Bounds` 摆正、等比缩放到位，最后调用 **`SetParent(targetBone, worldPositionStays: true)`** 自动抵消骨骼局部旋转与缩放。
-- **交付验收硬门禁**：每次新增或替换 Meshy 资产后，必须在场景/运行时核验「直立不倒、脚底不陷地、前进朝向 `+Z`、头/手挂件在全部动作形态下正位可见」。
+- **严禁在 Meshy 之外二次减面（铁律 8，2026-12-21 绝对红线）**：模型在 Meshy 生成/重拓扑（`智能拓扑` / `remesh`）完成后，**严禁**再于 Blender（`DECIMATE` / `remove_doubles` / `TRIANGULATE`）或 Unity（`DecimateByVertexClustering`）执行任何额外减面！二次减面会彻底破坏轮廓与 UV（导致"面目全非"）。若需更低面数，必须在 Meshy 端重拓扑完成。
+- **交付验收硬门禁**：每次新增或替换 Meshy 资产后，必须在场景/运行时核验「直立不倒、脚底不陷地、前进朝向 `+Z`、头/手挂件在全部动作形态下正位可见、网格未经过任何非 Meshy 二次减面」。
 
 ### ArtSource 场景资源同步铁律（绝对红线）
 - **所有场景资源、预制体、动态物体尺寸、材质、假阴影、锚点和预览表现的新增或修改，必须同步更新 `Stage1ArtSceneBuilder.BuildStage1ArtScene`（编辑器菜单 `CozyMow/重建 Stage 1 场景 (Build Stage 1 Scene)`）及其调用的构建函数；禁止只手改场景或只写运行时补丁。**

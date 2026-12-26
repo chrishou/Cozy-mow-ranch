@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -8,12 +9,18 @@ namespace CozyMowRanch
     /// <summary>
     /// Live Scene-View Gizmos & Labels visualizer driven directly by Editor-placed Transforms & Trigger Zones
     /// in RanchSceneBindings (under 14_Logic_Anchors_And_Bounds). Drag any anchor in the Hierarchy to move it live!
+    /// Also ensures all rounded-square/rectangular EditableItemZone objects exist under 15_ItemDropZones_Editable
+    /// so every zone is visible, movable, scalable (X/Z), and rotatable (Y) directly in Edit Mode (NEVER overwrites user edits).
     /// </summary>
+    [ExecuteAlways]
     public class PlanDLogicGizmosDrawer : MonoBehaviour
     {
         public bool showGizmos = true;
         public bool showLabels = true;
+        public bool autoEnsureEditableZones = true;
         public RanchSceneBindings bindings;
+
+        private bool _zonesEnsured;
 
         public static readonly Vector3[] InteractionPadsP01ToP15 =
         {
@@ -68,6 +75,141 @@ namespace CozyMowRanch
             new Vector3( -6.4f, 0.25f,-25.8f), // S05
             new Vector3( -1.4f, 0.25f,-25.8f)  // S06
         };
+
+        private void OnEnable()
+        {
+            if (bindings == null) bindings = GetComponent<RanchSceneBindings>();
+            if (autoEnsureEditableZones && !_zonesEnsured)
+                EnsureEditableItemZonesExist();
+        }
+
+        /// <summary>
+        /// Strictly additive: creates missing EditableItemZone objects under 15_ItemDropZones_Editable
+        /// so every square/rectangular item zone is visible and editable (move/scale/rotate) in Edit Mode.
+        /// NEVER modifies any zone that already exists!
+        /// </summary>
+        public void EnsureEditableItemZonesExist()
+        {
+            if (bindings == null) bindings = GetComponent<RanchSceneBindings>();
+            if (bindings == null) return;
+            _zonesEnsured = true;
+
+            const string rootName = "15_ItemDropZones_Editable";
+            var existingRoot = GameObject.Find(rootName);
+            Transform root = existingRoot != null ? existingRoot.transform : null;
+            if (root == null)
+            {
+                var go = new GameObject(rootName);
+                root = go.transform;
+#if UNITY_EDITOR
+                if (!Application.isPlaying) Undo.RegisterCreatedObjectUndo(go, "Create Editable Item Drop Zones");
+#endif
+            }
+
+            var existingZones = root.GetComponentsInChildren<EditableItemZone>(true);
+            var existingSet = new HashSet<string>();
+            for (int i = 0; i < existingZones.Length; i++)
+                if (existingZones[i] != null && !string.IsNullOrEmpty(existingZones[i].zoneTag))
+                    existingSet.Add(existingZones[i].zoneTag);
+
+            bool createdAny = false;
+
+            void AddIfMissing(string objName, string tag, string label, Vector3 pos, Vector2 sizeXZ, Color col)
+            {
+                if (existingSet.Contains(tag)) return;
+                existingSet.Add(tag);
+                var zGo = new GameObject(objName);
+                zGo.transform.SetParent(root, false);
+                zGo.transform.position = new Vector3(pos.x, 0.052f, pos.z);
+                zGo.transform.rotation = Quaternion.identity;
+                zGo.transform.localScale = new Vector3(sizeXZ.x, 1f, sizeXZ.y);
+                var ez = zGo.AddComponent<EditableItemZone>();
+                ez.zoneTag = tag;
+                ez.displayLabel = label;
+                ez.idleColor = new Color(col.r, col.g, col.b, 0.92f);
+                ez.activeColor = new Color(col.r, col.g, col.b, 1.0f);
+                ez.EnsureVisualChild();
+                ez.ApplyVisualState(false, 0f, false);
+                createdAny = true;
+#if UNITY_EDITOR
+                if (!Application.isPlaying) Undo.RegisterCreatedObjectUndo(zGo, $"Create {objName}");
+#endif
+            }
+
+            Color shelfCol = Color.white;
+            Color machineCol = Color.white;
+            Color outputCol = Color.white;
+            Color troughCol = Color.white;
+            Color bayCol = Color.white;
+            Color truckCol = Color.white;
+            Color whCol = Color.white;
+
+            // 1. 6 Shop Shelves
+            if (bindings.shelfAnchors != null)
+            {
+                for (int i = 0; i < bindings.shelfAnchors.Length; i++)
+                {
+                    if (bindings.shelfAnchors[i] == null) continue;
+                    AddIfMissing($"Zone_Shelf_{i}", $"shelf_{i}", $"货架{i + 1}上架区", bindings.shelfAnchors[i].position, new Vector2(2.9f, 2.9f), shelfCol);
+                }
+            }
+
+            // 2. 3 Processing Machines + 3 Output Pallets (Machines order: 0=cheese_maker, 1=loom, 2=bakery)
+            string[] mNames = { "奶酪机", "织布机", "烘焙炉" };
+            int[] wsMap = { 2, 1, 0 }; // workshopPositions/outputPallets order: 0=Bakery, 1=Loom, 2=Cheese
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 mPos = Vector3.zero;
+                bool hasM = false;
+                if (bindings.processorVisuals != null && i < bindings.processorVisuals.Length && bindings.processorVisuals[i] != null)
+                { mPos = bindings.processorVisuals[i].position; hasM = true; }
+                else if (bindings.workshopPositions != null && wsMap[i] < bindings.workshopPositions.Length && bindings.workshopPositions[wsMap[i]] != null)
+                { mPos = bindings.workshopPositions[wsMap[i]].position; hasM = true; }
+                if (hasM)
+                    AddIfMissing($"Zone_Machine_{i}", $"machine_{i}", $"{mNames[i]}投料区", mPos + new Vector3(0f, 0f, -0.65f), new Vector2(3.3f, 3.3f), machineCol);
+
+                Vector3 oPos = Vector3.zero;
+                bool hasO = false;
+                if (bindings.outputPalletVisuals != null && i < bindings.outputPalletVisuals.Length && bindings.outputPalletVisuals[i] != null)
+                { oPos = bindings.outputPalletVisuals[i].position; hasO = true; }
+                else if (bindings.outputPallets != null && wsMap[i] < bindings.outputPallets.Length && bindings.outputPallets[wsMap[i]] != null)
+                { oPos = bindings.outputPallets[wsMap[i]].position; hasO = true; }
+                if (hasO)
+                    AddIfMissing($"Zone_Output_{i}", $"output_{i}", $"{mNames[i]}成品区", oPos, new Vector2(2.7f, 2.7f), outputCol);
+            }
+
+            // 3. 3 Animal Troughs (Pens order: 0=cow, 1=sheep, 2=chicken)
+            string[] tNames = { "牛食槽", "羊食槽", "鸡食槽" };
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 tPos = Vector3.zero;
+                bool hasT = false;
+                if (bindings.troughHayVisuals != null && i < bindings.troughHayVisuals.Length && bindings.troughHayVisuals[i] != null)
+                { tPos = bindings.troughHayVisuals[i].position; hasT = true; }
+                else if (bindings.penTroughs != null && i < bindings.penTroughs.Length && bindings.penTroughs[i] != null)
+                { tPos = bindings.penTroughs[i].position; hasT = true; }
+                else if (bindings.interactionPads != null && 3 + i < bindings.interactionPads.Length && bindings.interactionPads[3 + i] != null)
+                { tPos = bindings.interactionPads[3 + i].position; hasT = true; }
+                if (hasT)
+                    AddIfMissing($"Zone_Trough_{i}", $"trough_{i}", $"{tNames[i]}喂草区", tPos, new Vector2(3.1f, 3.1f), troughCol);
+            }
+
+            // 4. Feeder Grass Bay (P07), Warehouse (P10), Wholesale Truck (P15)
+            if (bindings.interactionPads != null)
+            {
+                if (bindings.interactionPads.Length > 6 && bindings.interactionPads[6] != null)
+                    AddIfMissing("Zone_FeederBay_P07", "feeder_bay", "皮卡装草区", bindings.interactionPads[6].position, new Vector2(3.3f, 3.3f), bayCol);
+                if (bindings.interactionPads.Length > 9 && bindings.interactionPads[9] != null)
+                    AddIfMissing("Zone_Warehouse_P10", "warehouse", "红谷仓存取区", bindings.interactionPads[9].position, new Vector2(3.1f, 3.1f), whCol);
+                if (bindings.interactionPads.Length > 14 && bindings.interactionPads[14] != null)
+                    AddIfMissing("Zone_WholesaleTruck_P15", "truck_order", "批发车装车区", bindings.interactionPads[14].position, new Vector2(3.1f, 3.1f), truckCol);
+            }
+
+#if UNITY_EDITOR
+            if (createdAny && !Application.isPlaying)
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+#endif
+        }
 
 #if UNITY_EDITOR
         private void DrawTag(Vector3 pos, string text)

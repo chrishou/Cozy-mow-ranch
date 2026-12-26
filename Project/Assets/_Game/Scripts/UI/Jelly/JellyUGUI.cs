@@ -72,14 +72,19 @@ namespace CozyMowRanch
         // ---------------------------------------------------------------- text helpers
         public static TMP_Text Text(Transform parent, string name, string content, Color color, float fontSize,
             TextAlignmentOptions align, bool outlined = false, FontStyles style = FontStyles.Bold,
-            bool autoSize = false)
+            bool autoSize = false, bool useNumberFont = false, Material customMat = null)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
             var t = go.GetComponent<TextMeshProUGUI>();
-            t.font = JellyUITheme.Font;
-            if (outlined && JellyUITheme.OutlinedMaterial != null)
-                t.fontSharedMaterial = JellyUITheme.OutlinedMaterial;
+            t.font = useNumberFont ? JellyUITheme.NumberFont : JellyUITheme.Font;
+            if (customMat != null)
+                t.fontSharedMaterial = customMat;
+            else if (outlined)
+            {
+                var mat = useNumberFont ? JellyUITheme.NumberOutlinedMaterial : JellyUITheme.OutlinedMaterial;
+                if (mat != null) t.fontSharedMaterial = mat;
+            }
             t.text = content;
             t.color = color;
             t.fontSize = fontSize;
@@ -228,7 +233,7 @@ namespace CozyMowRanch
             }
             bg.sprite = JellyUITheme.Btn;
             bg.color = tint;
-            bg.type = (!square && JellyUITheme.Btn != null && JellyUITheme.Btn.border != Vector4.zero)
+            bg.type = (JellyUITheme.Btn != null && JellyUITheme.Btn.border != Vector4.zero)
                 ? Image.Type.Sliced : Image.Type.Simple;
         }
 
@@ -298,27 +303,33 @@ namespace CozyMowRanch
             public RectTransform fillRt;
         }
 
-        /// <summary>圆角进度条（Bar 切片）：浅灰底槽 + 绿色填充，锚定左侧拉伸，零 GC 改 anchorMax。</summary>
+        /// <summary>圆角进度条（专用纤细胶囊槽 + 亮薄荷绿填充，锚定左侧拉伸，零 GC 改 anchorMax）。</summary>
         public static ProgressBar MakeProgress(Transform parent, string name, Vector2 pos, Vector2 size)
         {
-            var track = Slice(parent, name, JellyUITheme.Bar, Color.white,
+            var trackSp = JellyUITheme.ProgTrack != null ? JellyUITheme.ProgTrack : JellyUITheme.Bar;
+            var track = Slice(parent, name, trackSp, Color.white,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
             track.raycastTarget = false;
             var fillRt = Rect(track.transform, "Fill", Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
-            fillRt.offsetMin = new Vector2(6f, 6f);
-            fillRt.offsetMax = new Vector2(-6f, -6f);
+            fillRt.offsetMin = new Vector2(1.5f, 1.5f);
+            fillRt.offsetMax = new Vector2(-1.5f, -1.5f);
             fillRt.anchorMax = new Vector2(0f, 1f);
             var fill = fillRt.gameObject.AddComponent<Image>();
-            fill.sprite = JellyUITheme.Bar;
-            fill.color = JellyUITheme.GrassGreen;
+            bool hasProgFill = JellyUITheme.ProgFill != null;
+            fill.sprite = hasProgFill ? JellyUITheme.ProgFill : JellyUITheme.Bar;
+            fill.color = hasProgFill ? Color.white : JellyUITheme.GrassGreen;
             fill.type = Image.Type.Sliced;
             fill.raycastTarget = false;
+            fill.enabled = false;
             return new ProgressBar { fill = fill, fillRt = fillRt };
         }
 
         public static void SetProgress(ref ProgressBar bar, float ratio)
         {
             ratio = Mathf.Clamp01(ratio);
+            bool visible = ratio > 0.001f;
+            if (bar.fill != null && bar.fill.enabled != visible)
+                bar.fill.enabled = visible;
             var a = bar.fillRt.anchorMax;
             if (Mathf.Abs(a.x - ratio) > 0.001f)
                 bar.fillRt.anchorMax = new Vector2(ratio, 1f);

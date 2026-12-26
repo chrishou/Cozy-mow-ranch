@@ -1,0 +1,17 @@
+﻿=== Stage1AnimalAnimationPipeline ===
+[ANIM_NEW] Assets/Animations/Animals/Cow/Cow_Idle.anim (len=1.67s, strippedScale=0)
+[ANIM_NEW] Assets/Animations/Animals/Cow/Cow_Walk.anim (len=1.25s, strippedScale=0)
+[ANIM_NEW] Assets/Animations/Animals/Cow/Cow_Eat.anim (len=5.33s, strippedScale=0)
+[ANIM_NEW] Assets/Animations/Animals/Sheep/Sheep_Idle.anim (len=2.67s, strippedScale=0)
+[ANIM_NEW] Assets/Animations/Animals/Sheep/Sheep_Walk.anim (len=1.20s, strippedScale=0)
+[CTRL] Built Assets/_Game/Art/Models/Meshy/02_Animals/AC_Cow.controller (Idle/Walk/Eat)
+[CTRL] Built Assets/_Game/Art/Models/Meshy/02_Animals/AC_Sheep.controller (Idle/Walk)
+[MAT] Ready Assets/_Game/Art/Materials/Stage1/Mat_Meshy_Cow_Rigged.mat (512px ASTC 6x6)
+[PREFAB_UPD] PF_Meshy_Cow.prefab -> 03_Cow_Rigged.fbx (span=1.00m, ctrl=AC_Cow)
+[PREFAB_UPD] PF_Meshy_Sheep.prefab -> 04_Sheep_Rigged.fbx (span=1.00m, ctrl=AC_Sheep)
+[DELETED_DUP] Assets/_Game/Art/Models/Meshy/02_Animals/03_Cow_Idle.fbx (freed 6835 KB)
+[DELETED_DUP] Assets/_Game/Art/Models/Meshy/02_Animals/03_Cow_Walk.fbx (freed 6827 KB)
+[DELETED_DUP] Assets/_Game/Art/Models/Meshy/02_Animals/03_Cow_Eat.fbx (freed 7002 KB)
+[DELETED_DUP] Assets/_Game/Art/Models/Meshy/02_Animals/04_Sheep_Idle.fbx (freed 2455 KB)
+[DELETED_DUP] Assets/_Game/Art/Models/Meshy/02_Animals/04_Sheep_Walk.fbx (freed 2398 KB)
+[SUMMARY] Freed 24.92 MB of duplicate animal motion FBXs.

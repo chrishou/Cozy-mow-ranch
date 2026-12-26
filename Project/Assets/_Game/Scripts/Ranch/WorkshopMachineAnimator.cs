@@ -20,9 +20,11 @@ namespace CozyMowRanch
         [SerializeField] private Transform animTarget;
         [SerializeField] private ParticleSystem steamParticles;
         [SerializeField] private Renderer ovenGlowRenderer;
+        [SerializeField] private Transform rotatingSubPart; // D02 wheel/roller or D03 crank
 
         private bool _isWorking;
         private float _phase;
+        private float _fxTimer;
         private Vector3 _basePos;
         private Vector3 _baseScale = Vector3.one;
         private Quaternion _baseRot = Quaternion.identity;
@@ -96,11 +98,11 @@ namespace CozyMowRanch
 
             if (kind == WorkshopMachineAnimKind.BakeryOven)
             {
-                // D01: Q-elastic breathing scale (Scale Y: 1.0->1.06, X/Z: 1.0->0.97, period 0.45s) + warm orange glow flicker
+                // D01: Q-elastic breathing squash & stretch (±18% Y, period 0.45s) + warm orange glow flicker + smoke puffs
                 _phase += dt * (Mathf.PI * 2f / 0.45f);
                 float s01 = 0.5f + 0.5f * Mathf.Sin(_phase);
-                float sy = Mathf.Lerp(1.0f, 1.06f, s01);
-                float sxz = Mathf.Lerp(1.0f, 0.97f, s01);
+                float sy = Mathf.Lerp(1.0f, 1.18f, s01);
+                float sxz = Mathf.Lerp(1.0f, 0.91f, s01);
                 animTarget.localScale = new Vector3(_baseScale.x * sxz, _baseScale.y * sy, _baseScale.z * sxz);
                 if (ovenGlowRenderer != null)
                 {
@@ -109,25 +111,39 @@ namespace CozyMowRanch
                     _glowBlock.SetColor(BaseColorId, Color.Lerp(GlowDim, GlowBright, 0.45f + 0.55f * flicker));
                     ovenGlowRenderer.SetPropertyBlock(_glowBlock);
                 }
+                _fxTimer -= dt;
+                if (_fxTimer <= 0f)
+                {
+                    _fxTimer = 0.55f;
+                    RanchVfxController.Instance.PlayOvenSmokePuff(animTarget.position);
+                }
             }
             else if (kind == WorkshopMachineAnimKind.LoomMachine)
             {
-                // D02: Rhythmic left-right tilt (Rot Z: +-2 deg + subtle Y bounce, period 0.35s)
+                // D02: Rhythmic tilt (±3.5 deg) + spool bounce + optional roller/wheel spin
                 _phase += dt * (Mathf.PI * 2f / 0.35f);
                 float s = Mathf.Sin(_phase);
-                float bounce = Mathf.Abs(s) * 0.045f;
+                float bounce = Mathf.Abs(s) * 0.065f;
                 animTarget.localPosition = new Vector3(_basePos.x, _basePos.y + bounce, _basePos.z);
-                animTarget.localRotation = _baseRot * Quaternion.Euler(0f, 0f, s * 2.0f);
+                animTarget.localRotation = _baseRot * Quaternion.Euler(0f, 0f, s * 3.5f);
+                if (rotatingSubPart != null) rotatingSubPart.Rotate(240f * dt, 0f, 0f, Space.Self);
             }
             else
             {
-                // D03: Cheese vat rhythmic squash-and-bounce (stirring pulse, period 0.40s)
+                // D03: Cheese vat rhythmic squash-and-bounce (+12% Y, period 0.40s) + optional crank spin + golden bubbles
                 _phase += dt * (Mathf.PI * 2f / 0.40f);
                 float s01 = 0.5f + 0.5f * Mathf.Sin(_phase);
-                float sy = Mathf.Lerp(1.0f, 1.07f, s01);
-                float sxz = Mathf.Lerp(1.0f, 0.96f, s01);
-                animTarget.localPosition = new Vector3(_basePos.x, _basePos.y + s01 * 0.04f, _basePos.z);
+                float sy = Mathf.Lerp(1.0f, 1.12f, s01);
+                float sxz = Mathf.Lerp(1.0f, 0.94f, s01);
+                animTarget.localPosition = new Vector3(_basePos.x, _basePos.y + s01 * 0.05f, _basePos.z);
                 animTarget.localScale = new Vector3(_baseScale.x * sxz, _baseScale.y * sy, _baseScale.z * sxz);
+                if (rotatingSubPart != null) rotatingSubPart.Rotate(0f, 200f * dt, 0f, Space.Self);
+                _fxTimer -= dt;
+                if (_fxTimer <= 0f)
+                {
+                    _fxTimer = 0.48f;
+                    RanchVfxController.Instance.PlayCheeseBubble(animTarget.position);
+                }
             }
         }
     }

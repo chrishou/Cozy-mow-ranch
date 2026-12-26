@@ -18,6 +18,7 @@ namespace CozyMowRanch
     {
         RanchGameManager _gm;
         DailySummaryPopup _daily;
+        StaffPopup _staff;
         TalentUpgradePopup _talent;
         PenUpgradePopup _pen;
         TourBusBoostPopup _bus;
@@ -25,7 +26,8 @@ namespace CozyMowRanch
         int _dailyShownDay = -1;
 
         public bool AnyPopupOpen =>
-            (_daily != null && _daily.IsOpen) || (_talent != null && _talent.IsOpen)
+            (_daily != null && _daily.IsOpen) || (_staff != null && _staff.IsOpen)
+            || (_talent != null && _talent.IsOpen)
             || (_pen != null && _pen.IsOpen) || (_bus != null && _bus.IsOpen)
             || (_offline != null && _offline.IsOpen);
 
@@ -39,9 +41,10 @@ namespace CozyMowRanch
             canvas.sortingOrder = 100; // 永远盖在 3D 场景与主 HUD(10) 之上
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            // 2026-12-22 1080×2400 全量红线基准：Match Width Or Height, Match = 1.0
+            scaler.referenceResolution = new Vector2(1080f, 2400f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.matchWidthOrHeight = 1.0f;
             var host = go.GetComponent<JellyPopupHost>();
             host.Init(gm);
             return host;
@@ -51,12 +54,15 @@ namespace CozyMowRanch
         {
             _gm = gm;
             var t = (Transform)transform;
-            _daily = BasePopupView.Create<DailySummaryPopup>(t, "DailySummaryPopup", new Vector2(860f, 780f));
-            _talent = BasePopupView.Create<TalentUpgradePopup>(t, "TalentUpgradePopup", new Vector2(860f, 900f));
-            _pen = BasePopupView.Create<PenUpgradePopup>(t, "PenUpgradePopup", new Vector2(900f, 1150f)); // 宽 900，左右各留 ≥90px
+            _daily = BasePopupView.Create<DailySummaryPopup>(t, "DailySummaryPopup", new Vector2(848f, 780f));
+            _staff = BasePopupView.Create<StaffPopup>(t, "StaffPopup", new Vector2(848f, 1420f));
+            // UI_Redline_03：内容宽 784px + 左右内边距各 32px = 卡片总宽 848px
+            _talent = BasePopupView.Create<TalentUpgradePopup>(t, "TalentUpgradePopup", new Vector2(848f, 1520f));
+            _pen = BasePopupView.Create<PenUpgradePopup>(t, "PenUpgradePopup", new Vector2(860f, 1180f));
             _bus = BasePopupView.Create<TourBusBoostPopup>(t, "TourBusBoostPopup", new Vector2(860f, 860f));
             _offline = BasePopupView.Create<OfflineEarningsPopup>(t, "OfflineEarningsPopup", new Vector2(860f, 720f));
             _daily.Attach(gm);
+            _staff.Attach(gm);
             _talent.Attach(gm);
             _pen.Attach(gm);
             _bus.Attach(gm);
@@ -70,6 +76,7 @@ namespace CozyMowRanch
 
             // 1. 模态驱动弹窗：gm 状态为唯一真相源，弹窗关闭统一回写 gm
             if (_gm.ActiveModal == RanchModalType.PenExpand) _pen.SetPenKey(_gm.ActivePenKey);
+            SyncModal(_staff, _gm.ActiveModal == RanchModalType.Staff, () => _gm.CloseModal());
             SyncModal(_talent, _gm.ActiveModal == RanchModalType.Talent, () => _gm.CloseModal());
             SyncModal(_bus, _gm.ActiveModal == RanchModalType.Ad && _gm.PendingAdSlot == "tour_bus", () => _gm.CloseModal());
             SyncModal(_pen, _gm.ActiveModal == RanchModalType.PenExpand, () => _gm.CloseModal());
@@ -107,6 +114,7 @@ namespace CozyMowRanch
         public static bool IsPopupModal(RanchGameManager gm)
         {
             if (gm == null) return false;
+            if (gm.ActiveModal == RanchModalType.Staff) return true;
             if (gm.ActiveModal == RanchModalType.Talent) return true;
             if (gm.ActiveModal == RanchModalType.Ad && gm.PendingAdSlot == "tour_bus") return true;
             if (gm.ActiveModal == RanchModalType.PenExpand) return true;

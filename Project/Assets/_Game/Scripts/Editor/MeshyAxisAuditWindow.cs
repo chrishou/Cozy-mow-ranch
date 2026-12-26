@@ -35,7 +35,9 @@ namespace CozyMowRanch.Editor
             { "A11_ConicalHaystack", 180f }, { "E03_ShopShell", 180f },
             { "F01_RideOnMower", 90f }, { "F02_CombineHarvester", 90f }, { "F06_GrassPickup", 180f },
             { "D01_BakeryOven", 180f }, { "D02_LoomMachine", 180f }, { "D03_CheeseMachine", 180f },
-            { "E02_TractorBarn", 180f }, { "E04_ShopShelf", 180f }, { "E13_BlueGarage", 180f }
+            { "E02_TractorBarn", 180f }, { "E04_ShopShelf", 180f }, { "E13_BlueGarage", 180f },
+            { "G01_Hat_Cashier", 0f }, { "G01_Hat_Chicken", 0f }, { "G01_Hat_Cow", 0f },
+            { "G01_Hat_Mechanic", 0f }, { "G01_Hat_Sheep", 0f }, { "A10_AppleTree", 0f }
         };
 
         private sealed class Row

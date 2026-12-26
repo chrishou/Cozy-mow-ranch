@@ -41,6 +41,13 @@ namespace CozyMowRanch.Editor
             new AssetSpec { Id = "F01_RideOnMower",      PrefabName = "PF_F01_RideOnMower",      TexSize = 512, BudgetTris = 2400, TargetMeters = new Vector3(0f, 0f, 2.2f),     YawDeg = 90f,  OutlineWidth = 0.012f, IsStatic = false, CastShadows = true  },
             new AssetSpec { Id = "F02_CombineHarvester", PrefabName = "PF_F02_CombineHarvester", TexSize = 512, BudgetTris = 2800, TargetMeters = new Vector3(0f, 0f, 3.8f),     YawDeg = 90f,  OutlineWidth = 0.012f, IsStatic = false, CastShadows = true  },
             new AssetSpec { Id = "B10_LanternPost",      PrefabName = "PF_B10_LanternPost",      TexSize = 512, BudgetTris = 160,  TargetMeters = new Vector3(0f, 3.2f, 0f),     YawDeg = 180f, OutlineWidth = 0.000f, IsStatic = true,  CastShadows = false },
+            // Batch 1 (2026-12-20 100% Meshy Rule): pre-calibrated +Z in Blender, AO-baked pure Albedo + Rule 7 Sockets
+            new AssetSpec { Id = "G01_Hat_Cashier",      PrefabName = "PF_G01_Hat_Cashier",      TexSize = 256, BudgetTris = 160,  TargetMeters = new Vector3(0f, 0f, 0.42f),    YawDeg = 0f,   OutlineWidth = 0.008f, IsStatic = false, CastShadows = false },
+            new AssetSpec { Id = "G01_Hat_Chicken",      PrefabName = "PF_G01_Hat_Chicken",      TexSize = 256, BudgetTris = 160,  TargetMeters = new Vector3(0f, 0f, 0.42f),    YawDeg = 0f,   OutlineWidth = 0.008f, IsStatic = false, CastShadows = false },
+            new AssetSpec { Id = "G01_Hat_Cow",          PrefabName = "PF_G01_Hat_Cow",          TexSize = 256, BudgetTris = 160,  TargetMeters = new Vector3(0f, 0f, 0.42f),    YawDeg = 0f,   OutlineWidth = 0.008f, IsStatic = false, CastShadows = false },
+            new AssetSpec { Id = "G01_Hat_Mechanic",     PrefabName = "PF_G01_Hat_Mechanic",     TexSize = 256, BudgetTris = 240,  TargetMeters = new Vector3(0f, 0f, 0.42f),    YawDeg = 0f,   OutlineWidth = 0.008f, IsStatic = false, CastShadows = false },
+            new AssetSpec { Id = "G01_Hat_Sheep",        PrefabName = "PF_G01_Hat_Sheep",        TexSize = 256, BudgetTris = 140,  TargetMeters = new Vector3(0f, 0f, 0.42f),    YawDeg = 0f,   OutlineWidth = 0.008f, IsStatic = false, CastShadows = false },
+            new AssetSpec { Id = "A10_AppleTree",        PrefabName = "PF_A10_AppleTree",        TexSize = 512, BudgetTris = 280,  TargetMeters = new Vector3(0f, 2.6f, 0f),     YawDeg = 0f,   OutlineWidth = 0.000f, IsStatic = true,  CastShadows = true  },
         };
 
         // Disabled MenuItem per AGENTS.md rule: use incremental in-place edits only
@@ -595,23 +602,12 @@ namespace CozyMowRanch.Editor
             // Preserve native upright axis rotation by multiplying Yaw * fbxRotation
             model.transform.localRotation = Quaternion.Euler(0f, spec.YawDeg, 0f) * model.transform.localRotation;
 
-            // Count tris and decimate only if >15% over budget AND >120 tris (Meshy minimum remesh is 100 tris; keep 100-tri UVs intact)
-            int maxAllowed = Mathf.Max(120, Mathf.CeilToInt(spec.BudgetTris * 1.15f));
+            // IRON LAW 8 (2026-12-21): ZERO extra decimation outside Meshy! Keep native Meshy mesh intact.
             var mfs = model.GetComponentsInChildren<MeshFilter>(true);
             foreach (var mf in mfs)
             {
                 if (mf.sharedMesh == null) continue;
-                int tris = mf.sharedMesh.triangles.Length / 3;
-                if (tris > maxAllowed)
-                {
-                    Mesh decimated = DecimateByVertexClustering(mf.sharedMesh, spec.BudgetTris);
-                    string meshPath = $"{MeshesDir}/{spec.Id}_Decimated.asset";
-                    if (File.Exists(meshPath)) AssetDatabase.DeleteAsset(meshPath);
-                    AssetDatabase.CreateAsset(decimated, meshPath);
-                    mf.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-                    tris = mf.sharedMesh.triangles.Length / 3;
-                }
-                actualTris += tris;
+                actualTris += mf.sharedMesh.triangles.Length / 3;
             }
 
             // Compute bounds and scale to metric TargetMeters
@@ -846,6 +842,77 @@ namespace CozyMowRanch.Editor
             // AGENTS.md 铁律：严禁经任何入口整体重建 Stage1_Ranch.scene（会洗掉手动调好的布局）。
             // 仅重建 B10 预制体；如需把新灯笼放进场景，请在场景里手动增量替换。
             Debug.Log($"[Stage1AssetPipeline] Rebuilt PF_B10_LanternPost with Mat_LanternGlass + Rule-7 Sockets (tris={tris}). 场景未动：请手动拖入新预制体。");
+        }
+
+        [MenuItem("CozyMow/增量更新 Batch1 Meshy 预制体 (F02拆件+5顶职业帽+A10苹果树)")]
+        public static void IncrementalUpdateBatch1Meshy()
+        {
+            Directory.CreateDirectory(ModelsDir);
+            Directory.CreateDirectory(MaterialsDir);
+            Directory.CreateDirectory(MeshesDir);
+            Directory.CreateDirectory(PrefabsDir);
+
+            string[] batchIds =
+            {
+                "F02_CombineHarvester",
+                "G01_Hat_Cashier",
+                "G01_Hat_Chicken",
+                "G01_Hat_Cow",
+                "G01_Hat_Mechanic",
+                "G01_Hat_Sheep",
+                "A10_AppleTree",
+            };
+
+            AssetDatabase.Refresh();
+            var sb = new StringBuilder();
+            sb.AppendLine("ID | PrefabPath | ActualTris | BudgetTris | Status");
+
+            foreach (string id in batchIds)
+            {
+                var spec = Array.Find(Specs, s => s.Id == id);
+                if (string.IsNullOrEmpty(spec.Id)) continue;
+
+                string albedoPath = $"{ModelsDir}/{spec.Id}_Albedo.png";
+                var tImp = AssetImporter.GetAtPath(albedoPath) as TextureImporter;
+                if (tImp != null)
+                {
+                    tImp.sRGBTexture = true;
+                    tImp.mipmapEnabled = false;
+                    tImp.isReadable = false;
+                    tImp.wrapMode = TextureWrapMode.Clamp;
+                    tImp.maxTextureSize = spec.TexSize;
+                    SetPlatformAstc(tImp, "Android", spec.TexSize);
+                    SetPlatformAstc(tImp, "WebGL", spec.TexSize);
+                    SetPlatformAstc(tImp, "iPhone", spec.TexSize);
+                    tImp.SaveAndReimport();
+                }
+
+                string fbxPath = $"{ModelsDir}/{spec.Id}.fbx";
+                var mImp = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+                if (mImp != null)
+                {
+                    mImp.bakeAxisConversion = true;
+                    mImp.meshCompression = ModelImporterMeshCompression.Off;
+                    mImp.isReadable = false;
+                    mImp.materialImportMode = ModelImporterMaterialImportMode.None;
+                    mImp.importAnimation = false;
+                    mImp.SaveAndReimport();
+                }
+
+                if (!File.Exists(fbxPath))
+                {
+                    sb.AppendLine($"{spec.Id} | MISSING | 0 | {spec.BudgetTris} | SKIPPED");
+                    continue;
+                }
+
+                string prefabPath = BuildNormalizedPrefab(spec, fbxPath, albedoPath, out int actualTris);
+                string status = actualTris <= Mathf.CeilToInt(spec.BudgetTris * 1.15f) ? "PASS" : "OVER_BUDGET";
+                sb.AppendLine($"{spec.Id} | {prefabPath} | {actualTris} | {spec.BudgetTris} | {status}");
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Stage1AssetPipeline.IncrementalUpdateBatch1Meshy]\n" + sb.ToString());
         }
 
         private static Bounds CalculateBounds(GameObject go)

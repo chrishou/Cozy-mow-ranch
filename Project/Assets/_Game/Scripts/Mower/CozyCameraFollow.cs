@@ -25,6 +25,11 @@ namespace CozyMowRanch
         [SerializeField] private float northStaticBiasZ = 0.8f;
         [SerializeField] private float xDeadzone = 0.6f;
         [SerializeField] private float smoothTime = 0.22f;
+        [SerializeField] private float minFocusX = -13.0f;
+        [SerializeField] private float maxFocusX = 13.0f;
+        [Tooltip("Scheme B south camera bound (-32.0m gives full sidewalk & street visibility above the 4-card bottom bar).")]
+        [SerializeField] private float minFocusZ = -32.0f;
+        [SerializeField] private float maxFocusZ = 26.5f;
 
         private Camera _cam;
         private int _zoomTier = 1; // Default: Medium (14.5m @ 49 deg)
@@ -43,6 +48,11 @@ namespace CozyMowRanch
         private bool _bottomSheetOpen;
         private bool _hasSheetFocus;
         private Vector3 _sheetFocusPos;
+
+        // Micro-shake trauma (0..1) + mowing flow gentle zoom breath (0 GC)
+        private float _trauma;
+        private float _shakeClock;
+        private float _flowIntensity;
 
         public int ZoomTier => _zoomTier;
         public bool IsWideMode => _zoomTier == 2;
@@ -102,6 +112,18 @@ namespace CozyMowRanch
             _sheetFocusPos = focusWorldPos;
         }
 
+        /// <summary>Adds punchy damped screen micro-shake (0..1) without disrupting portrait readability.</summary>
+        public void AddTrauma(float amount)
+        {
+            _trauma = Mathf.Clamp01(_trauma + Mathf.Max(0f, amount));
+        }
+
+        /// <summary>Smoothly widens camera slightly (+0.55m max) during high-flow continuous mowing streaks.</summary>
+        public void SetMowFlowIntensity(float flow01)
+        {
+            _flowIntensity = Mathf.Clamp01(flow01);
+        }
+
         private void LateUpdate()
         {
             if (target == null) return;
@@ -118,7 +140,8 @@ namespace CozyMowRanch
             // - Entering grass meadow (mowing): smoothly zoom OUT +12% (~+1.8m..+2.2m) for sweeping mowing satisfaction
             // - Entering retail shop (stocking/cashier): smoothly zoom IN -10% for intimate cozy shelf/customer detail
             float zoneMult = inMower ? 1.13f : (inShop ? 0.90f : 1.0f);
-            float desiredWidth = TierWidths[_zoomTier] * zoneMult;
+            float flowExtra = inMower ? (_flowIntensity * 0.55f) : 0f;
+            float desiredWidth = TierWidths[_zoomTier] * zoneMult + flowExtra;
             float desiredPitch = TierPitches[_zoomTier] + (inMower ? 1.5f : (inShop ? -1.5f : 0f));
             _curVisibleWidth = Mathf.Lerp(_curVisibleWidth, desiredWidth, Mathf.Clamp01(4.5f * dt));
             _curPitchDeg = Mathf.Lerp(_curPitchDeg, desiredPitch, Mathf.Clamp01(4.5f * dt));
@@ -149,8 +172,8 @@ namespace CozyMowRanch
                 desiredFocus = new Vector3(basePos.x, 0f, basePos.z - 3.2f);
             }
 
-            desiredFocus.x = Mathf.Clamp(desiredFocus.x, -13.0f, 13.0f);
-            desiredFocus.z = Mathf.Clamp(desiredFocus.z, -22.0f, 26.5f);
+            desiredFocus.x = Mathf.Clamp(desiredFocus.x, minFocusX, maxFocusX);
+            desiredFocus.z = Mathf.Clamp(desiredFocus.z, minFocusZ, maxFocusZ);
 
             // SmoothDamp both focus and camera position (0.22s smoothTime) for silky wobble-free motion
             _lookFocus = Vector3.SmoothDamp(_lookFocus, desiredFocus, ref _lookVel, smoothTime);
@@ -166,6 +189,18 @@ namespace CozyMowRanch
 
             transform.position = Vector3.SmoothDamp(transform.position, desiredCamPos, ref _camVel, smoothTime);
             transform.LookAt(_lookFocus + new Vector3(0f, 0.4f, 0f));
+
+            // Apply high-frequency damped micro-shake purely as a post-LookAt screen-plane nudge
+            if (_trauma > 0.001f)
+            {
+                _shakeClock += dt * 42f;
+                float shake = _trauma * _trauma;
+                float amp = shake * 0.22f;
+                float ox = Mathf.Sin(_shakeClock * 1.17f) * amp;
+                float oy = Mathf.Cos(_shakeClock * 1.63f) * amp * 0.85f;
+                transform.position += transform.right * ox + transform.up * oy;
+                _trauma = Mathf.Max(0f, _trauma - dt * 3.8f);
+            }
         }
     }
 }

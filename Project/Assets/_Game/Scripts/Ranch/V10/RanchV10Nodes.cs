@@ -16,6 +16,10 @@ namespace CozyMowRanch
         public readonly Transform[] GrassAnchors = new Transform[RanchV10Rules.CropPlotCount];
         public readonly Bounds[] SubPlotBounds = new Bounds[RanchV10Rules.PlotGroupCount * RanchV10Rules.PlotsPerGroup];
         public readonly Transform[] CanteenLevels = new Transform[4];
+        public Transform ConstructionSiteCanteen { get; private set; }
+        public Transform ConstructionSiteBakery { get; private set; }
+        public Transform ConstructionSiteLoom { get; private set; }
+        public Transform ConstructionSiteCheese { get; private set; }
         public Transform CashZone { get; private set; }
         public Transform Canteen { get; private set; }
         public Transform WaterwheelPivot { get; private set; }
@@ -45,6 +49,10 @@ namespace CozyMowRanch
             CashZone = Find(BindingRoot + "/Zones/Zone_Cash_Shop");
             Canteen = Find(CanteenRoot);
             for (int i = 0; i < 4; i++) CanteenLevels[i] = Find(CanteenRoot + "/Canteen_Lv" + (i + 1));
+            ConstructionSiteCanteen = FindOptional(CanteenRoot + "/ConstructionSite_Canteen");
+            ConstructionSiteBakery = FindOptional("03_Animal_Pens_And_Workshops/Pipeline_Chicken/ConstructionSite_Bakery");
+            ConstructionSiteLoom = FindOptional("03_Animal_Pens_And_Workshops/Pipeline_Sheep/ConstructionSite_Loom");
+            ConstructionSiteCheese = FindOptional("03_Animal_Pens_And_Workshops/Pipeline_Cow/ConstructionSite_Cheese");
 
             for (int g = 0; g < RanchV10Rules.PlotGroupCount; g++)
             {
@@ -120,6 +128,16 @@ namespace CozyMowRanch
                 MissingNodeCount++;
                 return null;
             }
+            return found;
+        }
+
+        private Transform FindOptional(string path)
+        {
+            int split = path.IndexOf('/');
+            string rootName = split >= 0 ? path.Substring(0, split) : path;
+            GameObject root = GameObject.Find(rootName);
+            Transform found = root == null ? null : root.transform;
+            if (found != null && split >= 0) found = found.Find(path.Substring(split + 1));
             return found;
         }
 

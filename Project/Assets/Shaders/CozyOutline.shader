@@ -67,7 +67,7 @@ Shader "CozyMow/CozyOutline"
                 float3 normalWS = normalize(TransformObjectToWorldNormal(extrudeNormalOS));
 
                 float camDist = distance(_WorldSpaceCameraPos, posWS);
-                float distFactor = clamp(camDist / 28.0, 0.65, 1.35);
+                float distFactor = clamp(camDist / 24.0, 0.72, 1.45);
                 posWS += normalWS * (_OutlineWidth * distFactor);
 
                 // View-space Z-Bias pushes backfaces slightly away from camera so interior creases never poke through
