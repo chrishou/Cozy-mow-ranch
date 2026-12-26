@@ -1191,11 +1191,11 @@ def build_shop_shelter(ao_jobs):
 
 def build_creek_meshes(ao_jobs):
     """Builds exact world-space S-curve creek water ribbon (5-strip smooth flowing surface + Socket_FlowCenter!) + sandy banks."""
-    # 1. Creek Water Ribbon (5 verts across x 64 segments along X=-24..24, strict +Z normal, embedded Socket_FlowCenter so Unity keeps orientation!)
+    # 1. Creek Water Ribbon (5 verts across x 56 segments along X=-18..18 flush with map border, strict +Z normal, embedded Socket_FlowCenter!)
     reset_scene()
     bm = bmesh.new()
-    segs_x = 64
-    x_min, x_max = -24.0, 24.0
+    segs_x = 56
+    x_min, x_max = -18.0, 18.0
     v_fracs = (0.0, 0.22, 0.50, 0.78, 1.0)
     z_profile = (0.088, 0.102, 0.108, 0.102, 0.088)
     rows = []
@@ -1218,8 +1218,8 @@ def build_creek_meshes(ao_jobs):
             # Winding order for strict +Z (upward) normal when bx decreases from r0 to r1: (r0[k], r0[k+1], r1[k+1], r1[k])
             f = bm.faces.new((r0[k], r0[k + 1], r1[k + 1], r1[k]))
             f.smooth = True
-            u0 = t0 * 16.0
-            u1 = t1 * 16.0
+            u0 = t0 * 12.0
+            u1 = t1 * 12.0
             f.loops[0][uv_layer].uv = (u0, v_fracs[k])
             f.loops[1][uv_layer].uv = (u0, v_fracs[k + 1])
             f.loops[2][uv_layer].uv = (u1, v_fracs[k + 1])
@@ -1312,70 +1312,35 @@ def build_shared_kit(ao_jobs):
     m = b.join_mesh("MeshBody")
     export_asset("V10_Pallet", [m], sockets={"Socket_Cargo": (0, 0, 0.14)}, tex_size=256, ao_preset="warm", ao_strength=0.45, ao_dist=0.25, ao_jobs=ao_jobs)
 
-    # 2. V10_Crop_Wheat (2.6m x 4.6m seamless modular dense golden wheat wave tile: 3 lush rows x 8 overlapping multi-stalk sheaves = 24 dense sheaves, ~350 Tris!)
+    # 2. V10_Crop_Wheat (2.6m x 4.6m low-profile plowed farmland soil bed — ZERO rigid spikes blocking mowed grass stubble! Real swaying grass comes from 09_GrassField_Instanced / RanchGrassSystem!)
     reset_scene()
     b = MeshBuilder("V10_Crop_Wheat")
-    # Slim recessed furrow soil bed (subtle dark brown peeking between thick golden rows — zero raised flower-pot rim!)
-    b.box((2.52, 4.52, 0.025), (0, 0, 0.012), color="soil_dark")
-    rng = random.Random(101)
+    b.box((2.54, 4.54, 0.022), (0, 0, 0.011), color="soil_dark")
     for row in range(3):
-        rx = -0.84 + row * 0.84
-        for col_i in range(8):
-            cy = -1.96 + col_i * 0.56
-            h_main = rng.uniform(0.96, 1.24)
-            # 3 overlapping splayed golden wheat sheaf pyramids per clump -> lush continuous golden wave!
-            b.pyramid_tuft(0.54, 0.48, h_main * 0.68, (rx + rng.uniform(-0.05, 0.05), cy, 0.02),
-                           rot=(0, 0, rng.uniform(-18, 18)), lean=(rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08)), color="wheat_stem")
-            b.pyramid_tuft(0.48, 0.44, h_main, (rx - 0.14 + rng.uniform(-0.04, 0.04), cy + 0.08, 0.02),
-                           rot=(0, 0, rng.uniform(-25, 25)), lean=(-0.14 + rng.uniform(-0.05, 0.05), 0.10), color="wheat_gold")
-            b.pyramid_tuft(0.46, 0.44, h_main * 1.04, (rx + 0.14 + rng.uniform(-0.04, 0.04), cy - 0.08, 0.02),
-                           rot=(0, 0, rng.uniform(-25, 25)), lean=(0.14 + rng.uniform(-0.05, 0.05), -0.10), color="wheat_light" if (row + col_i) % 2 == 0 else "wheat_gold")
+        rx = -0.82 + row * 0.82
+        b.box((0.52, 4.38, 0.020), (rx, 0, 0.024), color="soil_warm")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_Crop_Wheat", [m], sockets={}, tex_size=256, ao_preset="warm", ao_strength=0.34, ao_dist=0.35, ao_jobs=ao_jobs)
+    export_asset("V10_Crop_Wheat", [m], sockets={}, tex_size=128, skip_ao=True)
 
-    # 3. V10_Crop_Clover (2.6m x 4.6m seamless modular dense emerald mowable pasture grass/clover tile: 3 lush rows x 8 dense 4-blade grass clumps = ~396 Tris!)
+    # 3. V10_Crop_Clover (2.6m x 4.6m low-profile fertile pasture furrow bed — pairs cleanly underneath 09_GrassField_Instanced!)
     reset_scene()
     b = MeshBuilder("V10_Crop_Clover")
-    b.box((2.52, 4.52, 0.025), (0, 0, 0.012), color="soil_dark")
-    rng = random.Random(102)
+    b.box((2.54, 4.54, 0.022), (0, 0, 0.011), color="soil_dark")
     for row in range(3):
-        rx = -0.84 + row * 0.84
-        for col_i in range(8):
-            cy = -1.96 + col_i * 0.56
-            h0 = rng.uniform(0.68, 0.88)
-            # 4 splayed vibrant emerald & sunlit-lime grass blades per clump -> unmistakable thick mowable grass!
-            b.pyramid_tuft(0.52, 0.48, h0 * 0.90, (rx - 0.14, cy + 0.09, 0.02),
-                           rot=(0, 0, rng.uniform(0, 45)), lean=(-0.16, 0.10), color="clover_mid")
-            b.pyramid_tuft(0.50, 0.46, h0 * 1.02, (rx + 0.14, cy - 0.09, 0.02),
-                           rot=(0, 0, rng.uniform(20, 75)), lean=(0.16, -0.10), color="clover_hi")
-            b.pyramid_tuft(0.46, 0.44, h0 * 0.84, (rx + 0.06, cy + 0.14, 0.02),
-                           rot=(0, 0, rng.uniform(-30, 30)), lean=(0.08, 0.15), color="leaf_green")
-            b.pyramid_tuft(0.44, 0.44, h0 * 0.96, (rx - 0.06, cy - 0.12, 0.02),
-                           rot=(0, 0, rng.uniform(-45, 45)), lean=(-0.08, -0.14), color="clover_hi" if (row + col_i) % 2 == 0 else "clover_mid")
+        rx = -0.82 + row * 0.82
+        b.box((0.52, 4.38, 0.020), (rx, 0, 0.024), color="clover_mid")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_Crop_Clover", [m], sockets={}, tex_size=256, ao_preset="warm", ao_strength=0.34, ao_dist=0.32, ao_jobs=ao_jobs)
+    export_asset("V10_Crop_Clover", [m], sockets={}, tex_size=128, skip_ao=True)
 
-    # 4. V10_Crop_Alfalfa (2.6m x 4.6m seamless modular dense emerald-and-lavender alfalfa tile: 3 lush rows x 8 clumps = ~396 Tris!)
+    # 4. V10_Crop_Alfalfa (2.6m x 4.6m low-profile rich loam furrow bed — pairs cleanly underneath 09_GrassField_Instanced!)
     reset_scene()
     b = MeshBuilder("V10_Crop_Alfalfa")
-    b.box((2.52, 4.52, 0.025), (0, 0, 0.012), color="soil_dark")
-    rng = random.Random(103)
+    b.box((2.54, 4.54, 0.022), (0, 0, 0.011), color="soil_dark")
     for row in range(3):
-        rx = -0.84 + row * 0.84
-        for col_i in range(8):
-            cy = -1.96 + col_i * 0.56
-            h0 = rng.uniform(0.74, 0.96)
-            # 2 broad fresh-green alfalfa foliage bases + 2 tall lavender-purple flower spires per clump!
-            b.pyramid_tuft(0.56, 0.50, h0 * 0.72, (rx - 0.12, cy + 0.08, 0.02),
-                           rot=(0, 0, rng.uniform(-20, 20)), lean=(-0.14, 0.08), color="alfalfa_leaf")
-            b.pyramid_tuft(0.56, 0.50, h0 * 0.74, (rx + 0.12, cy - 0.08, 0.02),
-                           rot=(0, 0, rng.uniform(15, 65)), lean=(0.14, -0.08), color="clover_mid")
-            b.pyramid_tuft(0.36, 0.36, h0 * 1.05, (rx - 0.08 + rng.uniform(-0.04, 0.04), cy - 0.06, 0.02),
-                           rot=(0, 0, rng.uniform(-25, 25)), lean=(-0.10, -0.06), color="alfalfa_bloom")
-            b.pyramid_tuft(0.34, 0.34, h0 * 1.12, (rx + 0.10 + rng.uniform(-0.04, 0.04), cy + 0.09, 0.02),
-                           rot=(0, 0, rng.uniform(-25, 25)), lean=(0.10, 0.08), color="alfalfa_hi" if (row + col_i) % 2 == 0 else "alfalfa_bloom")
+        rx = -0.82 + row * 0.82
+        b.box((0.52, 4.38, 0.020), (rx, 0, 0.024), color="soil_warm")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_Crop_Alfalfa", [m], sockets={}, tex_size=256, ao_preset="cool", ao_strength=0.34, ao_dist=0.32, ao_jobs=ao_jobs)
+    export_asset("V10_Crop_Alfalfa", [m], sockets={}, tex_size=128, skip_ao=True)
 
     # 5. V10_WildRockCluster (Crisp faceted gray stone pile + grass tufts — lean 48 Tris for WebGL budget!)
     reset_scene()

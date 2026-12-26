@@ -1,26 +1,28 @@
 资产类别,资产/Prefab命名,对应场景节点/用途,归属材质/图集,资源性质与制作状态,后续替换与备注
-核心建筑,E03_ShopShell (复用正式Meshy),南岸中轴紧凑农场商店棚（4+2固定大类架）,Mat_Stage1_E03_ShopShell,✅ 正式Meshy生成资产已复用,已替换原临时 PF_V10_ShopShelter（2200 Tris，Layer 0，配2×正式 PF_E14_VeggieCrate）
+核心建筑,E03_ShopShell (复用正式Meshy),南岸中轴紧凑农场商店棚（4+2固定大类架）,Mat_Stage1_E03_ShopShell,✅ 正式Meshy生成资产已复用,实机截图验证红白条纹敞开面正朝南（2200 Tris，Layer 0，配2×正式 PF_E14_VeggieCrate）
 核心建筑,PF_E09_StarArch (复用正式资产),北岸顶中原木五星牌坊（第二关暂代出口）,MAT_E09_StarArch,✅ 正式生成资产已复用,已替换原临时 PF_V10_Stage2Arch（384 Tris，替代原东北风车传送阵）
-清障与交互,PF_H02_CashBundle ×4 (复用正式Meshy),商店右侧翠绿收钱区绿钞堆（Zone_Cash_Shop）,Mat_Stage1_H02_CashBundle,✅ 正式Meshy生成资产已复用,已替换原临时方块绿钞（320 Tris/捆，搭配极简翠绿地框 V10_CashZone）
-动物与畜栏,PF_B09_WaterTrough ×3 (复用正式Meshy),鸡/羊/牛栏饮水槽（鸡栏0.65×）,Mat_Stage1_B09_WaterTrough,✅ 正式Meshy生成资产已复用,100 Tris/件，挂入 SubPlot_Chicken/Sheep/Cow_1
+清障与交互,H02_CashBundle ×4 (复用正式Meshy),商店右侧翠绿收钱区绿钞堆（Zone_Cash_Shop/CashSlot_1..4）,Mat_Stage1_H02_CashBundle,✅ 正式Meshy生成资产已复用,4叠错落排布于翠绿地框内（320 Tris/捆，Layer 0）
+动物与畜栏,PF_B09_WaterTrough ×3 (复用正式Meshy),鸡/羊/牛栏饮水槽（鸡栏0.65×）,Mat_Stage1_B09_WaterTrough,✅ 正式Meshy生成资产已复用,100 Tris/件，羊/牛槽调至左上可见位避免被动物遮挡
 动物与畜栏,PF_B08_ThatchAwning ×3 (复用正式Meshy),鸡/羊/牛栏 Lv.3 扩建茅草遮阳棚,Mat_Stage1_B08_ThatchAwning,✅ 正式Meshy生成资产已复用,256 Tris/件，挂入 SubPlot_Chicken/Sheep/Cow_3（初始隐藏）
+作物与可割草,09_GrassField_Instanced (原版V9/V10可割草系统),Wheat/Clover/Alfalfa三大作物田动态可割草簇,Mat_Stage1_GrassInstanced,✅ 原版GPU实例化可割草系统已恢复,已重新启用m_IsActive=1；运行态由RanchGrassSystem.InitializeV10接管，底部配48面低矮翻耕土床
+动物与畜栏,Farm Life/Fence_3 (复用工程现成白色围栏),鸡栏 Lv.1→Lv.3 正交白色木围栏,Mat_S1_AwningCream (CozyLowPolyToon),✅ 工程现成模型已复用,已替换原临时 PF_V10_FenceSeg_White（290 Tris/段，西侧留门，暖阳奶油白）
+动物与畜栏,CartoonTown/Fence_Field (复用工程现成原木围栏),羊栏/牛栏 Lv.1→Lv.3 整套带门原木围栏,CartoonTown/Colors (CozyLowPolyToon),✅ 工程现成模型已复用,已替换原临时 PF_V10_FenceSeg_Wood（538 Tris/整栏，yaw=180°门洞正朝南）
+作物与外扩,CartoonTown/Tree_Fruits_Apples (复用工程现成苹果树),东岸苹果林（2×2 丰茂苹果树群）,CartoonTown/Colors+GlossyColors (CozyLowPolyToon),✅ 工程现成模型已复用,已替换原临时 PF_V10_AppleTree（1102 Tris/棵，相比4773面A10更省面稳守100k红线）
+周边林带,CartoonTown/PineTree_Bright (复用工程现成松树),周边林带与南/北边缘圆润松树,CartoonTown/Colors (CozyLowPolyToon),✅ 工程现成模型已复用,已替换原临时 PF_V10_PineTree（298 Tris/棵×12）
+核心建筑,Farm Life/Well (复用工程现成许愿井),食堂右侧许愿井（含木棚摇把水桶）,Mat_S1_FenceCaramel+Pebble+Cream (CozyLowPolyToon),✅ 工程现成模型已复用,已替换原临时 PF_V10_WishingWell（964 Tris，4.1×贴地校准，暖木浅石明快配色）
+清障与交互,CartoonTown/StonesX2 + Farm Life/Bush1 (复用工程现成石堆灌木),外扩区与双桥头自然灰石堆与灌木荒草,CartoonTown/Colors + Mat_S1_TreeFoliage (CozyLowPolyToon),✅ 工程现成模型已复用,已替换原临时 PF_V10_WildRockCluster / WildBush（60/147 Tris，明快灰石+嫩绿灌木，零木桩绳圈）
 核心建筑,PF_V10_Canteen_Lv1,员工食堂 Lv.1（露天原木野餐角）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图 ArtSource/MeshyRefs/Batch_V10/V10_Canteen_Lv1_3View.jpg；待Meshy Multi-View替换
 核心建筑,PF_V10_Canteen_Lv2,员工食堂 Lv.2（帆布遮阳石板小棚）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图；初始隐藏；待Meshy Multi-View替换
 核心建筑,PF_V10_Canteen_Lv3,员工食堂 Lv.3（藤蔓花架露台食堂）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图；初始隐藏；待Meshy Multi-View替换
 核心建筑,PF_V10_Canteen_Lv4,员工食堂 Lv.4（暖阳红瓦天窗花园餐厅）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图；初始隐藏；待Meshy Multi-View替换
 核心建筑,PF_V10_Blacksmith,南岸露天铁匠铺（熔炉+铁砧+工具架）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,含铁砧打铁反馈位置；待出三视图走Meshy Multi-View替换
 核心建筑,PF_V10_Sawmill,南岸西侧露天锯木台（原木→木板）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,含旋转子网格 Pivot_SawBlade；待出三视图走Meshy Multi-View拆件替换
-核心建筑,PF_V10_Waterwheel,中央溪流水车（60s全图加速轻交互）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,含旋转子网格 Pivot_Wheel；待出三视图走Meshy Multi-View拆件替换
-核心建筑,PF_V10_WishingWell,食堂旁许愿井（投绿钞返建材/钻石）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,含 Pad_Well 交互点；待Meshy替换
-地形与水体,PF_V10_WoodBridge,1号左跨河木桥 / 2号右跨河木桥,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,双桥下留空碰撞体通行；待Meshy Multi-View替换
-地形与水体,PF_V10_CreekBanks,东西向 S 弯中央溪流双岸砂石过渡带,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（地形过渡占位）,后续岸边卵石可替换为 Meshy 低模鹅卵石
-作物与外扩,PF_V10_Crop_Wheat / Clover / Alfalfa,小麦/牧草/苜蓿三大可割草作物田子地块（Lv1-3）,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待替换/接入Instanced）,已按GDD图1比例放大至4.8–5.2m×9.2–9.6m并预埋 GrassBounds_* 供 RanchGrassSystem 绑定
-作物与外扩,PF_V10_AppleTree,东岸苹果林低模苹果树（~190 Tris/棵）,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy重拓扑替换）,原 Meshy PF_A10_AppleTree 为4773面超红线；待在Meshy端重拓扑压至≤300面后换回正式资产
-作物与外扩,PF_V10_PineTree,周边林带低模松树,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,待 Meshy Single-View 控面≤220面替换
-作物与外扩,PF_V10_FenceSeg_White / FenceSeg_Wood,鸡/羊/牛栏 Lv.1→Lv.3 正交可外扩围栏组件,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,严格 0°/90° 朝向；待 Meshy 围栏模块段替换
-清障与交互,PF_V10_WildRockCluster / WildBush,外扩区与桥头自然灰石堆/碎石/灌木荒草,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已替代木桩绳圈与荒地金光圈；待 Meshy Single-View 控面≤100面替换
+核心建筑,PF_V10_Waterwheel,中央溪流水车（60s全图加速轻交互）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,含 Pivot_Wheel，已修 yaw=-90° 顺东西水流方向；待Meshy Multi-View拆件替换
+地形与水体,PF_V10_WoodBridge,1号左跨河木桥 / 2号右跨河木桥,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,带护栏跨河木桥，双桥下留空碰撞体通行；待Meshy Multi-View替换
+地形与水体,PF_V10_CreekBanks,东西向 S 弯中央溪流双岸砂石过渡带,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（地形过渡占位）,已裁剪至 X=-18..18 贴齐地图左右边缘；后续岸边卵石可换 Meshy 低模
+作物与外扩,PF_V10_Crop_Wheat / Clover / Alfalfa,三大作物田低矮翻耕泥土床（48 Tris/块）,Mat_Stage1_V10_EnvAtlas,⚠️ 极简泥土田床占位（配合原版可割草）,已移除尖刺模型仅留0.035m土床，避免遮挡09_GrassField_Instanced割草短茬
 清障与交互,PF_V10_Pallet,12处员工输出木托盘（Slot_Pallet_*）,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,待 Meshy Single-View 正式 E11 木托盘替换
 交互地贴,PF_V10_PadRing / SlotFrame / CashZone(仅框),白橙交互环 / 蓝托盘框 / 翠绿收钱框,Mat_Stage1_V10_EnvAtlas,✅ 极简功能地贴框（铁律5豁免Meshy）,仅保留纯平面功能指示框体，无体积模型
 贴图与着色器,T_Map_MacroAlbedo_V10.png,V10.0 全图有机草地与纤细土路地表贴图,Mat_S1_DynamicGround,✅ 正式2D手绘地表（铁律5禁Meshy）,已清除北岸中轴泥块与羊/牛栏棕色泥地遮罩
-贴图与着色器,CozyRanch_CreekWater.shader + V10_CreekWater.fbx,全河段动态流动水体（含水车浪花）,Mat_V10_CreekWater,✅ 正式程序化流水水体（铁律5无需Meshy）,URP Mobile Forward / WebGL 2.0 单DC流动水体
-已废弃临时件,PF_V10_ShopShelter / PF_V10_Stage2Arch,旧临时商店棚与临时顶中木牌坊,已停用,🗑️ 已替换废弃（不再实例化）,已被正式 E03_ShopShell 与 PF_E09_StarArch 替换
+贴图与着色器,CozyRanch_CreekWater.shader + V10_CreekWater.fbx,全河段动态流动水体（含水车浪花）,Mat_V10_CreekWater,✅ 正式程序化流水水体（铁律5无需Meshy）,URP Mobile Forward / WebGL 2.0 单DC流动水体，已裁剪至 X=-18..18 贴齐边界
+已废弃临时件,PF_V10_ShopShelter / Stage2Arch / WishingWell / AppleTree / PineTree / FenceSeg_* / WildRock / WildBush,旧批临时占位件,已停用,🗑️ 已全部替换废弃（不再实例化）,均已替换为工程现成 Meshy / Farm Life / CartoonTown 资产

@@ -149,47 +149,49 @@
 
 # **八、2026-12-26 V10.0 改版资产复用与临时占位资源台账**
 
-> **执行原则**：严格对照云端《美术资源表》（Sheet 1 `3D资产与面数预算` + Sheet 4 `V10.0新增与废弃资产清单`），凡工程内已存在且符合 WebGL 面数红线（`≤ 100k Tris`）的正式 Meshy / Stage 1 生成资产一律优先复用；所有由 Blender 程序化生成的 `V10_*` 模型均**明确标注为【临时占位资源】**，后续待 Meshy 生成正式精模后原地替换。
+> **执行原则**：严格对照云端《美术资源表》（Sheet 1 `3D资产与面数预算` + Sheet 4 `V10.0新增与废弃资产清单`）及工程现存美术资产，优先复用工程内已有的正式 Meshy 模型、`09_GrassField_Instanced` 可割草系统及 `CozyLowPolyToon` 兼容的现成低模资源（围栏/苹果树/松树/水井/石头/灌木），保证 WebGL 红线（`≤ 100k Tris`、`≤ 50 Batches`）；仅 V10.0 全新引入且工程内无对应物的地标与地形过渡模型保留为**【临时占位资源】**，后续待 Meshy 生成正式精模后原地替换。
 
-## **8.1 已优先复用的正式生成资产（Real Meshy / Stage 1 已入库正式模型）**
+## **8.1 已优先复用的工程现成资产（Meshy 正式模型 + 原版草系统 + 现成 CozyLowPolyToon 资产）**
 
-| V10.0 场景节点 / 用途 | 实际复用的正式生成资产 | 资源表编号 | 状态与说明 |
+| V10.0 场景节点 / 用途 | 实际复用的工程现成资产 | 来源 / 编号 | 状态与说明 |
 | :--- | :--- | :--- | :--- |
-| 南岸中轴商店棚 (`Shop_Pavilion`) | `E03_ShopShell.fbx` + `Mat_Stage1_E03_ShopShell`（2,200 Tris） | `E03` | ✅ 已替换原临时 `V10_ShopShelter`，缩容适配 V10 紧凑商店棚 |
-| 商店旁果蔬装饰木箱 (`Shop_VeggieCrate_1..2`) | `PF_E14_VeggieCrate.prefab`（106 Tris ×2） | `E14` | ✅ 已复用正式资产 |
-| 北岸顶中第二关出口牌坊 (`Stage2_WoodenArch`) | `PF_E09_StarArch.prefab`（384 Tris） | `E09` | ✅ 已替换原临时 `V10_Stage2Arch` |
-| 商店收钱区绿钞堆 (`Zone_Cash_Shop/CashBundle_1..4`) | `PF_H02_CashBundle.prefab`（Meshy T3 Preview，320 Tris ×4） | `H02-B` | ✅ 已替换原 `V10_CashZone` 内临时方块绿钞 |
-| 鸡/羊/牛栏石质饮水槽 (`WaterTrough_*`) | `PF_B09_WaterTrough.prefab`（Meshy 100 Tris ×3，鸡栏 0.65×） | `B09` | ✅ 已复用正式 Meshy 资产 |
-| 鸡/羊/牛栏 Lv.3 茅草遮阳棚 (`ThatchAwning_*_Lv3`) | `PF_B08_ThatchAwning.prefab`（Meshy 256 Tris ×3，Lv.3 激活） | `B08` | ✅ 已复用正式 Meshy 资产 |
-| 西北角红谷仓 (`BigBarn_Warehouse`) | `E01_RedBarnSilo.fbx` | `E01` | ✅ 正式 Meshy 资产沿用迁址 |
-| 东北角风车 (`NE_Stage2_Windmill`) | `A03_Windmill.fbx` | `A03` | ✅ 正式 Meshy 资产沿用迁址（纯景观，已去光环） |
-| 露天加工机台 (`Processor_Chicken/Sheep/Cow`) | `D01_BakeryOven` / `D02_LoomMachine` / `D03_CheeseMachine` | `D01`–`D03` | ✅ 正式 Meshy 资产沿用迁址（已拆封闭外壳） |
-| 商店 4+2 货架与收银台 (`ShopShelf_1..6`, `CashierCounter`) | `E04_ShopShelf.fbx` / `E05_CashierCounter.fbx` | `E04` / `E05` | ✅ 正式 Meshy 资产沿用迁址 |
-| 鸡舍、角色与动物 (`ChickenCoop_1`, `G01–G04`) | `C05_ChickenCoop.fbx` / `PF_Meshy_*` | `C05`, `G01`–`G04` | ✅ 正式 Meshy 资产沿用迁址 |
-| 牧场提灯路灯与北部草垛 (`Lantern_*`, `NorthHaystack_*`) | `PF_B10_LanternPost.prefab` / `PF_A11_ConicalHaystack.prefab` | `B10` / `A11` | ✅ 正式 Meshy 资产沿用迁址 |
+| 三大可割草作物田 (`09_GrassField_Instanced`) | 原版 GPU 实例化可割草系统 `RanchGrassSystem`（`CozyMow/GrassInstancedURP`）+ 低矮翻耕泥土床 | `B01` / V9 原版草系统 | ✅ 已重新启用 `09_GrassField_Instanced`（`m_IsActive: 1`），移除尖刺状占位模型，运行态由 `InitializeV10` 在 Wheat/Clover/Alfalfa 三大田渲染原版随风摆动可割草簇 |
+| 南岸中轴商店棚 (`Shop_Pavilion`) | `E03_ShopShell.fbx` + `Mat_Stage1_E03_ShopShell`（2,200 Tris） | Meshy `E03` | ✅ 已替换临时 `V10_ShopShelter`，经 Tuanjie 实机截图验证 `yaw=180°` 红白条纹敞开店面正朝南（`-Z`） |
+| 商店旁果蔬装饰木箱 (`Shop_VeggieCrate_1..2`) | `PF_E14_VeggieCrate.prefab`（106 Tris ×2） | Meshy `E14` | ✅ 已复用正式 Meshy 资产 |
+| 北岸顶中第二关出口牌坊 (`Stage2_WoodenArch`) | `PF_E09_StarArch.prefab`（384 Tris） | Meshy `E09` | ✅ 已替换原临时 `V10_Stage2Arch` |
+| 商店收钱区绿钞堆 (`Zone_Cash_Shop/CashSlot_1..4`) | `H02_CashBundle.fbx` + `Mat_Stage1_H02_CashBundle`（320 Tris ×4） | Meshy `H02-B` | ✅ 通过 `CashSlot_1..4` 清晰排布 4 叠绿钞于翠绿地框内 |
+| 鸡/羊/牛栏石质饮水槽 (`WaterTrough_*`) | `PF_B09_WaterTrough.prefab`（Meshy 100 Tris ×3，鸡栏 0.65×） | Meshy `B09` | ✅ 已复用正式 Meshy 资产，羊/牛槽调至左上角避免被动物遮挡 |
+| 鸡/羊/牛栏 Lv.3 茅草遮阳棚 (`ThatchAwning_*_Lv3`) | `PF_B08_ThatchAwning.prefab`（Meshy 256 Tris ×3，Lv.3 激活） | Meshy `B08` | ✅ 已复用正式 Meshy 资产 |
+| 鸡栏白色围栏 (`PlotGroup_Chicken`) | `ThirdParty/Farm Life/Content/Prefabs/Fences/Fence_3.prefab`（290 Tris/段，`CozyLowPolyToon`） | 工程现成模型 | ✅ 已替换原临时 `PF_V10_FenceSeg_White`，0°/90° 正交围栏留西侧入口 |
+| 羊栏 / 牛栏原木围栏 (`PlotGroup_Sheep` / `Cow`) | `ThirdParty/CartoonTown-LowPolyAssets/Models/Fences/Fence_Field.fbx`（538 Tris/整栏，`Colors.mat`） | 工程现成模型 | ✅ 已替换原临时 `PF_V10_FenceSeg_Wood`，`yaw=180°` 门洞正朝南对准投喂踩圈 |
+| 东岸苹果林 (`PlotGroup_Apple`) | `ThirdParty/CartoonTown-LowPolyAssets/Models/Trees/Tree_Fruits_Apples.fbx`（1,102 Tris/棵，`Colors`+`GlossyColors`） | 工程现成模型 | ✅ 已替换原临时 `PF_V10_AppleTree`（注：V9 `PF_A10_AppleTree` 单棵 4,773 面会超 WebGL 100k 红线，故直接复用工程现成 1,102 面苹果树） |
+| 周边松树林带 (`Perimeter_Forest_And_Decor`) | `ThirdParty/CartoonTown-LowPolyAssets/Models/Trees/PineTree_Bright.fbx`（298 Tris/棵，`Colors.mat`） | 工程现成模型 | ✅ 已替换原临时 `PF_V10_PineTree` |
+| 食堂旁许愿井 (`WishingWell`) | `ThirdParty/Farm Life/Content/Prefabs/Small Buildings/Well.prefab`（964 Tris，`CozyLowPolyToon`） | 工程现成模型 | ✅ 已替换原临时 `PF_V10_WishingWell` |
+| 外扩荒地灰石堆与灌木 (`Obstacles_*`) | `CartoonTown/StonesX2.fbx`（60 Tris，`Colors.mat`）+ `Farm Life/Bush1.prefab`（147 Tris，复用 `Mat_S1_TreeFoliage` 明快叶绿） | 工程现成模型 | ✅ 已替换原临时 `PF_V10_WildRockCluster` / `PF_V10_WildBush` |
+| 西北角红谷仓 (`BigBarn_Warehouse`) | `E01_RedBarnSilo.fbx` | Meshy `E01` | ✅ 正式 Meshy 资产沿用迁址，已回正 `0°` 白门正朝南对准 `Pad_Barn` |
+| 东北角风车 (`NE_Stage2_Windmill`) | `A03_Windmill.fbx` | Meshy `A03` | ✅ 正式 Meshy 资产沿用迁址（纯景观，已去光环） |
+| 露天加工机台 (`Processor_Chicken/Sheep/Cow`) | `D01_BakeryOven` / `D02_LoomMachine` / `D03_CheeseMachine` | Meshy `D01`–`D03` | ✅ 正式 Meshy 资产沿用迁址，已消除旧斜角全部回正 `0°` 朝南对准交互垫 |
+| 商店 4+2 货架与收银台 (`ShopShelf_1..6`, `CashierCounter`) | `E04_ShopShelf.fbx` / `E05_CashierCounter.fbx` | Meshy `E04` / `E05` | ✅ 正式 Meshy 资产沿用迁址（预留 `ShopShelf_5/6` 初始关闭待解锁） |
+| 鸡舍、角色与动物 (`ChickenCoop_1`, `G01–G04`) | `C05_ChickenCoop.fbx` / `PF_Meshy_*` | Meshy `C05`, `G01`–`G04` | ✅ 正式 Meshy 资产沿用迁址 |
+| 牧场提灯路灯与北部草垛 (`Lantern_*`, `NorthHaystack_*`) | `PF_B10_LanternPost.prefab` / `PF_A11_ConicalHaystack.prefab` | Meshy `B10` / `A11` | ✅ 正式 Meshy 资产沿用迁址 |
 
-## **8.2 临时占位资源清单（Blender 程序化临时生成 — 均标记为【临时资源 / 待 Meshy 替换】）**
+## **8.2 剩余临时占位资源清单（仅工程无对应物的 V10.0 新增构件 — 均标记为【临时资源 / 待 Meshy 替换】）**
 
 | 资产 / Prefab 命名 | 归属图集 | 单件面数 | 当前定位 | 待 Meshy 替换说明 |
 | :--- | :--- | ---: | :--- | :--- |
 | `PF_V10_Canteen_Lv1` .. `Lv4` | `Mat_Stage1_V10_LandmarkAtlas` | 924–3,544 | **⚠️ 临时资源（占位）** | 已输出纯白底无阴影三视图至 `ArtSource/MeshyRefs/Batch_V10/V10_Canteen_Lv1..4_3View.jpg`，待 Meshy Multi-View 精模替换 |
 | `PF_V10_Blacksmith` | `Mat_Stage1_V10_LandmarkAtlas` | 676 | **⚠️ 临时资源（占位）** | 南岸露天铁匠铺（熔炉+铁砧+工具架），待出三视图走 Meshy Multi-View 替换 |
 | `PF_V10_Sawmill` | `Mat_Stage1_V10_LandmarkAtlas` | 636 | **⚠️ 临时资源（占位）** | 南岸露天锯木台（含 `Pivot_SawBlade`），待出三视图走 Meshy Multi-View 拆件替换 |
-| `PF_V10_Waterwheel` | `Mat_Stage1_V10_LandmarkAtlas` | 628 | **⚠️ 临时资源（占位）** | 中央溪流水车（含 `Pivot_Wheel`），待出三视图走 Meshy Multi-View 拆件替换 |
-| `PF_V10_WishingWell` | `Mat_Stage1_V10_LandmarkAtlas` | 308 | **⚠️ 临时资源（占位）** | 食堂旁许愿井，待出无阴影参考图走 Meshy 替换 |
-| `PF_V10_WoodBridge` | `Mat_Stage1_V10_EnvAtlas` | 588 | **⚠️ 临时资源（占位）** | 左右跨河拱形木桥（2 实例），待出三视图走 Meshy Multi-View 替换 |
-| `PF_V10_AppleTree` | `Mat_Stage1_V10_EnvAtlas` | 190 | **⚠️ 临时资源（占位）** | 东岸苹果林低模占位；旧 Meshy `A10_AppleTree` 单棵 4,773 面超红线，待 Meshy 端重拓扑压至 `≤300 Tris` 后替换 |
-| `PF_V10_PineTree` | `Mat_Stage1_V10_EnvAtlas` | 112 | **⚠️ 临时资源（占位）** | 周边林带松树占位，待 Meshy Single-View 控面 `≤220 Tris` 替换 |
-| `PF_V10_Crop_Wheat` / `Clover` / `Alfalfa` | `Mat_Stage1_V10_EnvAtlas` | 300–396 | **⚠️ 临时资源（占位）** | 三大可割草作物田模块草簇视觉占位（已同步挂载 `GrassBounds_*` 供 `RanchGrassSystem` 对接） |
-| `PF_V10_WildRockCluster` / `WildBush` | `Mat_Stage1_V10_EnvAtlas` | 48–52 | **⚠️ 临时资源（占位）** | 外扩区与桥头可清理灰石堆/荒草灌木，待 Meshy Single-View 控面 `≤100 Tris` 替换 |
-| `PF_V10_FenceSeg_White` / `FenceSeg_Wood` | `Mat_Stage1_V10_EnvAtlas` | 60 | **⚠️ 临时资源（占位）** | 鸡/羊/牛栏 0°/90° 正交围栏模块段，待 Meshy 模块段统一替换 |
+| `PF_V10_Waterwheel` | `Mat_Stage1_V10_LandmarkAtlas` | 628 | **⚠️ 临时资源（占位）** | 中央溪流水车（含 `Pivot_Wheel`，已旋转 `yaw=-90°` 顺东西水流方向），待出三视图走 Meshy Multi-View 拆件替换 |
+| `PF_V10_WoodBridge` | `Mat_Stage1_V10_EnvAtlas` | 588 | **⚠️ 临时资源（占位）** | 左右跨河带护栏木桥（2 实例），待出三视图走 Meshy Multi-View 替换 |
 | `PF_V10_Pallet` | `Mat_Stage1_V10_EnvAtlas` | 96 | **⚠️ 临时资源（占位）** | 12 处员工堆叠木托盘，待 Meshy Single-View 正式 `E11` 木托盘替换 |
-| `PF_V10_CreekBanks` | `Mat_Stage1_V10_EnvAtlas` | 1,132 | **⚠️ 临时资源（地形过渡）** | 河岸砂土斜坡与河卵石过渡带，后续卵石可换 Meshy 鹅卵石 |
-| `PF_V10_ShopShelter` / `PF_V10_Stage2Arch` | *(已从场景移除)* | 220 / 180 | **🗑️ 已替换废弃** | 已被正式资产 `E03_ShopShell` 与 `PF_E09_StarArch` 替换，不再实例化 |
+| `PF_V10_CreekBanks` | `Mat_Stage1_V10_EnvAtlas` | 1,068 | **⚠️ 临时资源（地形过渡）** | 已裁剪至 `X=-18..18` 严丝合缝贴齐地图边缘；后续岸边卵石可换 Meshy 鹅卵石 |
+| `PF_V10_Crop_Wheat` / `Clover` / `Alfalfa` | `Mat_Stage1_V10_EnvAtlas` | 48 | **⚠️ 极简泥土田床占位** | 已去除尖刺占位模型，仅留 `0.035m` 低矮翻耕土床承托原版 `09_GrassField_Instanced` 可割草 |
+| `PF_V10_ShopShelter` / `Stage2Arch` / `WishingWell` / `AppleTree` / `PineTree` / `FenceSeg_*` / `WildRockCluster` / `WildBush` | *(已从场景移除)* | — | **🗑️ 已替换废弃** | 均已替换为工程现成 Meshy / `Farm Life` / `CartoonTown` 资产，不再实例化 |
 
 ## **8.3 豁免项（按铁律 5 无需 Meshy）**
 - `T_Map_MacroAlbedo_V10.png`（2D 手绘无缝地表宏观底图）
-- `CozyRanch_CreekWater.shader` + `V10_CreekWater.fbx`（程序化流水河面条带与 URP 流动水体着色器）
+- `CozyRanch_CreekWater.shader` + `V10_CreekWater.fbx`（程序化流水河面条带，已裁剪至 `X=-18..18` 贴齐边界）
 - `PF_V10_PadRing` / `PF_V10_SlotFrame` / `PF_V10_CashZone`（仅余极简地贴指示框：白橙交互环、蓝色托盘框、翠绿收钱框）
 
 

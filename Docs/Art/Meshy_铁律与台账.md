@@ -383,18 +383,21 @@ Meshy 等图生 3D 模型无法区分“动态气体/光效”与“实体网格
 
 ---
 
-### 2026-12-26 V10.0 场景改版：正式生成资产复用与临时占位资源登记表
+### 2026-12-26 V10.0 场景改版：现成资产复用、朝向校正与临时占位资源登记表
 
-> **说明**：本次 V10.0 改版已按云端《美术资源表》最大化复用工程内现存正式 Meshy 资产；所有由 Blender 程序化构建的 `V10_*` 模型均**定位为临时占位资源（Temp Placeholder）**，仅用于打通玩法闭环与白盒/灰盒布局联调，待 Meshy 生成/重拓扑精模后按同名 Prefab 原地无痛替换。
+> **说明**：本次 V10.0 改版已按云端《美术资源表》与工程既有库最大化复用现成模型及原版草系统，并完成全场景朝向校准（商店、红谷仓、三大加工机台、水车、羊/牛围栏入口与 4 叠绿钞）；仅工程内无对应物的 V10.0 全新构件保留为**临时占位资源（Temp Placeholder）**，待 Meshy 生成精模后原地替换。
 
-1. **已替换/复用的正式 Meshy 生成资产**：
-   - `Shop_Pavilion` ← `E03_ShopShell.fbx`（Meshy Multi-View 2,200 Tris）+ 2× `PF_E14_VeggieCrate`（106 Tris）
-   - `Stage2_WoodenArch` ← `PF_E09_StarArch`（384 Tris）
-   - `Zone_Cash_Shop` 内钞票堆 ← 4× `PF_H02_CashBundle`（Meshy T3 Preview 320 Tris）
-   - 鸡/羊/牛栏 ← 3× `PF_B09_WaterTrough`（100 Tris，鸡栏 0.65×）+ 3× `PF_B08_ThatchAwning`（Lv.3 扩建，256 Tris）
-   - 沿用迁址：`E01_RedBarnSilo`、`A03_Windmill`、`D01`–`D03`、`E04_ShopShelf`、`E05_CashierCounter`、`C05_ChickenCoop`、`PF_B10_LanternPost`、`PF_A11_ConicalHaystack`、`G01`–`G04`。
-2. **明确标记为【临时占位资源 — 待 Meshy 替换】的 Blender 临时资产（16 组）**：
-   - **P0 核心建筑（优先 Meshy Multi-View）**：`V10_Canteen_Lv1..Lv4`（三视图已归档 `ArtSource/MeshyRefs/Batch_V10/`）、`V10_Blacksmith`、`V10_Sawmill`（含 `Pivot_SawBlade`）、`V10_Waterwheel`（含 `Pivot_Wheel`）、`V10_WishingWell`、`V10_WoodBridge`。
-   - **P1 环境/作物/清障/围栏（待 Meshy Single-View 或 Meshy 控面重拓扑）**：`V10_AppleTree`（待原 Meshy `A10_AppleTree` 在 Meshy 端重拓扑压至 `≤300 Tris` 后替换）、`V10_PineTree`、`V10_Crop_Wheat/Clover/Alfalfa`、`V10_WildRockCluster`、`V10_WildBush`、`V10_FenceSeg_White/Wood`、`V10_Pallet`、`V10_CreekBanks`。
-   - **已替换弃用的临时件**：`V10_ShopShelter`（已换 `E03_ShopShell`）、`V10_Stage2Arch`（已换 `PF_E09_StarArch`）。
-   - **豁免项（按铁律 5 无需 Meshy）**：`T_Map_MacroAlbedo_V10.png`、`CozyRanch_CreekWater.shader` + `V10_CreekWater.fbx`、`V10_PadRing` / `V10_SlotFrame` / `V10_CashZone`（纯地贴指示框）。
+1. **已复用/恢复的工程现成资产**：
+   - **原版草系统**：重新激活 `09_GrassField_Instanced`（`RanchGrassSystem` GPU 实例化可割草，`InitializeV10` 自动按三块 `GrassBounds_*` 渲染），三大作物田仅留低矮翻耕泥土床。
+   - **正式 Meshy 资产**：`E03_ShopShell.fbx`（实机核验红白敞开门面正朝南）+ 2× `PF_E14_VeggieCrate`、`PF_E09_StarArch`、4× `H02_CashBundle.fbx`（`CashSlot_1..4` 四叠清晰排布）、3× `PF_B09_WaterTrough`（羊/牛槽调至可见角）、3× `PF_B08_ThatchAwning`（Lv.3）、`E01_RedBarnSilo`（已回正 `0°` 朝南）、`A03_Windmill`、`D01`–`D03`（已全部回正 `0°` 朝南）、`E04_ShopShelf`、`E05_CashierCounter`、`C05_ChickenCoop`、`PF_B10_LanternPost`、`PF_A11_ConicalHaystack`、`G01`–`G04`。
+   - **工程现成 `CozyLowPolyToon` 风格低模**：
+     - 围栏：`Farm Life/Fence_3.prefab`（复用明快奶油白 `Mat_S1_AwningCream`，白色鸡栏 290 Tris/段）+ `CartoonTown/Fence_Field.fbx`（原木羊/牛栏 538 Tris/整栏，`yaw=180°` 门洞朝南）
+     - 苹果树：`CartoonTown/Tree_Fruits_Apples.fbx`（1,102 Tris/棵，`Colors`+`GlossyColors`；替代 4,773 面超预算的旧 `A10_AppleTree`）
+     - 松树：`CartoonTown/PineTree_Bright.fbx`（298 Tris/棵，`Colors.mat`）
+     - 许愿井：`Farm Life/Well.prefab`（964 Tris，复用暖木+浅石明快材质）
+     - 荒地石堆与灌木：`CartoonTown/StonesX2.fbx`（60 Tris，`Colors.mat`）+ `Farm Life/Bush1.prefab`（147 Tris，复用 `Mat_S1_TreeFoliage` 明快叶绿）
+2. **仅余【临时占位资源 — 待 Meshy 替换】的 Blender 临时资产（7 组）**：
+   - **P0 核心建筑（优先 Meshy Multi-View）**：`V10_Canteen_Lv1..Lv4`（三视图已归档 `ArtSource/MeshyRefs/Batch_V10/`）、`V10_Blacksmith`、`V10_Sawmill`（含 `Pivot_SawBlade`）、`V10_Waterwheel`（含 `Pivot_Wheel`，已校准 `yaw=-90°` 顺东西水流）、`V10_WoodBridge`。
+   - **P1 过渡件**：`V10_Pallet`（待换 Meshy `E11` 木托盘）、`V10_CreekBanks`（已裁剪至 `X=-18..18` 贴齐地图边缘）、`V10_Crop_*`（极简 48 面翻耕泥土床）。
+   - **已替换弃用的临时件**：`V10_ShopShelter`、`V10_Stage2Arch`、`V10_WishingWell`、`V10_AppleTree`、`V10_PineTree`、`V10_FenceSeg_White/Wood`、`V10_WildRockCluster`、`V10_WildBush`（均已从主场景移除，不再实例化）。
+   - **豁免项（按铁律 5 无需 Meshy）**：`T_Map_MacroAlbedo_V10.png`、`CozyRanch_CreekWater.shader` + `V10_CreekWater.fbx`（已裁剪至 `X=-18..18`）、`V10_PadRing` / `V10_SlotFrame` / `V10_CashZone`。
