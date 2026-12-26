@@ -13,6 +13,7 @@ namespace CozyMowRanch
         public readonly Dictionary<string, Transform> Pallets = new Dictionary<string, Transform>(12);
         public readonly Dictionary<string, Transform> Obstacles = new Dictionary<string, Transform>(24);
         public readonly Transform[] SubPlots = new Transform[RanchV10Rules.PlotGroupCount * RanchV10Rules.PlotsPerGroup];
+        public readonly Transform[] GrassAnchors = new Transform[RanchV10Rules.CropPlotCount];
         public readonly Bounds[] SubPlotBounds = new Bounds[RanchV10Rules.PlotGroupCount * RanchV10Rules.PlotsPerGroup];
         public readonly Transform[] CanteenLevels = new Transform[4];
         public Transform CashZone { get; private set; }
@@ -53,7 +54,13 @@ namespace CozyMowRanch
                     int index = PlotIndex(g, s);
                     string plotName = $"SubPlot_{group}_{s + 1}";
                     SubPlots[index] = Find($"{BindingRoot}/SubPlots/PlotGroup_{group}/{plotName}");
-                    SubPlotBounds[index] = MeasureBounds(SubPlots[index]);
+                    if (g < 3)
+                    {
+                        // 草簇以独立 Trigger 锚点为准；SubPlot 只负责 CropVisualRoot 与解锁显隐。
+                        GrassAnchors[index] = Find($"{BindingRoot}/GrassBounds/GrassBounds_{group}/Anchor_Grass_{group}_{s + 1}");
+                        SubPlotBounds[index] = MeasureBounds(GrassAnchors[index] != null ? GrassAnchors[index] : SubPlots[index]);
+                    }
+                    else SubPlotBounds[index] = MeasureBounds(SubPlots[index]);
                     if (s > 0)
                     {
                         string obstacleName = $"Obstacles_{group}_{s + 1}";
@@ -64,9 +71,11 @@ namespace CozyMowRanch
             Obstacles["Obstacles_Bridge_Left"] = Find(BindingRoot + "/SubPlots/Obstacles_Bridge_Left");
             Obstacles["Obstacles_Bridge_Right"] = Find(BindingRoot + "/SubPlots/Obstacles_Bridge_Right");
 
-            WaterwheelPivot = Find("16_V10_World_Terrain_And_Landmarks/Waterwheel/Pivot_Wheel")
+            WaterwheelPivot = Find("16_V10_World_Terrain_And_Landmarks/Creek_Axis/Waterwheel/Model/MeshBody/Pivot_Wheel")
+                ?? Find("16_V10_World_Terrain_And_Landmarks/Waterwheel/Pivot_Wheel")
                 ?? Find("Waterwheel/Pivot_Wheel");
-            SawBladePivot = Find("16_V10_World_Terrain_And_Landmarks/OpenAir_Sawmill/Pivot_SawBlade")
+            SawBladePivot = Find("16_V10_World_Terrain_And_Landmarks/Landmarks_SouthBank/OpenAir_Sawmill/Model/MeshBody/Pivot_SawBlade")
+                ?? Find("16_V10_World_Terrain_And_Landmarks/OpenAir_Sawmill/Pivot_SawBlade")
                 ?? Find("OpenAir_Sawmill/Pivot_SawBlade");
             Stage2WoodenArch = Find("16_V10_World_Terrain_And_Landmarks/Stage2_WoodenArch")
                 ?? Find("Stage2_WoodenArch");
@@ -100,13 +109,18 @@ namespace CozyMowRanch
 
         private Transform Find(string path)
         {
-            GameObject go = GameObject.Find(path);
-            if (go == null)
+            // GameObject.Find 找不到初始关闭的 SubPlot/_Canteen 等级；先找 active 根，再用 Transform.Find 解析 inactive 子节点。
+            int split = path.IndexOf('/');
+            string rootName = split >= 0 ? path.Substring(0, split) : path;
+            GameObject root = GameObject.Find(rootName);
+            Transform found = root == null ? null : root.transform;
+            if (found != null && split >= 0) found = found.Find(path.Substring(split + 1));
+            if (found == null)
             {
                 MissingNodeCount++;
                 return null;
             }
-            return go.transform;
+            return found;
         }
 
         public static Bounds MeasureBounds(Transform root)
