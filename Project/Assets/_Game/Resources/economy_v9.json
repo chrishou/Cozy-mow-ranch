@@ -1,7 +1,7 @@
 {
     "meta": {
         "project": "Cozy Mow Ranch (暖阳割草牧场)",
-        "version": "9.0.1-option-c",
+        "version": "9.1.0-option-c",
         "status": "LOCKED_SSOT",
         "ssot_gdd_url": "https://docs.google.com/document/d/1BVH-UhuHGcEKcRJvQVTFxl9lKVAA1EsudIui4v-TMfs/edit",
         "ssot_sheet_url": "https://docs.google.com/spreadsheets/d/1JtW3GI93SjoUt6vFerxf6l7y51548mEOjJFxIaRrcpk/edit",
@@ -20,16 +20,16 @@
             "double_profit_ad_expires_game_hour": 12
         },
         "stage2_gate": {
-            "min_completion_ratio": 0.75,
-            "min_net_per_min": 1350,
+            "min_completion_ratio": 0.65,
+            "min_net_per_min": 900,
             "metric": "net_per_minute"
         },
         "confirm_rings": {
-            "build_or_upgrade_sec": 1.15,
-            "machine_or_baler_feed_sec": 0.95
+            "build_or_upgrade_sec": 0.9,
+            "machine_or_baler_feed_sec": 0.0
         },
-        "player_base_speed_px_s": 300,
-        "cash_magnet_radius_px": 65,
+        "player_base_speed_px_s": 150,
+        "cash_magnet_radius_px": 34,
         "starting_gold": 60,
         "mower_mount_speed_mult": 1.08,
         "mount_mower_only_inside_plots": false,
@@ -53,9 +53,9 @@
         "tufts_per_plot": 235,
         "total_tufts": 940,
         "grid_per_plot": {
-            "cols": 23,
-            "rows": 10,
-            "pitch_px": 22
+            "cols": 32,
+            "rows": 14,
+            "pitch_px": 16
         },
         "plots": [
             {
@@ -64,10 +64,10 @@
                 "region": "top_right",
                 "unlock_cost": 0,
                 "tufts": 230,
-                "x": 686,
-                "y": 1448,
-                "w": 488,
-                "h": 212
+                "x": -28,
+                "y": 1912,
+                "w": 256,
+                "h": 144
             },
             {
                 "id": "plot_2",
@@ -75,10 +75,10 @@
                 "region": "bottom_right",
                 "unlock_cost": 110,
                 "tufts": 230,
-                "x": 686,
-                "y": 1748,
-                "w": 488,
-                "h": 212
+                "x": -68,
+                "y": 712,
+                "w": 256,
+                "h": 296
             },
             {
                 "id": "plot_3",
@@ -86,10 +86,10 @@
                 "region": "top_left",
                 "unlock_cost": 325,
                 "tufts": 240,
-                "x": 104,
-                "y": 1448,
-                "w": 506,
-                "h": 212
+                "x": 932,
+                "y": 532,
+                "w": 256,
+                "h": 296
             },
             {
                 "id": "plot_4",
@@ -97,10 +97,10 @@
                 "region": "bottom_left",
                 "unlock_cost": 800,
                 "tufts": 240,
-                "x": 104,
-                "y": 1748,
-                "w": 506,
-                "h": 212
+                "x": -28,
+                "y": 2064,
+                "w": 256,
+                "h": 144
             }
         ],
         "tiers": [
@@ -142,7 +142,7 @@
                 "price_mult": 1.45,
                 "regrow_day_sec": 95,
                 "mature_75_sec": 71.25,
-                "upgrade_cost": 1000
+                "upgrade_cost": 750
             },
             {
                 "lv": 5,
@@ -152,7 +152,7 @@
                 "price_mult": 1.65,
                 "regrow_day_sec": 85,
                 "mature_75_sec": 63.75,
-                "upgrade_cost": 2400
+                "upgrade_cost": 1600
             }
         ]
     },
@@ -180,16 +180,16 @@
         "grass_bin": {
             "max_lv": 10,
             "values": [
-                20,
-                30,
-                40,
-                50,
-                60,
-                75,
-                90,
-                110,
-                130,
-                155
+                80,
+                120,
+                170,
+                230,
+                300,
+                380,
+                480,
+                600,
+                750,
+                950
             ],
             "cost_base": 55,
             "cost_mult": 1.8,
@@ -335,7 +335,7 @@
                     4000
                 ],
                 "grass_per_eat": 4,
-                "prod_cd_sec": 12,
+                "prod_cd_sec": 9,
                 "qty_upgrade_costs": [
                     0,
                     175,
@@ -354,8 +354,8 @@
                 "unlock_cost": 240,
                 "expand_costs": [
                     0,
-                    375,
-                    1050
+                    300,
+                    780
                 ],
                 "animal_caps": [
                     2,
@@ -385,22 +385,22 @@
                     5800
                 ],
                 "grass_per_eat": 7,
-                "prod_cd_sec": 15,
+                "prod_cd_sec": 11,
                 "qty_upgrade_costs": [
                     0,
-                    325,
-                    800,
-                    1800
+                    260,
+                    600,
+                    1250
                 ],
                 "raw_product": "wool"
             },
             "cow": {
                 "name": "奶牛场",
-                "unlock_cost": 670,
+                "unlock_cost": 520,
                 "expand_costs": [
                     0,
-                    900,
-                    2250
+                    680,
+                    1450
                 ],
                 "animal_caps": [
                     2,
@@ -430,12 +430,12 @@
                     8200
                 ],
                 "grass_per_eat": 11,
-                "prod_cd_sec": 18,
+                "prod_cd_sec": 13,
                 "qty_upgrade_costs": [
                     0,
-                    550,
-                    1300,
-                    2900
+                    400,
+                    900,
+                    1800
                 ],
                 "raw_product": "milk"
             }
@@ -494,7 +494,7 @@
                     325,
                     800
                 ],
-                "base_process_sec": 10,
+                "base_process_sec": 7.5,
                 "hopper_caps": [
                     10,
                     20,
@@ -509,11 +509,11 @@
                 "output_item": "sweater",
                 "output_qty": 1,
                 "build_and_upgrade_costs": [
-                    475,
-                    700,
-                    1600
+                    380,
+                    560,
+                    1150
                 ],
-                "base_process_sec": 13,
+                "base_process_sec": 9.5,
                 "hopper_caps": [
                     8,
                     16,
@@ -528,11 +528,11 @@
                 "output_item": "cheese",
                 "output_qty": 1,
                 "build_and_upgrade_costs": [
-                    1100,
-                    1400,
-                    3000
+                    780,
+                    1050,
+                    2000
                 ],
-                "base_process_sec": 16,
+                "base_process_sec": 11.5,
                 "hopper_caps": [
                     6,
                     12,
@@ -588,8 +588,8 @@
     },
     "helpers": {
         "shift_hours": [
-            8,
-            20
+            0,
+            24
         ],
         "hire_cost_mult": 1.65,
         "speed_cost_mult": 1.75,
@@ -601,7 +601,7 @@
                 "max_count": 3,
                 "first_hire_cost": 225,
                 "speed_base_cost": 110,
-                "daily_wage": 75,
+                "daily_wage": 0,
                 "grass_yield_override": 1
             },
             {
@@ -610,7 +610,7 @@
                 "max_count": 2,
                 "first_hire_cost": 275,
                 "speed_base_cost": 120,
-                "daily_wage": 85
+                "daily_wage": 0
             },
             {
                 "id": "cashier",
@@ -618,23 +618,23 @@
                 "max_count": 2,
                 "first_hire_cost": 300,
                 "speed_base_cost": 130,
-                "daily_wage": 100
+                "daily_wage": 0
             },
             {
                 "id": "vet",
                 "name": "牧场兽医",
                 "max_count": 2,
-                "first_hire_cost": 350,
+                "first_hire_cost": 320,
                 "speed_base_cost": 140,
-                "daily_wage": 110
+                "daily_wage": 0
             },
             {
                 "id": "security",
                 "name": "保洁保安",
                 "max_count": 2,
-                "first_hire_cost": 320,
+                "first_hire_cost": 300,
                 "speed_base_cost": 145,
-                "daily_wage": 118,
+                "daily_wage": 0,
                 "duties": [
                     "chase_raccoon",
                     "sweep_shop_trash"
@@ -644,28 +644,28 @@
                 "id": "pen_sheep",
                 "name": "绵羊牧工",
                 "max_count": 2,
-                "first_hire_cost": 550,
-                "speed_base_cost": 180,
-                "daily_wage": 118
+                "first_hire_cost": 420,
+                "speed_base_cost": 160,
+                "daily_wage": 0
             },
             {
                 "id": "workshop",
                 "name": "工坊技工",
                 "max_count": 2,
-                "first_hire_cost": 750,
-                "speed_base_cost": 220,
-                "daily_wage": 142
+                "first_hire_cost": 560,
+                "speed_base_cost": 190,
+                "daily_wage": 0
             },
             {
                 "id": "pen_cow",
                 "name": "奶牛牧工",
                 "max_count": 2,
-                "first_hire_cost": 1100,
-                "speed_base_cost": 280,
-                "daily_wage": 168
+                "first_hire_cost": 780,
+                "speed_base_cost": 240,
+                "daily_wage": 0
             }
         ],
-        "base_speed_px_s": 175,
+        "base_speed_px_s": 88,
         "speed_bonus_per_lv": 0.28,
         "mower_cut_rate_tufts_s": 0.9,
         "mower_carry_base": 4,
@@ -679,13 +679,13 @@
             0,
             80,
             210,
-            450,
-            900,
-            1700
+            420,
+            680,
+            1200
         ],
         "shelf_base_cap": 6,
         "shelf_cap_bonus_per_talent_lv": 2,
-        "cashier_checkout_sec": 1.6,
+        "cashier_checkout_sec": 2.0,
         "customer_impatient_wait_sec": 14,
         "customer_demand_weighting": {
             "in_stock_weight": 0.8,
@@ -703,8 +703,8 @@
         "raccoon_thief": {
             "visual_theme": "cute_masked_raccoon_or_fox",
             "unlock_min_shelves": 2,
-            "unlock_min_day": 3,
-            "spawn_chance": 0.1,
+            "unlock_min_day": 1,
+            "spawn_chance": 0.12,
             "hp": 3,
             "max_active": 2,
             "steal_target_count": [
@@ -716,8 +716,8 @@
         "street_shout": {
             "trigger_min_y": 1880,
             "interval_sec": 6,
-            "active_sec": 1.2,
-            "radius_px": 190
+            "active_sec": 1.4,
+            "radius_px": 38
         },
         "street_traffic": {
             "passerby_spawn_interval_sec": [
@@ -740,8 +740,8 @@
             ]
         },
         "passive_customer_interval_sec": [
-            9.0,
-            11.5
+            6.5,
+            9.0
         ],
         "max_customers_in_shop": 8,
         "customer_browse_sec": [
@@ -753,9 +753,9 @@
             "max_score": 100,
             "litter_chance_on_buy": 0.38,
             "max_trash_on_floor": 10,
-            "penalty_per_trash": 12,
-            "dirty_walkout_threshold": 65,
-            "player_sweep_radius_px": 42
+            "penalty_per_trash": 0,
+            "dirty_walkout_threshold": 0,
+            "player_sweep_radius_px": 50
         },
         "shop_capacity_levels": {
             "max_lv": 6,
@@ -769,24 +769,24 @@
             ],
             "upgrade_costs": [
                 0,
-                180,
-                420,
-                900,
-                1800,
-                3200
+                150,
+                340,
+                680,
+                1250,
+                2100
             ]
         }
     },
     "wholesale_and_diamonds": {
-        "unlock_completion_ratio": 0.35,
-        "unlock_min_star": 4,
+        "unlock_completion_ratio": 0.30,
+        "unlock_min_star": 3,
         "stay_sec": 45,
-        "cooldown_sec": 30,
-        "max_trucks_per_game_day": 5,
+        "cooldown_sec": 20,
+        "max_trucks_per_game_day": 8,
         "targeted_orders": {
             "enabled": true,
-            "gold_premium_mult": 1.15,
-            "full_order_gem_mult": 1.5,
+            "gold_premium_mult": 1.45,
+            "full_order_gem_mult": 1.6,
             "partial_departure_pays": true
         },
         "diamond_formula": {
@@ -814,9 +814,9 @@
                     ]
                 },
                 "wage": {
-                    "name": "精简人事",
+                    "name": "高效团队",
                     "max_lv": 5,
-                    "effect_per_lv": "-10% daily_wage",
+                    "effect_per_lv": "+12% helper_speed",
                     "total_cost": 150,
                     "costs": [
                         9,
@@ -867,13 +867,13 @@
             },
             "tour_bus": {
                 "real_day_cap": 4,
-                "cooldown_sec": 240,
+                "cooldown_sec": 120,
                 "allowed_game_hours": [
-                    8,
-                    18
+                    0,
+                    24
                 ],
                 "mutates_game_clock": false,
-                "spawn_customers": 14
+                "spawn_customers": 16
             },
             "wholesale_2x": {
                 "real_day_cap": 5,

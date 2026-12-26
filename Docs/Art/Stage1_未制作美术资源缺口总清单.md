@@ -179,19 +179,21 @@
 
 | 资产 / Prefab 命名 | 归属图集 | 单件面数 | 当前定位 | 待 Meshy 替换说明 |
 | :--- | :--- | ---: | :--- | :--- |
-| `PF_V10_Canteen_Lv1` .. `Lv4` | `Mat_Stage1_V10_LandmarkAtlas` | 924–3,544 | **⚠️ 临时资源（占位）** | 已输出纯白底无阴影三视图至 `ArtSource/MeshyRefs/Batch_V10/V10_Canteen_Lv1..4_3View.jpg`，待 Meshy Multi-View 精模替换 |
-| `PF_V10_Blacksmith` | `Mat_Stage1_V10_LandmarkAtlas` | 676 | **⚠️ 临时资源（占位）** | 南岸露天铁匠铺（熔炉+铁砧+工具架），待出三视图走 Meshy Multi-View 替换 |
-| `PF_V10_Sawmill` | `Mat_Stage1_V10_LandmarkAtlas` | 636 | **⚠️ 临时资源（占位）** | 南岸露天锯木台（含 `Pivot_SawBlade`），待出三视图走 Meshy Multi-View 拆件替换 |
-| `PF_V10_Waterwheel` | `Mat_Stage1_V10_LandmarkAtlas` | 628 | **⚠️ 临时资源（占位）** | 中央溪流水车（含 `Pivot_Wheel`，已旋转 `yaw=-90°` 顺东西水流方向），待出三视图走 Meshy Multi-View 拆件替换 |
-| `PF_V10_WoodBridge` | `Mat_Stage1_V10_EnvAtlas` | 588 | **⚠️ 临时资源（占位）** | 左右跨河带护栏木桥（2 实例），待出三视图走 Meshy Multi-View 替换 |
-| `PF_V10_Pallet` | `Mat_Stage1_V10_EnvAtlas` | 96 | **⚠️ 临时资源（占位）** | 12 处员工堆叠木托盘，待 Meshy Single-View 正式 `E11` 木托盘替换 |
-| `PF_V10_CreekBanks` | `Mat_Stage1_V10_EnvAtlas` | 1,068 | **⚠️ 临时资源（地形过渡）** | 已裁剪至 `X=-18..18` 严丝合缝贴齐地图边缘；后续岸边卵石可换 Meshy 鹅卵石 |
-| `PF_V10_Crop_Wheat` / `Clover` / `Alfalfa` | `Mat_Stage1_V10_EnvAtlas` | 48 | **⚠️ 极简泥土田床占位** | 已去除尖刺占位模型，仅留 `0.035m` 低矮翻耕土床承托原版 `09_GrassField_Instanced` 可割草 |
-| `PF_V10_ShopShelter` / `Stage2Arch` / `WishingWell` / `AppleTree` / `PineTree` / `FenceSeg_*` / `WildRockCluster` / `WildBush` | *(已从场景移除)* | — | **🗑️ 已替换废弃** | 均已替换为工程现成 Meshy / `Farm Life` / `CartoonTown` 资产，不再实例化 |
+| `PF_V10_Canteen_Lv1` .. `Lv4` | `Mat_Stage1_V10_LandmarkAtlas` | 980–3,544 | **⚠️ 临时资源（占位）** | 已按 `1.8m` 主角尺度重做 `Lv.1`（`6.0×4.5×3.6m`）至 `Lv.4`（`9.0×6.5×4.8m`），三视图见 `ArtSource/MeshyRefs/Batch_V10/V10_Canteen_Lv1..4_3View.jpg`，待 Meshy Multi-View 精模替换 |
+| `PF_V10_Blacksmith` | `Mat_Stage1_V10_LandmarkAtlas` | 676 | **⚠️ 临时资源（占位）** | 南岸露天铁匠铺（`(-10.5,-10.0)`，`4.5×4.0m`，熔炉+铁砧+工具架），待出三视图走 Meshy Multi-View 替换 |
+| `PF_V10_Sawmill` | `Mat_Stage1_V10_LandmarkAtlas` | 636 | **⚠️ 临时资源（占位）** | 南岸露天锯木台（`(-20.0,-10.0)`，`4.5×4.0m`，含 `Pivot_SawBlade`），待出三视图走 Meshy Multi-View 拆件替换 |
+| `PF_V10_Waterwheel` | `Mat_Stage1_V10_LandmarkAtlas` | 792 | **⚠️ 临时资源（占位）** | 中央溪流水车（`(+5.2,-1.8)`，`yaw=0°`，直径 `3.6m×厚0.9m` 竖直东西向切入水面，`Pivot_Wheel` 严格绕世界 Z 轴顺流单轴旋转），待 Meshy Multi-View 拆件替换 |
+| `PF_V10_WoodBridge` | `Mat_Stage1_V10_EnvAtlas` | 600 | **⚠️ 临时资源（占位）** | 1号左桥 `(-11,0)` / 2号右桥 `(+11,0)`（`宽4.8m×跨度6.4m`），待 Meshy Multi-View 替换 |
+| `PF_V10_Pallet` | `Mat_Stage1_V10_EnvAtlas` | 96 | **⚠️ 临时资源（占位）** | 12 处 `1.6m×1.6m` 员工堆叠木托盘，待 Meshy Single-View 正式 `E11` 木托盘替换 |
+| `PF_V10_CreekBanks` | `Mat_Stage1_V10_EnvAtlas` | 1,004 | **⚠️ 临时资源（地形过渡）** | 直线东西向 `X ∈ [-36,+36]` 沙质河岸（两端 `X = ±28.5..±36.8` 已用巨石+松林自然封口遮挡），后续岸边卵石可换 Meshy 鹅卵石 |
+| `PF_V10_Crop_Wheat` / `Clover` / `Alfalfa` | `Mat_Stage1_V10_EnvAtlas` | 260/块 | **⚠️ 风格化作物簇（占位）** | `3.5×4.0m` 模块化 `0.76m–0.92m` 齐腰贴地作物簇（金黄 `#F5C542` / 亮翠绿 `#52C41A` / 绿叶紫花 `#A855F7`），与 `09_GrassField_Instanced` 运行态割草系统协同 |
+| `PF_V10_PineTree` / `PF_V10_WildBush` | `Mat_Stage1_V10_EnvAtlas` | 84 / 52 | **⚠️ 远景缓冲低模（占位）** | 专用于 `76.0m×76.0m` 外围森林缓冲带与荒地灌木（压控 WebGL 总面数 ≤ 100k）；可玩区内伐木松林继续使用现成 `CartoonTown/PineTree_Bright` |
+| `PF_V10_ShopShelter` / `Stage2Arch` / `WishingWell` / `AppleTree` / `FenceSeg_White` / `WildRockCluster` | *(已从场景移除)* | — | **🗑️ 已替换废弃** | 均已替换为工程现成 Meshy / `Farm Life` / `CartoonTown` 资产，不再实例化 |
 
-## **8.3 豁免项（按铁律 5 无需 Meshy）**
-- `T_Map_MacroAlbedo_V10.png`（2D 手绘无缝地表宏观底图）
-- `CozyRanch_CreekWater.shader` + `V10_CreekWater.fbx`（程序化流水河面条带，已裁剪至 `X=-18..18` 贴齐边界）
-- `PF_V10_PadRing` / `PF_V10_SlotFrame` / `PF_V10_CashZone`（仅余极简地贴指示框：白橙交互环、蓝色托盘框、翠绿收钱框）
+## **8.3 豁免项（按铁律 5 无需 Meshy）与 56.0m × 56.0m 封版验收指标**
+- `T_Map_MacroAlbedo_V10.png`（2048×2048 2D 手绘宏观底图，覆盖 `76.0m×76.0m` 地形与 `56.0m×56.0m` 可玩区，南侧纯草地无马路）
+- `CozyRanch_CreekWater.shader` + `V10_CreekWater.fbx`（384 Tris 程序化流动河面，`Z ∈ [-2.5,+2.5]`、`X ∈ [-36,+36]`）
+- `PF_V10_PadRing`（80 Tris 直径 `2.2m` 纯白空心互动圆环 + `Ring_ProgressFill` 进度填充层，`Y=0.03`）/ `PF_V10_SlotFrame`（`1.6×1.6m` 蓝框）/ `PF_V10_CashZone`（`2.4×2.4m` 翠绿地框 + 6 叠 Meshy 绿钞）
+- **56.0m × 56.0m 改版实机 WebGL 预算核验**：`EstRenderedTrisInclOutline ≤ 100,000`、`UniqueMats = 46 (≤ 50)`、`ShadowCasters = 24 (≤ 80)`、`PointLight = 0`、`SSAO = 0`、`URP Decals = 0`、`0` 加载告警。
 
 

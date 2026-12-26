@@ -60,11 +60,11 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # put it in Blender at (-ux, uz, uy)!
 # ---------------------------------------------------------------------------
 def creek_center_z(ux: float) -> float:
-    return -1.25 + 0.95 * math.cos(ux * 0.22) - 0.25 * math.sin(ux * 0.14)
+    return 0.0
 
 
 def creek_half_width(ux: float) -> float:
-    return 1.65 + 0.22 * math.sin(ux * 0.31 + 0.7)
+    return 2.50
 
 
 # ---------------------------------------------------------------------------
@@ -112,14 +112,15 @@ PALETTE = {
     "soil_dark":      "#825732",
     "soil_warm":      "#9B6B3E",
     "sand_bank":      "#C9A36B",
-    "wheat_gold":     "#E8B838",
-    "wheat_light":    "#F5D15C",
-    "wheat_stem":     "#C6982E",
-    "clover_mid":     "#4EA63B",
-    "clover_hi":      "#6EC44E",
-    "alfalfa_leaf":   "#599A44",
-    "alfalfa_bloom":  "#9F78CC",
-    "alfalfa_hi":     "#BC9AE3",
+    "wheat_gold":     "#F5C542",
+    "wheat_light":    "#FFE066",
+    "wheat_stem":     "#D9A426",
+    "clover_mid":     "#52C41A",
+    "clover_hi":      "#75DB3B",
+    "clover_dark":    "#3B9C14",
+    "alfalfa_leaf":   "#4CA82E",
+    "alfalfa_bloom":  "#A855F7",
+    "alfalfa_hi":     "#C78BFF",
     "apple_red":      "#E03E32",
     "flower_pink":    "#F27B9B",
     "flower_yellow":  "#F7CF46",
@@ -135,10 +136,11 @@ PALETTE = {
     "water_foam":     "#DCF4FF",
     "lantern_glow":   "#FFE285",
     "chalk_dark":     "#38403D",
-    "pad_white":      "#FAF5EA",
+    "pad_white":      "#FFFFFF",
+    "pad_inner_hi":   "#EBFDF2",
     "pad_orange":     "#F28B30",
-    "slot_blue":      "#4CA6E8",
-    "cash_green":     "#52C462",
+    "slot_blue":      "#3FA4F0",
+    "cash_green":     "#2EC95A",
     "cash_bill":      "#67CC5B",
     "cash_band":      "#F3D25B",
     "dirt_patch":     "#CFA76C",
@@ -540,60 +542,59 @@ def add_cafe_table_checkered(b: MeshBuilder, cx, cy, z0=0.0):
 # Asset Builders (All Front = Blender +Y -> Unity +Z!)
 # ---------------------------------------------------------------------------
 def build_canteen_lv1(ao_jobs):
-    """Fig.2 Lv.1: Rustic open-air log picnic corner (1 table + water barrel + lantern post + crate + pavers)."""
+    """Fig.2 Lv.1 (6.0m x 4.5m x 3.6m): Rustic open-air log picnic yard matching 1.8m protagonist scale."""
     reset_scene()
     b = MeshBuilder("V10_Canteen_Lv1")
-    # Flat stepping stones (subtle dirt & pavers)
+    # Flat stepping stones spanning 6.0m x 4.5m
     pavers = [
-        (-1.1, 0.8, 0.55, 0.42), (-0.4, 1.15, 0.48, 0.38), (0.55, 1.05, 0.52, 0.36),
-        (1.15, 0.65, 0.44, 0.38), (-0.95, -0.75, 0.50, 0.40), (0.85, -0.80, 0.48, 0.38),
-        (0.0, 0.0, 0.65, 0.55),
+        (-2.1, 1.4, 1.05, 0.75), (-0.7, 1.75, 0.92, 0.70), (0.85, 1.65, 0.96, 0.70),
+        (2.15, 1.25, 0.88, 0.72), (-1.85, -1.35, 0.96, 0.76), (1.75, -1.40, 0.94, 0.74),
+        (0.0, 0.0, 1.35, 1.05), (0.0, -1.55, 1.10, 0.78),
     ]
     for px, py, pw, pd in pavers:
-        b.box((pw, pd, 0.04), (px, py, 0.02), (0, 0, (px * 37) % 25), "stone_paver", bevel=0.01)
+        b.box((pw, pd, 0.05), (px, py, 0.025), (0, 0, (px * 37) % 25), "stone_paver", bevel=0.01)
 
-    # Central picnic table
-    add_picnic_table(b, 0.0, 0.05, z0=0.0, rot_z=0.0, scale=1.05)
+    # Central rustic picnic table (scaled to 1.8m hero!)
+    add_picnic_table(b, -0.15, 0.15, z0=0.0, rot_z=0.0, scale=1.42)
 
-    # Water barrel on stand (left-back: -X, -Y)
-    bx, by = -1.45, -0.55
-    b.box((0.68, 0.68, 0.08), (bx, by, 0.32), color="wood_dark")
-    for lx in (-0.26, 0.26):
-        for ly in (-0.26, 0.26):
-            b.box((0.08, 0.08, 0.32), (bx + lx, by + ly, 0.16), color="wood_dark")
-    add_barrel(b, bx, by, z0=0.36, scale=0.95)
-    # Ladle leaning on barrel
-    b.cyl(0.025, 0.025, 0.62, 5, (bx + 0.34, by + 0.12, 0.34), (12, -22, 0), color="wood_light")
-    b.icosphere(0.09, 1, (bx + 0.42, by + 0.16, 0.10), (1.0, 1.0, 0.65), color="wood_warm")
+    # Water barrel on timber stand (left-back: -2.25, -1.05)
+    bx, by = -2.25, -1.05
+    b.box((0.95, 0.95, 0.10), (bx, by, 0.44), color="wood_dark")
+    for lx in (-0.36, 0.36):
+        for ly in (-0.36, 0.36):
+            b.box((0.11, 0.11, 0.44), (bx + lx, by + ly, 0.22), color="wood_dark")
+    add_barrel(b, bx, by, z0=0.49, scale=1.32)
+    b.cyl(0.035, 0.035, 0.86, 5, (bx + 0.46, by + 0.16, 0.46), (12, -22, 0), color="wood_light")
+    b.icosphere(0.12, 1, (bx + 0.58, by + 0.22, 0.14), (1.0, 1.0, 0.65), color="wood_warm")
 
-    # Rustic hanging lantern post (right-back: +X, -Y)
-    px, py = 1.45, -0.65
-    b.box((0.15, 0.15, 1.85), (px, py, 0.925), color="wood_dark")
-    b.box((0.62, 0.12, 0.12), (px - 0.24, py, 1.72), color="wood_dark")
-    b.box((0.08, 0.08, 0.36), (px - 0.14, py, 1.56), (0, -45, 0), color="wood_dark")
-    # Hanging lantern
-    b.box((0.24, 0.24, 0.06), (px - 0.46, py, 1.56), color="iron_dark")
-    b.box((0.20, 0.20, 0.26), (px - 0.46, py, 1.40), color="lantern_glow")
-    b.box((0.24, 0.24, 0.05), (px - 0.46, py, 1.25), color="iron_dark")
-    # Small wooden crate beside post
-    b.box((0.52, 0.52, 0.46), (px + 0.18, py + 0.42, 0.23), (0, 0, 12), "wood_light")
-    b.box((0.55, 0.55, 0.06), (px + 0.18, py + 0.42, 0.43), (0, 0, 12), "wood_warm")
+    # Tall rustic hanging lantern post (right-back: +2.35, -1.25, height 3.55m!)
+    px, py = 2.35, -1.25
+    b.box((0.22, 0.22, 3.55), (px, py, 1.775), color="wood_dark")
+    b.box((0.96, 0.16, 0.16), (px - 0.38, py, 3.35), color="wood_dark")
+    b.box((0.11, 0.11, 0.56), (px - 0.22, py, 3.10), (0, -45, 0), color="wood_dark")
+    b.box((0.36, 0.36, 0.08), (px - 0.72, py, 3.12), color="iron_dark")
+    b.box((0.30, 0.30, 0.38), (px - 0.72, py, 2.88), color="lantern_glow")
+    b.box((0.36, 0.36, 0.07), (px - 0.72, py, 2.66), color="iron_dark")
+    # Wooden supply crates beside post
+    b.box((0.78, 0.78, 0.68), (px + 0.24, py + 0.72, 0.34), (0, 0, 12), "wood_light")
+    b.box((0.82, 0.82, 0.08), (px + 0.24, py + 0.72, 0.64), (0, 0, 12), "wood_warm")
+    b.box((0.62, 0.62, 0.54), (px - 0.55, py + 1.05, 0.27), (0, 0, -14), "wood_plank")
 
-    # Small wildflower tufts
-    for fx, fy, col in [(-1.5, 0.55, "flower_white"), (1.55, 0.65, "flower_yellow"), (-0.75, -1.15, "flower_white")]:
-        b.icosphere(0.11, 1, (fx, fy, 0.08), (1.2, 1.2, 0.6), color="leaf_light")
-        b.icosphere(0.055, 1, (fx, fy, 0.15), color=col)
+    # Small wildflower tufts framing yard corners
+    for fx, fy, col in [(-2.6, 1.35, "flower_white"), (2.6, 1.50, "flower_yellow"), (-1.45, -1.85, "flower_pink")]:
+        b.icosphere(0.18, 1, (fx, fy, 0.12), (1.2, 1.2, 0.6), color="leaf_light")
+        b.icosphere(0.09, 1, (fx, fy, 0.22), color=col)
 
     mesh = b.join_mesh("MeshBody")
     export_asset(
         "V10_Canteen_Lv1", [mesh],
         sockets={
-            "Socket_LanternCenter": (0.99, -0.65, 1.40),
-            "Socket_GroundGlow": (0.99, -0.65, 0.02),
-            "Socket_Seat_1": (-0.35, 0.70, 0.42),
-            "Socket_Seat_2": (0.35, -0.60, 0.42),
+            "Socket_LanternCenter": (1.63, -1.25, 2.88),
+            "Socket_GroundGlow": (1.63, -1.25, 0.02),
+            "Socket_Seat_1": (-0.50, 1.05, 0.60),
+            "Socket_Seat_2": (0.50, -0.85, 0.60),
         },
-        tex_size=512, ao_preset="warm", ao_strength=0.45, ao_dist=0.42, ao_jobs=ao_jobs
+        tex_size=512, ao_preset="warm", ao_strength=0.45, ao_dist=0.50, ao_jobs=ao_jobs
     )
 
 
@@ -988,101 +989,113 @@ def build_sawmill(ao_jobs):
 
 
 def build_wood_bridge(ao_jobs):
-    """Arched wooden plank bridge spanning North-South (Y axis = 5.8m, width X = 3.4m)."""
+    """Arched wooden plank bridge spanning North-South (GDD Exact: Width X = 4.8m, Span Y = 6.4m)."""
     reset_scene()
     b = MeshBuilder("V10_WoodBridge")
-    span_y = 5.8
-    width_x = 3.3
-    n_planks = 15
+    span_y = 6.4
+    width_x = 4.8
+    n_planks = 16
 
     # Arched transverse wooden deck planks
     for i in range(n_planks):
         t = (i + 0.5) / n_planks  # 0..1
         py = (t - 0.5) * span_y
-        arch_z = 0.24 * math.sin(t * math.pi)
-        slope = math.degrees(math.atan2(0.24 * math.pi / span_y * math.cos(t * math.pi), 1.0))
+        arch_z = 0.28 * math.sin(t * math.pi)
+        slope = math.degrees(math.atan2(0.28 * math.pi / span_y * math.cos(t * math.pi), 1.0))
         col = "wood_plank" if i % 3 != 0 else ("wood_light" if i % 2 == 0 else "wood_warm")
-        b.box((width_x, span_y / n_planks - 0.04, 0.11), (0.0, py, arch_z + 0.055), (slope, 0, 0), col)
+        b.box((width_x, span_y / n_planks - 0.04, 0.13), (0.0, py, arch_z + 0.065), (slope, 0, 0), col)
 
     # 2 stout side deck stringer curbs + 4 vertical posts + double handrails on each side
-    for sx in (-width_x * 0.5 + 0.10, width_x * 0.5 - 0.10):
-        # Stringer segments (3 arch pieces)
-        for seg_y, seg_z, rot_x in [(-1.85, 0.14, 7), (0.0, 0.25, 0), (1.85, 0.14, -7)]:
-            b.box((0.18, 2.05, 0.20), (sx, seg_y, seg_z), (rot_x, 0, 0), "wood_dark")
-        # 4 posts per side
-        post_ys = [-2.65, -0.90, 0.90, 2.65]
+    for sx in (-width_x * 0.5 + 0.14, width_x * 0.5 - 0.14):
+        for seg_y, seg_z, rot_x in [(-2.05, 0.16, 7), (0.0, 0.29, 0), (2.05, 0.16, -7)]:
+            b.box((0.22, 2.25, 0.22), (sx, seg_y, seg_z), (rot_x, 0, 0), "wood_dark")
+        post_ys = [-2.95, -1.00, 1.00, 2.95]
         for py in post_ys:
             t = (py / span_y) + 0.5
-            az = 0.24 * math.sin(max(0.0, min(1.0, t)) * math.pi)
-            b.box((0.20, 0.20, 0.98), (sx, py, az + 0.48), color="wood_dark")
-            b.box((0.24, 0.24, 0.08), (sx, py, az + 0.99), color="wood_warm")
-        # Handrails connecting posts
+            az = 0.28 * math.sin(max(0.0, min(1.0, t)) * math.pi)
+            b.box((0.24, 0.24, 1.08), (sx, py, az + 0.54), color="wood_dark")
+            b.box((0.28, 0.28, 0.09), (sx, py, az + 1.09), color="wood_warm")
         for i in range(3):
             y0, y1 = post_ys[i], post_ys[i + 1]
             t0, t1 = (y0 / span_y) + 0.5, (y1 / span_y) + 0.5
-            z0 = 0.24 * math.sin(t0 * math.pi)
-            z1 = 0.24 * math.sin(t1 * math.pi)
+            z0 = 0.28 * math.sin(t0 * math.pi)
+            z1 = 0.28 * math.sin(t1 * math.pi)
             dy = y1 - y0
             dz = z1 - z0
             ang = math.degrees(math.atan2(dz, dy))
             length = math.hypot(dy, dz) + 0.06
-            for rail_h in (0.86, 0.50):
-                b.box((0.11, length, 0.10), (sx, (y0 + y1) * 0.5, (z0 + z1) * 0.5 + rail_h), (ang, 0, 0), "wood_warm")
+            for rail_h in (0.94, 0.54):
+                b.box((0.13, length, 0.12), (sx, (y0 + y1) * 0.5, (z0 + z1) * 0.5 + rail_h), (ang, 0, 0), "wood_warm")
 
     mesh = b.join_mesh("MeshBody")
     export_asset(
         "V10_WoodBridge", [mesh],
-        sockets={"Socket_Center": (0.0, 0.0, 0.35)},
-        tex_size=512, ao_preset="warm", ao_strength=0.45, ao_dist=0.45, ao_jobs=ao_jobs
+        sockets={"Socket_Center": (0.0, 0.0, 0.40)},
+        tex_size=512, ao_preset="warm", ao_strength=0.45, ao_dist=0.50, ao_jobs=ao_jobs
     )
 
 
 def build_waterwheel(ao_jobs):
-    """Wooden paddle waterwheel on sleek mossy stone/timber riverbank mount + separate rotating Pivot_Wheel."""
+    """GDD Exact Waterwheel (+5.2,-1.8 @ yaw=0): Diameter 3.6m x Thickness 0.9m vertical East-West wheel!
+    Blender X-Z plane = Unity X-Y plane (vertical, parallel to East-West river).
+    Axle runs along Blender Y = Unity Z, so Pivot_Wheel.Rotate(0, 0, speed*dt, Space.Self) rolls STRICTLY around World Z with the river!"""
     reset_scene()
     b = MeshBuilder("V10_Waterwheel_Frame")
-    # Compact mossy stone riverside pier + timber A-frame axle support
-    b.box((0.68, 0.96, 0.88), (-0.64, -0.10, 0.44), color="stone_mid")
-    b.box((0.76, 1.04, 0.10), (-0.64, -0.10, 0.92), color="stone_light")
-    b.icosphere(0.24, 1, (-0.82, -0.45, 0.22), (1.1, 1.0, 0.7), color="leaf_green")
-    # Timber A-frame posts supporting the horizontal axle
-    b.box((0.15, 0.15, 1.50), (-0.28, -0.38, 0.75), (-15, 0, 0), color="wood_dark")
-    b.box((0.15, 0.15, 1.50), (-0.28, 0.38, 0.75), (15, 0, 0), color="wood_dark")
-    b.box((0.15, 0.15, 1.50), (0.64, -0.38, 0.75), (-15, 0, 0), color="wood_dark")
-    b.box((0.15, 0.15, 1.50), (0.64, 0.38, 0.75), (15, 0, 0), color="wood_dark")
-    # Wooden axle shaft
-    b.cyl(0.10, 0.10, 1.35, 8, (0.16, 0.0, 1.30), (0, 90, 0), color="wood_dark")
+    axle_z = 1.62  # Wheel radius 1.80m -> bottom paddle dips to -0.18m cleanly into river (water at Y=+0.10m)!
+    wheel_y = 0.05 # Slightly river-ward (+Y = Unity +Z North into creek)
+
+    # Mossy stone riverside pier anchored solidly on South riverbank (Blender Y = -1.05 -> World Z = -2.85)
+    b.box((1.55, 1.25, 1.55), (0.0, -1.05, 0.775), color="stone_mid")
+    b.box((1.68, 1.36, 0.14), (0.0, -1.05, 1.58), color="stone_light")
+    b.icosphere(0.32, 1, (-0.72, -1.35, 0.28), (1.15, 1.0, 0.72), color="leaf_green")
+    b.icosphere(0.24, 1, (0.68, -1.28, 0.22), (1.1, 1.0, 0.70), color="leaf_light")
+
+    # Twin timber A-frame axle supports spanning North-South across the wheel (from South pier Y=-0.62 to River pile Y=+0.72)
+    for ay in (-0.62, 0.72):
+        b.box((0.18, 0.18, 2.05), (-0.42, ay, 0.95), (0, -20, 0), color="wood_dark")
+        b.box((0.18, 0.18, 2.05), (0.42,  ay, 0.95), (0,  20, 0), color="wood_dark")
+        b.box((0.92, 0.20, 0.22), (0.0,   ay, axle_z + 0.06), color="wood_warm")
+    # Horizontal timber axle shaft strictly along Blender Y (= Unity Z!)
+    b.cyl(0.14, 0.14, 1.62, 8, (0.0, 0.05, axle_z), (90, 0, 0), color="wood_dark")
     frame_mesh = b.join_mesh("MeshBody")
 
-    # Rotating Waterwheel child mesh (Pivot_Wheel centered on axle at (0.18, 0.0, 1.30))
+    # Rotating Waterwheel child mesh (Pivot_Wheel centered strictly on axle at Blender (0.0, 0.05, 1.62))
+    # Wheel rim & 10 paddles lie strictly in Blender X-Z plane (= Unity X-Y vertical East-West plane!)
     wb = MeshBuilder("Pivot_Wheel")
-    r_outer = 1.22
-    r_inner = 0.96
-    wheel_w = 0.62
-    wb.cyl(0.22, 0.22, wheel_w + 0.10, 8, (0, 0, 0), (0, 90, 0), color="iron_dark")
-    n_paddles = 8
+    r_outer = 1.80   # Exact 3.60m diameter!
+    r_inner = 1.44
+    wheel_thick = 0.90  # Exact 0.90m thickness along Blender Y (= Unity Z)!
+    wb.cyl(0.28, 0.28, wheel_thick + 0.14, 8, (0, 0, 0), (90, 0, 0), color="iron_dark")
+
+    n_paddles = 10
     for i in range(n_paddles):
         ang = i * (360.0 / n_paddles)
         rad = math.radians(ang)
-        wb.box((0.08, r_outer * 1.92, 0.09), (-wheel_w * 0.42, 0, 0), (ang, 0, 0), color="wood_dark")
-        wb.box((0.08, r_outer * 1.92, 0.09), (wheel_w * 0.42, 0, 0), (ang, 0, 0), color="wood_dark")
-        py = math.cos(rad) * (r_outer + 0.06)
-        pz = math.sin(rad) * (r_outer + 0.06)
-        wb.box((wheel_w + 0.08, 0.34, 0.07), (0, py, pz), (ang, 0, 0), color="wood_plank")
-        rad_mid = math.radians(ang + 180.0 / n_paddles)
-        ry = math.cos(rad_mid) * ((r_outer + r_inner) * 0.5)
-        rz = math.sin(rad_mid) * ((r_outer + r_inner) * 0.5)
-        seg_len = 2.0 * r_outer * math.sin(math.pi / n_paddles) + 0.05
-        for side_x in (-wheel_w * 0.42, wheel_w * 0.42):
-            wb.box((0.10, 0.18, seg_len), (side_x, ry, rz), (ang + 180.0 / n_paddles, 0, 0), color="wood_warm")
+        # Twin radial spokes on front & back wheel rims (rotating around Y in Blender X-Z plane!)
+        wb.box((r_outer * 1.92, 0.10, 0.12), (0, -wheel_thick * 0.42, 0), (0, ang, 0), color="wood_dark")
+        wb.box((r_outer * 1.92, 0.10, 0.12), (0,  wheel_thick * 0.42, 0), (0, ang, 0), color="wood_dark")
+        # Outer flat paddle blade sticking radially out in X-Z plane, spanning full 0.90m width along Y!
+        px = math.cos(rad) * (r_outer - 0.06)
+        pz = -math.sin(rad) * (r_outer - 0.06)
+        wb.box((0.40, wheel_thick + 0.06, 0.08), (px, 0, pz), (0, ang, 0), color="wood_plank")
+        # Polygonal rim chord segment between spoke i and spoke i+1
+        ang_mid = ang + 180.0 / n_paddles
+        rad_mid = math.radians(ang_mid)
+        rx = math.cos(rad_mid) * ((r_outer + r_inner) * 0.5)
+        rz = -math.sin(rad_mid) * ((r_outer + r_inner) * 0.5)
+        seg_len = 2.0 * ((r_outer + r_inner) * 0.5) * math.sin(math.pi / n_paddles) + 0.08
+        for side_y in (-wheel_thick * 0.42, wheel_thick * 0.42):
+            wb.box((0.20, 0.12, seg_len), (rx, side_y, rz), (0, ang_mid, 0), color="wood_warm")
+
     wheel_mesh = wb.join_mesh("Pivot_Wheel")
-    wheel_mesh.location = Vector((0.18, 0.0, 1.30))
+    wheel_mesh.location = Vector((0.0, wheel_y, axle_z))
     wheel_mesh.parent = frame_mesh
 
     export_asset(
         "V10_Waterwheel", [frame_mesh, wheel_mesh],
-        sockets={"Socket_VFX": (0.18, 0.0, 0.25)},
-        tex_size=512, ao_preset="warm", ao_strength=0.46, ao_dist=0.50, ao_jobs=ao_jobs
+        sockets={"Socket_VFX": (0.0, wheel_y, 0.20)},
+        tex_size=512, ao_preset="warm", ao_strength=0.45, ao_dist=0.55,
+        skip_pivot_xy=True, skip_pivot_z=True, ao_jobs=ao_jobs
     )
 
 
@@ -1190,12 +1203,12 @@ def build_shop_shelter(ao_jobs):
 
 
 def build_creek_meshes(ao_jobs):
-    """Builds exact world-space S-curve creek water ribbon (5-strip smooth flowing surface + Socket_FlowCenter!) + sandy banks."""
-    # 1. Creek Water Ribbon (5 verts across x 56 segments along X=-18..18 flush with map border, strict +Z normal, embedded Socket_FlowCenter!)
+    """Builds exact GDD 56m+76m Straight East-West Creek Water Ribbon (width 5.0m, X in [-36, +36]) + Sandy Banks."""
+    # 1. Creek Water Ribbon (5 verts across x 48 segments along X=-36..+36, Z in [-2.58, +2.58], strict +Z normal, embedded Socket_FlowCenter!)
     reset_scene()
     bm = bmesh.new()
-    segs_x = 56
-    x_min, x_max = -18.0, 18.0
+    segs_x = 48
+    x_min, x_max = -36.0, 36.0
     v_fracs = (0.0, 0.22, 0.50, 0.78, 1.0)
     z_profile = (0.088, 0.102, 0.108, 0.102, 0.088)
     rows = []
@@ -1204,22 +1217,20 @@ def build_creek_meshes(ao_jobs):
         t = i / segs_x
         ux = x_min + t * (x_max - x_min)
         cz = creek_center_z(ux)
-        hw = creek_half_width(ux) + 0.08  # Slight overlap tucked cleanly under sandy banks (zero gap!)
+        hw = creek_half_width(ux) + 0.08
         row_verts = []
         for vf, zp in zip(v_fracs, z_profile):
             uz = cz + (vf * 2.0 - 1.0) * hw
-            # Unity (ux, uy, uz) -> Blender (-ux, uz, uy)
             row_verts.append(bm.verts.new((-ux, uz, zp)))
         rows.append((row_verts, t))
     for i in range(segs_x):
         r0, t0 = rows[i]
         r1, t1 = rows[i + 1]
         for k in range(len(v_fracs) - 1):
-            # Winding order for strict +Z (upward) normal when bx decreases from r0 to r1: (r0[k], r0[k+1], r1[k+1], r1[k])
             f = bm.faces.new((r0[k], r0[k + 1], r1[k + 1], r1[k]))
             f.smooth = True
-            u0 = t0 * 12.0
-            u1 = t1 * 12.0
+            u0 = t0 * 24.0
+            u1 = t1 * 24.0
             f.loops[0][uv_layer].uv = (u0, v_fracs[k])
             f.loops[1][uv_layer].uv = (u0, v_fracs[k + 1])
             f.loops[2][uv_layer].uv = (u1, v_fracs[k + 1])
@@ -1231,11 +1242,10 @@ def build_creek_meshes(ao_jobs):
     mat = bpy.data.materials.new("Mat_V10_CreekWater")
     obj.data.materials.append(mat)
     bpy.context.collection.objects.link(obj)
-    # CRITICAL: Add Socket_FlowCenter Empty so Unity FBX creates a root parent and NEVER collapses MeshBody onto root!
     emp = bpy.data.objects.new("Socket_FlowCenter", None)
     emp.empty_display_type = 'PLAIN_AXES'
     emp.empty_display_size = 0.2
-    emp.location = Vector((0.0, creek_center_z(0.0), 0.12))
+    emp.location = Vector((0.0, 0.0, 0.12))
     bpy.context.collection.objects.link(emp)
 
     fbx_path = OUT_DIR / "V10_CreekWater.fbx"
@@ -1245,9 +1255,9 @@ def build_creek_meshes(ao_jobs):
         apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y',
         mesh_smooth_type='FACE', path_mode='AUTO', embed_textures=False,
     )
-    print(f"[BUILT] V10_CreekWater         | {len(mesh.polygons)*2:5d} Tris | world S-curve X=-24..24 Y=0.088..0.108 + Socket_FlowCenter")
+    print(f"[BUILT] V10_CreekWater         | {len(mesh.polygons)*2:5d} Tris | straight E-W X=-36..+36 Z=-2.5..+2.5 + Socket_FlowCenter")
 
-    # 2. Creek Sandy Embankments & Riverbed Rocks (BOTH North & South banks forced strict +Z normal!)
+    # 2. Creek Sandy Embankments & Riverbed Rocks (BOTH North & South banks X=-36..+36, clear of Bridges +-11 & Waterwheel +5.2!)
     reset_scene()
     b = MeshBuilder("V10_CreekBanks")
     bm = bmesh.new()
@@ -1259,9 +1269,9 @@ def build_creek_meshes(ao_jobs):
             cz = creek_center_z(ux)
             hw = creek_half_width(ux)
             w_in = hw - 0.18
-            w_out = hw + 0.62
+            w_out = hw + 0.72
             v_in = bm.verts.new((-ux, cz + side * w_in, 0.05))
-            v_mid = bm.verts.new((-ux, cz + side * (hw + 0.16), 0.17))
+            v_mid = bm.verts.new((-ux, cz + side * (hw + 0.18), 0.19))
             v_out = bm.verts.new((-ux, cz + side * w_out, 0.02))
             if prev is not None:
                 p_in, p_mid, p_out = prev
@@ -1274,73 +1284,91 @@ def build_creek_meshes(ao_jobs):
             prev = (v_in, v_mid, v_out)
     b._add_bm(bm, "sand_bank")
 
-    # Smooth river pebbles along both banks (avoiding Left Bridge x=-7.8 & Right Bridge x=+7.8 & Waterwheel x=+3.6)
+    # Smooth river pebbles along both banks (clear of Bridges at X=+-11.0 and Waterwheel at X=+5.2 South!)
     rng = random.Random(77)
-    for ux in [-16.5, -14.0, -11.8, -4.5, -2.2, 0.6, 5.5, 11.2, 13.8, 16.2]:
+    for ux in [-26.5, -22.5, -18.0, -15.2, -6.5, -2.5, 1.5, 16.0, 20.5, 25.0]:
         cz = creek_center_z(ux)
         hw = creek_half_width(ux)
         for side in (-1.0, 1.0):
-            if abs(ux - 3.6) < 1.8 and side < 0:
+            if abs(ux - 5.2) < 2.6 and side < 0:
                 continue
-            r = rng.uniform(0.24, 0.42)
+            r = rng.uniform(0.32, 0.52)
             bx = -(ux + rng.uniform(-0.4, 0.4))
-            by = cz + side * (hw + rng.uniform(0.08, 0.36))
+            by = cz + side * (hw + rng.uniform(0.10, 0.42))
             b.icosphere(r, 1, (bx, by, r * 0.45), (1.3, 1.0, 0.58), (0, 0, rng.uniform(0, 180)),
                         color="stone_light" if rng.random() > 0.4 else "stone_mid", jitter=0.14, seed=int(ux * 10 + side))
             if rng.random() > 0.35:
-                b.icosphere(0.22, 1, (bx + 0.35, by + side * 0.25, 0.16), (1.1, 1.0, 0.8), color="leaf_green")
+                b.icosphere(0.28, 1, (bx + 0.42, by + side * 0.28, 0.18), (1.1, 1.0, 0.8), color="leaf_green")
 
     bank_mesh = b.join_mesh("MeshBody")
     export_asset(
         "V10_CreekBanks", [bank_mesh], sockets={},
-        tex_size=512, ao_preset="warm", ao_strength=0.35, ao_dist=0.35, ground_ao=False,
+        tex_size=512, ao_preset="warm", ao_strength=0.18, ao_dist=0.25, ground_ao=False,
         skip_pivot_xy=True, skip_pivot_z=True, ao_jobs=ao_jobs
     )
 
 
 def build_shared_kit(ao_jobs):
-    """Pallets, Crops (Wheat/Clover/Alfalfa), Wilderness Obstacles (Rocks/Bushes/Pine), Fences, Ground Pads."""
+    """Pallets (1.6m), Stylized Waist-High 0.80-0.92m Crops (Wheat/Clover/Alfalfa), Obstacles, White Hollow PadRings, CashZone (2.4m)."""
 
-    # 1. V10_Pallet (1.35m x 1.35m slatted wood pallet)
+    # 1. V10_Pallet (1.42m x 1.42m slatted wood pallet sitting inside 1.6m x 1.6m blue SlotFrame)
     reset_scene()
     b = MeshBuilder("V10_Pallet")
-    for sy in (-0.52, 0.0, 0.52):
-        b.box((1.30, 0.14, 0.09), (0, sy, 0.045), color="wood_dark")
+    for sy in (-0.54, 0.0, 0.54):
+        b.box((1.36, 0.15, 0.10), (0, sy, 0.05), color="wood_dark")
     for i in range(5):
-        sy = -0.54 + i * 0.27
-        b.box((1.34, 0.20, 0.05), (0, sy, 0.115), color="wood_light" if i % 2 == 0 else "wood_plank")
+        sy = -0.56 + i * 0.28
+        b.box((1.40, 0.21, 0.055), (0, sy, 0.125), color="wood_light" if i % 2 == 0 else "wood_plank")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_Pallet", [m], sockets={"Socket_Cargo": (0, 0, 0.14)}, tex_size=256, ao_preset="warm", ao_strength=0.45, ao_dist=0.25, ao_jobs=ao_jobs)
+    export_asset("V10_Pallet", [m], sockets={"Socket_Cargo": (0, 0, 0.15)}, tex_size=256, ao_preset="warm", ao_strength=0.45, ao_dist=0.25, ao_jobs=ao_jobs)
 
-    # 2. V10_Crop_Wheat (2.6m x 4.6m low-profile plowed farmland soil bed — ZERO rigid spikes blocking mowed grass stubble! Real swaying grass comes from 09_GrassField_Instanced / RanchGrassSystem!)
+    # 2. V10_Crop_Wheat (3.5m x 4.0m modular tile, height 0.82m..0.92m, golden #F5C542, grounded Y=0.0, lean ~270 Tris!)
     reset_scene()
     b = MeshBuilder("V10_Crop_Wheat")
-    b.box((2.54, 4.54, 0.022), (0, 0, 0.011), color="soil_dark")
-    for row in range(3):
-        rx = -0.82 + row * 0.82
-        b.box((0.52, 4.38, 0.020), (rx, 0, 0.024), color="soil_warm")
+    b.box((3.44, 3.94, 0.016), (0, 0, 0.008), color="soil_warm")
+    rng = random.Random(101)
+    for ix in range(4):
+        for iy in range(4):
+            cx = -1.26 + ix * 0.84 + rng.uniform(-0.09, 0.09)
+            cy = -1.46 + iy * 0.97 + rng.uniform(-0.09, 0.09)
+            h = rng.uniform(0.80, 0.92)
+            yaw = rng.uniform(0, 90)
+            b.cyl(0.28, 0.34, h * 0.56, 4, (cx, cy, h * 0.28), (rng.uniform(-4, 4), rng.uniform(-4, 4), yaw), color="wheat_stem" if (ix + iy) % 3 == 0 else "wheat_gold")
+            b.cyl(0.36, 0.10, h * 0.48, 4, (cx, cy, h * 0.76), (rng.uniform(-5, 5), rng.uniform(-5, 5), yaw + 45.0), color="wheat_gold" if (ix + iy) % 2 == 0 else "wheat_light")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_Crop_Wheat", [m], sockets={}, tex_size=128, skip_ao=True)
+    export_asset("V10_Crop_Wheat", [m], sockets={}, tex_size=256, skip_pivot_z=True, skip_ao=True)
 
-    # 3. V10_Crop_Clover (2.6m x 4.6m low-profile fertile pasture furrow bed — pairs cleanly underneath 09_GrassField_Instanced!)
+    # 3. V10_Crop_Clover (3.5m x 4.0m modular tile, height 0.76m..0.86m, bright emerald #52C41A, grounded Y=0.0, lean ~270 Tris!)
     reset_scene()
     b = MeshBuilder("V10_Crop_Clover")
-    b.box((2.54, 4.54, 0.022), (0, 0, 0.011), color="soil_dark")
-    for row in range(3):
-        rx = -0.82 + row * 0.82
-        b.box((0.52, 4.38, 0.020), (rx, 0, 0.024), color="clover_mid")
+    b.box((3.44, 3.94, 0.016), (0, 0, 0.008), color="clover_dark")
+    rng = random.Random(202)
+    for ix in range(4):
+        for iy in range(4):
+            cx = -1.26 + ix * 0.84 + rng.uniform(-0.09, 0.09)
+            cy = -1.46 + iy * 0.97 + rng.uniform(-0.09, 0.09)
+            h = rng.uniform(0.76, 0.86)
+            yaw = rng.uniform(0, 90)
+            b.cyl(0.30, 0.40, h * 0.56, 4, (cx, cy, h * 0.28), (rng.uniform(-5, 5), rng.uniform(-5, 5), yaw), color="clover_mid")
+            b.cyl(0.41, 0.14, h * 0.46, 4, (cx, cy, h * 0.76), (rng.uniform(-5, 5), rng.uniform(-5, 5), yaw + 45.0), color="clover_hi" if (ix + iy) % 2 == 0 else "clover_mid")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_Crop_Clover", [m], sockets={}, tex_size=128, skip_ao=True)
+    export_asset("V10_Crop_Clover", [m], sockets={}, tex_size=256, skip_pivot_z=True, skip_ao=True)
 
-    # 4. V10_Crop_Alfalfa (2.6m x 4.6m low-profile rich loam furrow bed — pairs cleanly underneath 09_GrassField_Instanced!)
+    # 4. V10_Crop_Alfalfa (3.5m x 4.0m modular tile, height 0.80m..0.92m, green leaves + purple #A855F7 blooms, lean ~270 Tris!)
     reset_scene()
     b = MeshBuilder("V10_Crop_Alfalfa")
-    b.box((2.54, 4.54, 0.022), (0, 0, 0.011), color="soil_dark")
-    for row in range(3):
-        rx = -0.82 + row * 0.82
-        b.box((0.52, 4.38, 0.020), (rx, 0, 0.024), color="soil_warm")
+    b.box((3.44, 3.94, 0.016), (0, 0, 0.008), color="clover_dark")
+    rng = random.Random(303)
+    for ix in range(4):
+        for iy in range(4):
+            cx = -1.26 + ix * 0.84 + rng.uniform(-0.09, 0.09)
+            cy = -1.46 + iy * 0.97 + rng.uniform(-0.09, 0.09)
+            h = rng.uniform(0.80, 0.92)
+            yaw = rng.uniform(0, 90)
+            b.cyl(0.28, 0.38, h * 0.56, 4, (cx, cy, h * 0.28), (rng.uniform(-4, 4), rng.uniform(-4, 4), yaw), color="alfalfa_leaf")
+            b.cyl(0.34, 0.10, h * 0.48, 4, (cx, cy, h * 0.78), (rng.uniform(-5, 5), rng.uniform(-5, 5), yaw + 45.0), color="alfalfa_bloom" if (ix + iy) % 3 != 0 else "alfalfa_hi")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_Crop_Alfalfa", [m], sockets={}, tex_size=128, skip_ao=True)
+    export_asset("V10_Crop_Alfalfa", [m], sockets={}, tex_size=256, skip_pivot_z=True, skip_ao=True)
 
     # 5. V10_WildRockCluster (Crisp faceted gray stone pile + grass tufts — lean 48 Tris for WebGL budget!)
     reset_scene()
@@ -1363,15 +1391,15 @@ def build_shared_kit(ao_jobs):
     m = b.join_mesh("MeshBody")
     export_asset("V10_WildBush", [m], sockets={}, tex_size=256, ao_preset="warm", ao_strength=0.40, ao_dist=0.35, ao_jobs=ao_jobs)
 
-    # 7. V10_PineTree (Chunky 3-tier stylized low-poly conifer matching Fig.1!)
+    # 7. V10_PineTree (Chunky 3-tier stylized low-poly conifer — lean 5-sided cones ~84 Tris!)
     reset_scene()
     b = MeshBuilder("V10_PineTree")
-    b.cyl(0.24, 0.16, 1.10, 6, (0, 0, 0.55), color="wood_bark")
-    b.cyl(1.12, 0.18, 1.35, 7, (0, 0, 1.45), color="pine_dark")
-    b.cyl(0.88, 0.14, 1.25, 7, (0, 0, 2.25), (0, 0, 25), color="pine_mid")
-    b.cyl(0.60, 0.04, 1.10, 7, (0, 0, 3.00), (0, 0, 50), color="pine_tip")
+    b.cyl(0.24, 0.16, 1.10, 5, (0, 0, 0.55), color="wood_bark")
+    b.cyl(1.14, 0.18, 1.35, 5, (0, 0, 1.45), color="pine_dark")
+    b.cyl(0.90, 0.14, 1.25, 5, (0, 0, 2.25), (0, 0, 36), color="pine_mid")
+    b.cyl(0.62, 0.04, 1.10, 5, (0, 0, 3.00), (0, 0, 72), color="pine_tip")
     m = b.join_mesh("MeshBody")
-    export_asset("V10_PineTree", [m], sockets={}, tex_size=256, ao_preset="warm", ao_strength=0.40, ao_dist=0.45, ao_jobs=ao_jobs)
+    export_asset("V10_PineTree", [m], sockets={}, tex_size=256, ao_preset="warm", ao_strength=0.35, ao_dist=0.45, ao_jobs=ao_jobs)
 
     # 7b. V10_AppleTree (Ultra-low-poly ~190 Tris lush round orchard tree dotted with red apples — saves 27k Tris vs Meshy A10!)
     reset_scene()
@@ -1406,26 +1434,28 @@ def build_shared_kit(ao_jobs):
     m = b.join_mesh("MeshBody")
     export_asset("V10_FenceSeg_Wood", [m], sockets={}, tex_size=256, ao_preset="warm", ao_strength=0.38, ao_dist=0.25, ao_jobs=ao_jobs)
 
-    # 10. V10_PadRing (White & orange concentric circle ground pad matching Fig.1!)
+    # 10. V10_PadRing (Reference-video pure-white hollow circular interaction ring, diameter 2.2m, Y=0.03 + inner highlight/progress layer!)
     reset_scene()
     b = MeshBuilder("V10_PadRing")
-    b.ring_flat(0.56, 0.76, segs=24, z=0.025, color="pad_white")
-    b.ring_flat(0.32, 0.56, segs=24, z=0.022, color="pad_orange")
-    b.ring_flat(0.02, 0.32, segs=16, z=0.020, color="pad_white")
-    m = b.join_mesh("MeshBody")
-    export_asset("V10_PadRing", [m], sockets={}, tex_size=128, skip_pivot_z=True, skip_ao=True)
+    b.ring_flat(0.90, 1.10, segs=20, z=0.030, color="pad_white")
+    outer_mesh = b.join_mesh("MeshBody")
+    pb = MeshBuilder("Ring_ProgressFill")
+    pb.ring_flat(0.79, 0.88, segs=20, z=0.026, color="pad_inner_hi")
+    prog_mesh = pb.join_mesh("Ring_ProgressFill")
+    prog_mesh.parent = outer_mesh
+    export_asset("V10_PadRing", [outer_mesh, prog_mesh], sockets={}, tex_size=128, skip_pivot_z=True, skip_ao=True)
 
-    # 11. V10_SlotFrame (Blue square pallet outline matching Fig.1!)
+    # 11. V10_SlotFrame (GDD Exact 1.6m x 1.6m blue outer pallet frame, Y=0.03!)
     reset_scene()
     b = MeshBuilder("V10_SlotFrame")
-    b.rect_frame_flat(1.75, 1.75, 0.14, z=0.025, color="slot_blue")
+    b.rect_frame_flat(1.60, 1.60, 0.14, z=0.030, color="slot_blue")
     m = b.join_mesh("MeshBody")
     export_asset("V10_SlotFrame", [m], sockets={}, tex_size=128, skip_pivot_z=True, skip_ao=True)
 
-    # 12. V10_CashZone (Emerald green cash zone ground frame ONLY — real Meshy PF_H02_CashBundle stacked inside!)
+    # 12. V10_CashZone (GDD Exact 2.4m x 2.4m emerald green ground frame, Y=0.03 — real Meshy H02_CashBundle stacked inside!)
     reset_scene()
     b = MeshBuilder("V10_CashZone")
-    b.rect_frame_flat(2.10, 2.10, 0.16, z=0.025, color="cash_green")
+    b.rect_frame_flat(2.40, 2.40, 0.18, z=0.030, color="cash_green")
     m = b.join_mesh("MeshBody")
     export_asset("V10_CashZone", [m], sockets={"Socket_CashCenter": (0, 0, 0.25)}, tex_size=128, skip_pivot_z=True, skip_ao=True)
 
