@@ -57,7 +57,7 @@ namespace CozyMowRanch
             _v10BagFill = fill.gameObject.AddComponent<Image>();
             _v10BagFill.color = new Color(0.36f, 0.74f, 0.30f, 0.30f);
             _v10BagFill.raycastTarget = false;
-            _txtV10Bag = JellyUGUI.Text(bag, "BagCount", "🎒 背包 0/0", JellyUITheme.TextBrown, 25f,
+            _txtV10Bag = JellyUGUI.Text(bag, "BagCount", "背包 0/0", JellyUITheme.TextBrown, 25f,
                 TextAlignmentOptions.Center, autoSize: true, useNumberFont: false);
             _txtV10Bag.fontSizeMin = 19f;
             _txtV10Bag.fontSizeMax = 25f;
@@ -79,9 +79,9 @@ namespace CozyMowRanch
             if (!active) return;
 
             var v10 = _gm.V10;
-            string resources = $"🪵 {v10.Bag[(int)RanchV10Resource.Plank]}    🪨 {v10.Bag[(int)RanchV10Resource.Stone]}";
+            string resources = $"木板 {v10.Bag[(int)RanchV10Resource.Plank]}   红砖 {v10.Bag[(int)RanchV10Resource.RedBrick]}   石块 {v10.Bag[(int)RanchV10Resource.Stone]}";
             JellyUGUI.SetTextCached(_txtV10Resources, ref _cV10Resources, resources);
-            string bag = $"🎒 背包 {v10.BagCount}/{v10.BagCapacity}";
+            string bag = $"背包 {v10.BagCount}/{v10.BagCapacity}";
             JellyUGUI.SetTextCached(_txtV10Bag, ref _cV10Bag, bag);
             float fill = Mathf.Clamp01((float)v10.BagCount / Mathf.Max(1, v10.BagCapacity));
             _v10BagFill.rectTransform.anchorMax = new Vector2(fill, 1f);

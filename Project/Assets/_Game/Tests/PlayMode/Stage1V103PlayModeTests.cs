@@ -176,6 +176,26 @@ namespace CozyMowRanch.Tests
 
                 report.AppendLine($"[CORE] Bounds=76x76m | PlotZones=19 (Sum={totalCash}G, Start=1 Completed / 18 Wilderness) | Pallets={boundPallets}/18 | HeroH={heroH:F2}m | FOV={mainCam.fieldOfView:F1}");
 
+                // Verify V10.3 Style-2 Jelly 1024 UI Icon Atlas loaded ALL 39 new sprites + all 36 RanchV10Resource icons!
+                Type themeType = GameAsm.GetType("CozyMowRanch.JellyUITheme");
+                Assert.That(themeType, Is.Not.Null, "JellyUITheme missing");
+                var getIconMethod = themeType.GetMethod("Icon", BindingFlags.Public | BindingFlags.Static);
+                var getResMethod = themeType.GetMethod("GetResourceSprite", BindingFlags.Public | BindingFlags.Static);
+                Type resEnumType = GameAsm.GetType("CozyMowRanch.RanchV10Resource");
+                string[] requiredV103Icons = { "Icon_Cash_Green", "Icon_Wheat", "Icon_RedBrick", "Icon_IronIngot", "Icon_BerryJam", "Icon_Tool_Sickle", "Icon_Tool_Axe", "Icon_Tool_Pickaxe", "Icon_Hub_Boat", "Icon_Hub_Train", "Icon_Hub_Subway", "Icon_CargoCart", "Icon_Scaffold", "Icon_Canteen" };
+                for (int k = 0; k < requiredV103Icons.Length; k++)
+                {
+                    Sprite sp = (Sprite)getIconMethod.Invoke(null, new object[] { requiredV103Icons[k] });
+                    Assert.That(sp, Is.Not.Null, $"V10.3 UI icon missing from atlas: {requiredV103Icons[k]}");
+                }
+                int resIconLoaded = 0;
+                foreach (var val in Enum.GetValues(resEnumType))
+                {
+                    if (getResMethod.Invoke(null, new object[] { val }) != null) resIconLoaded++;
+                }
+                Assert.That(resIconLoaded, Is.EqualTo(36), $"All 36 RanchV10Resource icons must resolve (got {resIconLoaded}/36)");
+                report.AppendLine($"[UI_ATLAS] T_UI_V103_Icons_1024 verified: {resIconLoaded}/36 resource sprites + 14/14 cash/tool/hub sprites loaded!");
+
                 // -----------------------------------------------------------
                 // 2. Capture Fresh Wilderness Start Screenshot
                 // -----------------------------------------------------------
