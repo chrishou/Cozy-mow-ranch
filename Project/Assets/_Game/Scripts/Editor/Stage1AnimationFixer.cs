@@ -251,7 +251,6 @@ namespace CozyMowRanch.EditorTools
             // and 0.283 on MowerDriver. Drop hats downward snugly onto the head!
             const float targetHelperHatY = 0.26f;
             const float targetDriverHatY = 0.20f;
-            const float dropFallback = 0.13f;
 
             int prefabCount = 0;
             foreach (string rawPath in Directory.GetFiles(NpcPrefabsDir, "PF_Meshy_Helper_*.prefab"))

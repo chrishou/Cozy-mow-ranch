@@ -44,5 +44,27 @@ namespace CozyMowRanch
         public Color meadowTipColor = new Color(0.56f, 0.88f, 0.25f, 1f);
         public Color lavenderBaseColor = new Color(0.32f, 0.48f, 0.28f, 1f);
         public Color lavenderTipColor = new Color(0.65f, 0.45f, 0.92f, 1f);
+
+        [Header("V10.3 Base Map (76m x 76m) & Three-Stage Build CD")]
+        [Tooltip("Global build CD multiplier for EditablePlotZone (1.0 = full D1-D7 curve; e.g. 0.05 for fast QA testing).")]
+        [Range(0.001f, 5f)]
+        public float buildTimeScale = 1.0f;
+        [Tooltip("Speed multiplier when player stands beside a constructing scaffold.")]
+        public float nearbyBuildSpeedMult = 2.0f;
+        [Tooltip("Interval in seconds between parabolic cash/material deposits inside a ReadyToPay ring.")]
+        public float payTickInterval = 0.075f;
+        [Tooltip("Cash (G) deducted per pay tick inside a ReadyToPay ring.")]
+        public int cashPerPayTick = 10;
+
+        [Header("V10.3 Single-File Shop Queue & Camera")]
+        public int maxShopQueueLength = 5;
+        public float shopQueueSpacingMeters = 1.4f;
+        public float rvTrialDurationSeconds = 90f;
+        public float rvBladeRadiusMultiplier = 3.0f;
+        public float rvMoveSpeedMultiplier = 2.0f;
+        public float cameraPitchDeg = 52f;
+        public float cameraFovDeg = 35f;
+        public float cameraHeightMeters = 13.2f;
+        public float cameraOffsetZMeters = -10.2f;
     }
 }

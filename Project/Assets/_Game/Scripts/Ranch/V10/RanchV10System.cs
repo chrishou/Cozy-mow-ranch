@@ -357,6 +357,7 @@ namespace CozyMowRanch
             BuildObstacles(save);
             BuildWorkers(save);
             BuildAppleTrees();
+            InitializeV103(save);
             ApplyAllVisibility();
             InitializeGrass();
             SyncAllPalletVisuals();
@@ -611,6 +612,7 @@ namespace CozyMowRanch
             TickRiver(dt);
             TickAppleTrees(dt);
             TickMachineVisuals(dt);
+            TickV103(dt, modalOpen);
 
             if (modalOpen) return;
             _interactionTimer -= dt;
@@ -640,7 +642,8 @@ namespace CozyMowRanch
         {
             critHit = false;
             if (!IsInitialized || _gm.Bindings?.grassSystem == null) return;
-            float multiplier = (night ? 2f : 1f) * (1f + (MowerLevel - 1) * 0.25f);
+            ShowHandheldToolBriefly(RanchV10Tool.Mower);
+            float multiplier = (night ? 2f : 1f) * (1f + (MowerLevel - 1) * 0.25f) * (_rvGoldenMowerLeft > 0f ? 1.5f : 1f);
             int totalCut = 0;
             var counts = _gm.Bindings.grassSystem.LastHarvestCounts;
             for (int p = 0; p < counts.Length; p++)
@@ -654,7 +657,11 @@ namespace CozyMowRanch
                 int whole = Mathf.FloorToInt(_bagYieldCarry + 0.0001f);
                 _bagYieldCarry = Mathf.Max(0f, _bagYieldCarry - whole);
                 if (whole <= 0) continue;
-                int accepted = AddToBagOrOverflow(resource, whole);
+                int accepted = _rvGoldenMowerLeft > 0f
+                    ? AddPallet(resource, whole)
+                    : AddToBagOrOverflow(resource, whole);
+                if (_rvGoldenMowerLeft > 0f && accepted < whole)
+                    accepted += AddToBagOrOverflow(resource, whole - accepted);
                 if (accepted < whole)
                     _gm.ShowToast("🎒 背包与托盘已满，先巡视收货或建造红谷仓");
                 SpawnResourceFlight(fxPos + Vector3.up * 0.3f, _gm.PlayerPos + Vector3.up * 1.0f, resource, null, true);
@@ -671,7 +678,7 @@ namespace CozyMowRanch
             Bag[resource] += toBag;
             int remaining = amount - toBag;
             int toPallet = 0, toBarn = 0;
-            if (remaining > 0 && resource <= (int)RanchV10Resource.Apple)
+            if (remaining > 0 && resource != (int)RanchV10Resource.Barn)
                 toPallet = AddPallet(resource, remaining);
             remaining -= toPallet;
             if (remaining > 0 && BarnBuilt)
@@ -691,8 +698,10 @@ namespace CozyMowRanch
 
         public int AddPallet(int resource, int amount)
         {
-            if (resource < 0 || resource > (int)RanchV10Resource.Apple || resource >= Pallets.Count) return 0;
-            var pallet = Pallets[resource];
+            if (resource < 0 || resource == (int)RanchV10Resource.Barn || amount <= 0) return 0;
+            int palletIdx = RanchV10Rules.FindPalletIndexForResource(resource);
+            if (palletIdx < 0 || palletIdx >= Pallets.Count) return 0;
+            var pallet = Pallets[palletIdx];
             int accepted = Mathf.Min(amount, Mathf.Max(0, pallet.Capacity - pallet.count));
             if (accepted > 0)
             {
@@ -913,6 +922,13 @@ namespace CozyMowRanch
                 var machine = GetMachine(id);
                 if (machine != null) machine.built = true;
             }
+            string linkedPlot = id == "canteen_1" ? "plot_canteen_lv1"
+                : (id == "bakery" ? "plot_blacksmith_food"
+                : (id == "bridge_left" ? "plot_bridge_left"
+                : (id == "bridge_right" ? "plot_bridge_right"
+                : (id == "barn" ? "plot_red_barn" : null))));
+            if (linkedPlot != null && _plotZoneMap.TryGetValue(linkedPlot, out var lz) && lz.stage != PlotUnlockStage.Completed)
+                lz.CompleteImmediately(null);
             ApplyAllVisibility();
             RefreshActivePads();
             _gm.V10PlayUpgrade(c.Position + Vector3.up * 1.2f);
@@ -1052,12 +1068,12 @@ namespace CozyMowRanch
         {
             switch (shelfId)
             {
-                case 0: return resource == (int)RanchV10Resource.Egg;
-                case 1: return resource == (int)RanchV10Resource.Cake;
-                case 2: return resource == (int)RanchV10Resource.Wool || resource == (int)RanchV10Resource.Sweater;
+                case 0: return resource == (int)RanchV10Resource.Egg || resource == (int)RanchV10Resource.Fish;
+                case 1: return resource == (int)RanchV10Resource.Cake || resource == (int)RanchV10Resource.GrilledFish;
+                case 2: return resource == (int)RanchV10Resource.Wool || resource == (int)RanchV10Resource.Sweater || resource == (int)RanchV10Resource.FineCloth;
                 case 3: return resource == (int)RanchV10Resource.Milk || resource == (int)RanchV10Resource.Cheese;
-                case 4: return resource == (int)RanchV10Resource.Apple;
-                case 5: return resource == (int)RanchV10Resource.Apple || resource == (int)RanchV10Resource.Cheese;
+                case 4: return resource == (int)RanchV10Resource.Apple || resource == (int)RanchV10Resource.Berry || resource == (int)RanchV10Resource.Citrus;
+                case 5: return resource == (int)RanchV10Resource.Honey || resource == (int)RanchV10Resource.BerryJam || resource == (int)RanchV10Resource.SunflowerOil || resource == (int)RanchV10Resource.Cheese;
                 default: return false;
             }
         }
@@ -1122,6 +1138,7 @@ namespace CozyMowRanch
             }
             save.workers = new RanchV10WorkerSave[Workers.Count];
             for (int i = 0; i < Workers.Count; i++) save.workers[i] = new RanchV10WorkerSave { assignment = Workers[i].assignment, stamina = Workers[i].stamina, buffLeft = Workers[i].buffLeft };
+            FillV103Save(save);
             return save;
         }
 
@@ -1129,15 +1146,16 @@ namespace CozyMowRanch
         {
             _gm.Gold += 10000;
             _gm.Diamonds += 100;
-            for (int i = 0; i < Bag.Length - 1; i++) Bag[i] = 0;
+            Array.Clear(Bag, 0, Bag.Length);
             int[] amounts = { 30, 55, 16, 20, 30, 16, 20, 30, 16, 20, 20, 24, 45 };
-            for (int i = 0; i < amounts.Length; i++) Barn[i] = amounts[i];
-            for (int i = 0; i < Bag.Length - 1; i++)
+            for (int i = 0; i < amounts.Length && i < Barn.Length; i++) Barn[i] = amounts[i];
+            for (int i = 14; i < Barn.Length; i++) Barn[i] = 25;
+            for (int i = 0; i < Bag.Length; i++)
             {
-                int amount = Mathf.Min(10, Barn[i]);
-                Bag[i] = amount;
+                if (i == (int)RanchV10Resource.Barn) continue;
+                Bag[i] = Mathf.Min(12, Barn[i]);
             }
-            _gm.ShowToast("V10 测试物资已发放（含谷仓溢出缓冲）");
+            _gm.ShowToast("V10.3 全量测试物资已发放（含复合建材与谷仓缓冲）");
             _gm.NotifyUiDirty();
         }
     }

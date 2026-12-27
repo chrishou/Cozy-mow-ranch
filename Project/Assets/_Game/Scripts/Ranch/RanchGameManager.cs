@@ -740,7 +740,13 @@ namespace CozyMowRanch
         {
             int radiusLevel = IsV10Running ? _v10.MowerLevel : MowerRadLv;
             float px = SSOT.mower_bench.radius.base_px + (radiusLevel - 1) * SSOT.mower_bench.radius.step_px;
-            return RanchCoords.PxToMeters(px);
+            float r = RanchCoords.PxToMeters(px);
+            if (IsV10Running && _v10.IsRvGoldenMowerActive)
+            {
+                var cfg = RanchV103Config.Load().GameConfig;
+                r *= cfg != null ? cfg.rvBladeRadiusMultiplier : 3.0f;
+            }
+            return r;
         }
 
         public float GetPlayerSpeedMeters()
@@ -749,6 +755,11 @@ namespace CozyMowRanch
             float swiftMult = TalentManager.Instance.GetMultiplier(TalentType.SwiftStep);
             float pxPerSec = SSOT.time_and_progression.player_base_speed_px_s * mountMult * swiftMult;
             if (BuffSpeedLeft > 0f) pxPerSec *= 1.65f;
+            if (IsV10Running && _v10.IsRvGoldenMowerActive)
+            {
+                var cfg = RanchV103Config.Load().GameConfig;
+                pxPerSec *= cfg != null ? cfg.rvMoveSpeedMultiplier : 2.0f;
+            }
             return RanchCoords.PxToMeters(pxPerSec);
         }
 
@@ -1055,13 +1066,13 @@ namespace CozyMowRanch
                 bindings.sunLight.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
             }
 
-            // Keep the Trilight probe and ambientLight in sync: cool deep indigo (#263D6E / #1E325C / #14203B) at night.
+            // Keep the Trilight probe and ambientLight in sync: crisp clear blue-violet moonlight at night (never muddy/grey).
             Color daySky = new Color(0.812f, 0.910f, 1.000f) * 0.92f;
             Color dayEquator = new Color(1.000f, 0.957f, 0.871f) * 0.92f;
             Color dayGround = new Color(0.722f, 0.792f, 0.549f) * 0.92f;
-            Color nightSky = new Color(0.149f, 0.239f, 0.431f);     // #263D6E
-            Color nightEquator = new Color(0.118f, 0.196f, 0.361f); // #1E325C
-            Color nightGround = new Color(0.078f, 0.125f, 0.231f);  // #14203B
+            Color nightSky = new Color(0.220f, 0.325f, 0.580f);     // 清透蓝紫月光
+            Color nightEquator = new Color(0.165f, 0.265f, 0.485f);
+            Color nightGround = new Color(0.115f, 0.195f, 0.355f);
             Color sky = Color.Lerp(daySky, nightSky, nightAlpha);
             RenderSettings.ambientLight = sky;
             RenderSettings.ambientSkyColor = sky;
@@ -1163,7 +1174,8 @@ namespace CozyMowRanch
                 }
             }
             bool wasInMower = PlayerInMower;
-            PlayerInMower = insideGrassField;
+            // V10.3: 常态保持徒步手持工具收割（镰刀/手持割草机），仅 90s 黄金割草车 RV 暴走期间驾驶重型载具！
+            PlayerInMower = IsV10Running ? _v10.IsRvGoldenMowerActive : insideGrassField;
 
             if (PlayerInMower)
             {
@@ -1321,9 +1333,12 @@ namespace CozyMowRanch
 
             _mowTickTimer -= dt;
             bool isBinFull = IsMowStorageFull;
-            if (PlayerInMower && bindings?.grassSystem != null)
+            bool canMowNow = (PlayerInMower || (IsV10Running && insideGrassField)) && bindings?.grassSystem != null;
+            if (canMowNow)
             {
-                Vector3 bladeCenter = bindings.mowerBladeVisual != null ? bindings.mowerBladeVisual.position : PlayerPos;
+                Vector3 bladeCenter = (PlayerInMower && bindings.mowerBladeVisual != null)
+                    ? bindings.mowerBladeVisual.position
+                    : (PlayerPos + Quaternion.Euler(0f, PlayerYawDeg, 0f) * Vector3.forward * 0.65f);
                 float cutRad = GetMowerRadiusMeters();
                 float movedSinceSweepSq = _hasLastSweepBladePos
                     ? (bladeCenter.x - _mowLastSweepBladePos.x) * (bladeCenter.x - _mowLastSweepBladePos.x)

@@ -3,56 +3,72 @@ using UnityEngine;
 
 namespace CozyMowRanch
 {
-    /// <summary>启动阶段一次性解析 V10 固定路径；运行期只读缓存，不执行 Find。</summary>
+    /// <summary>启动阶段一次性解析 V10 / V10.3 固定路径；运行期只读缓存，不执行 Find。</summary>
     public sealed class RanchV10Nodes
     {
         public const string BindingRoot = "17_V10_BindingNodes";
         public const string CanteenRoot = "16_V10_World_Terrain_And_Landmarks/Landmarks_SouthBank/StaffCanteen_Root";
 
-        public readonly Dictionary<string, Transform> Pads = new Dictionary<string, Transform>(24);
-        public readonly Dictionary<string, Transform> Pallets = new Dictionary<string, Transform>(12);
+        public readonly Dictionary<string, Transform> Pads = new Dictionary<string, Transform>(36);
+        public readonly Dictionary<string, Transform> Pallets = new Dictionary<string, Transform>(20);
         public readonly Dictionary<string, Transform> Obstacles = new Dictionary<string, Transform>(24);
         public readonly Transform[] SubPlots = new Transform[RanchV10Rules.PlotGroupCount * RanchV10Rules.PlotsPerGroup];
         public readonly Transform[] GrassAnchors = new Transform[RanchV10Rules.CropPlotCount];
         public readonly Bounds[] SubPlotBounds = new Bounds[RanchV10Rules.PlotGroupCount * RanchV10Rules.PlotsPerGroup];
         public readonly Transform[] CanteenLevels = new Transform[4];
-        public Transform ConstructionSiteCanteen { get; private set; }
-        public Transform ConstructionSiteBakery { get; private set; }
-        public Transform ConstructionSiteLoom { get; private set; }
-        public Transform ConstructionSiteCheese { get; private set; }
+        public readonly List<EditablePlotZone> PlotZones = new List<EditablePlotZone>(24);
         public Transform CashZone { get; private set; }
         public Transform Canteen { get; private set; }
         public Transform WaterwheelPivot { get; private set; }
         public Transform SawBladePivot { get; private set; }
         public Transform Stage2WoodenArch { get; private set; }
+        public Transform ConstructionSiteCanteen { get; private set; }
+        public Transform ConstructionSiteBakery { get; private set; }
+        public Transform ConstructionSiteLoom { get; private set; }
+        public Transform ConstructionSiteCheese { get; private set; }
+        public Transform GatherNodesRoot { get; private set; }
+        public Transform HubBoatVisual { get; private set; }
+        public Transform HubTrainVisual { get; private set; }
+        public Transform ShopQueueOrigin { get; private set; }
         public int MissingNodeCount { get; private set; }
 
         public void Resolve()
         {
-            Pads.Clear(); Pallets.Clear(); Obstacles.Clear();
+            Pads.Clear(); Pallets.Clear(); Obstacles.Clear(); PlotZones.Clear();
             MissingNodeCount = 0;
 
-            string[] pads =
+            string[] corePads =
             {
                 "Pad_Shelf_1", "Pad_Shelf_2", "Pad_Shelf_3", "Pad_Shelf_4", "Pad_Shelf_5", "Pad_Shelf_6",
                 "Pad_Feeder_Chicken", "Pad_Feeder_Sheep", "Pad_Feeder_Cow",
                 "Pad_Machine_Bakery", "Pad_Machine_Sawmill", "Pad_Machine_Loom", "Pad_Machine_Cheese",
                 "Pad_Blacksmith", "Pad_Canteen", "Pad_Well", "Pad_Waterwheel", "Pad_Bridge_Left", "Pad_Bridge_Right", "Pad_Barn"
             };
-            for (int i = 0; i < pads.Length; i++) Pads[pads[i]] = Find(BindingRoot + "/Pads/" + pads[i]);
+            for (int i = 0; i < corePads.Length; i++) Pads[corePads[i]] = Find(BindingRoot + "/Pads/" + corePads[i]);
+
+            // V10.3 新增功能交互点（可选解析，不计入旧版 MissingNodeCount 警告）
+            string[] v103Pads =
+            {
+                "Pad_Machine_Kiln", "Pad_Machine_Smelter", "Pad_Machine_Rope", "Pad_Machine_JamOil",
+                "Pad_FishingDock", "Pad_CargoCart", "Pad_RvTrial",
+                "Pad_Hub_BoatSupply", "Pad_Hub_TrainCoal", "Pad_Hub_Subway"
+            };
+            for (int i = 0; i < v103Pads.Length; i++)
+            {
+                Transform tr = FindOptional(BindingRoot + "/Pads/" + v103Pads[i]);
+                if (tr != null) Pads[v103Pads[i]] = tr;
+            }
 
             for (int i = 0; i < RanchV10Rules.PalletCount; i++)
             {
                 string key = RanchV10Rules.PalletNames[i];
-                Pallets[key] = Find(BindingRoot + "/Pallets/Slot_Pallet_" + key);
+                Transform tr = i < 12 ? Find(BindingRoot + "/Pallets/Slot_Pallet_" + key) : FindOptional(BindingRoot + "/Pallets/Slot_Pallet_" + key);
+                Pallets[key] = tr;
             }
             CashZone = Find(BindingRoot + "/Zones/Zone_Cash_Shop");
+            ShopQueueOrigin = FindOptional(BindingRoot + "/Zones/Shop_Queue_Origin");
             Canteen = Find(CanteenRoot);
             for (int i = 0; i < 4; i++) CanteenLevels[i] = Find(CanteenRoot + "/Canteen_Lv" + (i + 1));
-            ConstructionSiteCanteen = FindOptional(CanteenRoot + "/ConstructionSite_Canteen");
-            ConstructionSiteBakery = FindOptional("03_Animal_Pens_And_Workshops/Pipeline_Chicken/ConstructionSite_Bakery");
-            ConstructionSiteLoom = FindOptional("03_Animal_Pens_And_Workshops/Pipeline_Sheep/ConstructionSite_Loom");
-            ConstructionSiteCheese = FindOptional("03_Animal_Pens_And_Workshops/Pipeline_Cow/ConstructionSite_Cheese");
 
             for (int g = 0; g < RanchV10Rules.PlotGroupCount; g++)
             {
@@ -64,7 +80,6 @@ namespace CozyMowRanch
                     SubPlots[index] = Find($"{BindingRoot}/SubPlots/PlotGroup_{group}/{plotName}");
                     if (g < 3)
                     {
-                        // 草簇以独立 Trigger 锚点为准；SubPlot 只负责 CropVisualRoot 与解锁显隐。
                         GrassAnchors[index] = Find($"{BindingRoot}/GrassBounds/GrassBounds_{group}/Anchor_Grass_{group}_{s + 1}");
                         SubPlotBounds[index] = MeasureBounds(GrassAnchors[index] != null ? GrassAnchors[index] : SubPlots[index]);
                     }
@@ -76,17 +91,33 @@ namespace CozyMowRanch
                     }
                 }
             }
-            Obstacles["Obstacles_Bridge_Left"] = Find(BindingRoot + "/SubPlots/Obstacles_Bridge_Left");
-            Obstacles["Obstacles_Bridge_Right"] = Find(BindingRoot + "/SubPlots/Obstacles_Bridge_Right");
+            Obstacles["Obstacles_Bridge_Left"] = FindOptional(BindingRoot + "/SubPlots/Obstacles_Bridge_Left");
+            Obstacles["Obstacles_Bridge_Right"] = FindOptional(BindingRoot + "/SubPlots/Obstacles_Bridge_Right");
 
-            WaterwheelPivot = Find("16_V10_World_Terrain_And_Landmarks/Creek_Axis/Waterwheel/Model/MeshBody/Pivot_Wheel")
-                ?? Find("16_V10_World_Terrain_And_Landmarks/Waterwheel/Pivot_Wheel")
-                ?? Find("Waterwheel/Pivot_Wheel");
-            SawBladePivot = Find("16_V10_World_Terrain_And_Landmarks/Landmarks_SouthBank/OpenAir_Sawmill/Model/MeshBody/Pivot_SawBlade")
-                ?? Find("16_V10_World_Terrain_And_Landmarks/OpenAir_Sawmill/Pivot_SawBlade")
-                ?? Find("OpenAir_Sawmill/Pivot_SawBlade");
-            Stage2WoodenArch = Find("16_V10_World_Terrain_And_Landmarks/Stage2_WoodenArch")
-                ?? Find("Stage2_WoodenArch");
+            WaterwheelPivot = FindOptional("16_V10_World_Terrain_And_Landmarks/Creek_Axis/Waterwheel/Model/MeshBody/Pivot_Wheel")
+                ?? FindOptional("16_V10_World_Terrain_And_Landmarks/Waterwheel/Pivot_Wheel")
+                ?? FindOptional("Waterwheel/Pivot_Wheel");
+            SawBladePivot = FindOptional("16_V10_World_Terrain_And_Landmarks/Landmarks_SouthBank/OpenAir_Sawmill/Model/MeshBody/Pivot_SawBlade")
+                ?? FindOptional("16_V10_World_Terrain_And_Landmarks/OpenAir_Sawmill/Pivot_SawBlade")
+                ?? FindOptional("OpenAir_Sawmill/Pivot_SawBlade");
+            Stage2WoodenArch = FindOptional("16_V10_World_Terrain_And_Landmarks/Stage2_WoodenArch");
+            ConstructionSiteCanteen = FindOptional(CanteenRoot + "/ConstructionSite_Canteen");
+            ConstructionSiteBakery = FindOptional("05_Ranch_Facilities_And_Zones/ConstructionSite_Bakery");
+            ConstructionSiteLoom = FindOptional("05_Ranch_Facilities_And_Zones/ConstructionSite_Loom");
+            ConstructionSiteCheese = FindOptional("05_Ranch_Facilities_And_Zones/ConstructionSite_Cheese");
+
+            GatherNodesRoot = FindOptional("16_V10_World_Terrain_And_Landmarks/V103_GatherNodes");
+            HubBoatVisual = FindOptional("16_V10_World_Terrain_And_Landmarks/V103_Hubs/Hub_BoatPier/Boat_Animated");
+            HubTrainVisual = FindOptional("16_V10_World_Terrain_And_Landmarks/V103_Hubs/Hub_NorthTrainStation/Train_Animated");
+
+            // 一次性收集场景内所有 EditablePlotZone（仅运行初始化时执行一次）
+            var zones = UnityEngine.Object.FindObjectsOfType<EditablePlotZone>(true);
+            for (int i = 0; i < zones.Length; i++)
+            {
+                if (zones[i] != null && !string.IsNullOrEmpty(zones[i].plotId))
+                    PlotZones.Add(zones[i]);
+            }
+            PlotZones.Sort((a, b) => a.unlockDay != b.unlockDay ? a.unlockDay.CompareTo(b.unlockDay) : string.CompareOrdinal(a.plotId, b.plotId));
         }
 
         public static int PlotIndex(int group, int subplot) => group * RanchV10Rules.PlotsPerGroup + subplot;
@@ -109,29 +140,21 @@ namespace CozyMowRanch
 
         public Vector3 PalletPosition(int resource)
         {
-            if (resource >= 0 && resource <= (int)RanchV10Resource.Apple &&
-                Pallets.TryGetValue(RanchV10Rules.PalletNames[resource], out Transform pallet) && pallet != null)
+            int idx = RanchV10Rules.FindPalletIndexForResource(resource);
+            if (idx >= 0 && idx < RanchV10Rules.PalletNames.Length &&
+                Pallets.TryGetValue(RanchV10Rules.PalletNames[idx], out Transform pallet) && pallet != null)
                 return pallet.position;
             return Vector3.zero;
         }
 
         private Transform Find(string path)
         {
-            // GameObject.Find 找不到初始关闭的 SubPlot/_Canteen 等级；先找 active 根，再用 Transform.Find 解析 inactive 子节点。
-            int split = path.IndexOf('/');
-            string rootName = split >= 0 ? path.Substring(0, split) : path;
-            GameObject root = GameObject.Find(rootName);
-            Transform found = root == null ? null : root.transform;
-            if (found != null && split >= 0) found = found.Find(path.Substring(split + 1));
-            if (found == null)
-            {
-                MissingNodeCount++;
-                return null;
-            }
+            Transform found = FindOptional(path);
+            if (found == null) MissingNodeCount++;
             return found;
         }
 
-        private Transform FindOptional(string path)
+        private static Transform FindOptional(string path)
         {
             int split = path.IndexOf('/');
             string rootName = split >= 0 ? path.Substring(0, split) : path;

@@ -13,11 +13,11 @@ namespace CozyMowRanch
     /// </summary>
     public sealed class NpcGridPathfinder
     {
-        public const float CellSize = 0.40f;
-        public const float MinX = -19.0f;
-        public const float MaxX = 19.0f;
-        public const float MinZ = -31.6f;
-        public const float MaxZ = 27.6f;
+        public const float CellSize = 0.50f;
+        public const float MinX = -38.0f;
+        public const float MaxX = 38.0f;
+        public const float MinZ = -38.0f;
+        public const float MaxZ = 38.0f;
 
         private readonly int _cols;
         private readonly int _rows;

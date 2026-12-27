@@ -226,8 +226,10 @@ namespace CozyMowRanch
             _txtModalSub.text = $"缓冲库存 {v10.BarnTotal}/{RanchV10Rules.BarnCapacity} · 背包 {v10.BagCount}/{v10.BagCapacity}";
             AddModalRow("将全部背包物资存入谷仓", "📥 全部存入", v10.BagCount > 0 && v10.BarnTotal < RanchV10Rules.BarnCapacity,
                 () => v10.DepositBagToBarn());
-            for (int resource = 0; resource <= (int)RanchV10Resource.Stone; resource++)
+            for (int resource = 0; resource < RanchV10Rules.ResourceCount; resource++)
             {
+                if (resource == (int)RanchV10Resource.Barn) continue;
+                if (v10.Barn[resource] <= 0 && resource > (int)RanchV10Resource.Stone) continue;
                 int captured = resource;
                 AddModalRow($"{RanchV10Rules.ResourceIcons[resource]} {RanchV10Rules.ResourceNames[resource]} ×{v10.Barn[resource]}",
                     "取出", v10.Barn[resource] > 0 && v10.BagCount < v10.BagCapacity, () => v10.WithdrawBarnResource(captured));
@@ -237,6 +239,57 @@ namespace CozyMowRanch
         private void UpdateV10WorldBadges(Camera cam, ref int badgeUsed)
         {
             var v10 = _gm.V10;
+            // 1. 商店单列竖向排队：严格仅对第 1 位（队首）弹出需求气泡！
+            var headCustomer = v10.QueueHeadCustomer;
+            if (headCustomer != null && badgeUsed < _badgePool.Length)
+            {
+                string demand = v10.GetQueueHeadBubbleText();
+                if (!string.IsNullOrEmpty(demand))
+                    ShowPooledBadge(ref badgeUsed, cam, headCustomer.position + Vector3.up * 2.15f,
+                        demand, JellyUITheme.TextNavy, -1f, false);
+            }
+
+            // 2. Little Farm Story 三段式 EditablePlotZone 轻气泡（ReadyToPay / Constructing）
+            var plotZones = v10.PlotZones;
+            for (int i = 0; i < plotZones.Count && badgeUsed < _badgePool.Length; i++)
+            {
+                var z = plotZones[i];
+                if (z == null || z.stage == PlotUnlockStage.Completed) continue;
+                if (z.stage == PlotUnlockStage.Wilderness)
+                {
+                    if (Vector3.Distance(_gm.PlayerPos, z.transform.position) > 7.5f) continue;
+                    ShowPooledBadge(ref badgeUsed, cam, z.transform.position + Vector3.up * 1.45f,
+                        z.GetWorldBubbleText(), JellyUITheme.TextBrown, -1f, false);
+                }
+                else if (z.stage == PlotUnlockStage.ReadyToPay)
+                {
+                    ShowPooledBadge(ref badgeUsed, cam, z.RingWorldPos + Vector3.up * 1.15f,
+                        z.GetWorldBubbleText(), new Color(0.14f, 0.50f, 0.22f), z.PayProgress01, false);
+                }
+                else if (z.stage == PlotUnlockStage.Constructing)
+                {
+                    ShowPooledBadge(ref badgeUsed, cam, z.transform.position + Vector3.up * 2.1f,
+                        z.GetWorldBubbleText(), JellyUITheme.TextBrown, z.BuildProgress01, false);
+                }
+            }
+
+            // 3. 镇区货运马车与两大枢纽补给消耗台进度气泡
+            ShowV103SupplyBadge(v10, v10.CargoOrder, cam, ref badgeUsed);
+            ShowV103SupplyBadge(v10, v10.BoatSupply, cam, ref badgeUsed);
+            ShowV103SupplyBadge(v10, v10.TrainSupply, cam, ref badgeUsed);
+
+            // 4. V10.3 复合工坊状态气泡
+            var wsList = v10.V103Workshops;
+            for (int i = 0; i < wsList.Count && badgeUsed < _badgePool.Length; i++)
+            {
+                var ws = wsList[i];
+                if (!ws.built || ws.pad == null || !ws.IsWorking) continue;
+                var rec = ws.recipes[ws.activeRecipeIdx];
+                ShowPooledBadge(ref badgeUsed, cam, ws.Position + Vector3.up * 1.85f,
+                    $"{ws.title} · {RanchV10Rules.ResourceNames[rec.outputResource]} {ws.timer:0.0}/{rec.processSec:0}s",
+                    JellyUITheme.TextBrown, Mathf.Clamp01(ws.timer / Mathf.Max(0.1f, rec.processSec)), false);
+            }
+
             for (int i = 0; i < v10.Constructions.Count && badgeUsed < _badgePool.Length; i++)
             {
                 var construction = v10.Constructions[i];
@@ -269,15 +322,6 @@ namespace CozyMowRanch
                     $"{pen.key} 饲料 {pen.feed}/{pen.FeedCapacity}", JellyUITheme.TextBrown,
                     (float)pen.feed / pen.FeedCapacity, false);
             }
-            for (int i = 0; i < v10.Machines.Count && badgeUsed < _badgePool.Length; i++)
-            {
-                var machine = v10.Machines[i];
-                if (!machine.built || machine.pad == null) continue;
-                string status = machine.IsWorking ? $"{RanchV10Rules.ResourceNames[machine.outputResource]} {machine.timer:0.0}/{machine.processSeconds:0}s" : "等待投料";
-                ShowPooledBadge(ref badgeUsed, cam, machine.Position + Vector3.up * 1.8f,
-                    $"{machine.title} · {status}", JellyUITheme.TextBrown,
-                    machine.IsWorking ? Mathf.Clamp01(machine.timer / machine.processSeconds) : -1f, false);
-            }
             for (int i = 0; i < v10.Workers.Count && badgeUsed < _badgePool.Length; i++)
             {
                 var worker = v10.Workers[i];
@@ -299,6 +343,28 @@ namespace CozyMowRanch
                 ShowPooledBadge(ref badgeUsed, cam, pad.worldPos + Vector3.up * 0.35f,
                     pad.label, JellyUITheme.TextBrown, _gm.ActivePadHoldProgress, false);
             }
+        }
+
+        private void ShowV103SupplyBadge(RanchV10System v10, V103SupplyOrderRuntime order, Camera cam, ref int badgeUsed)
+        {
+            if (order == null || badgeUsed >= _badgePool.Length || !v10.IsPlotZoneCompleted(order.requiredPlotId)) return;
+            if (!v10.Nodes.TryPadPosition(order.padKey, out Vector3 padPos)) return;
+            if (order.IsInVoyage)
+            {
+                float prog = 1f - Mathf.Clamp01(order.voyageRemaining / Mathf.Max(1f, order.voyageDuration));
+                ShowPooledBadge(ref badgeUsed, cam, padPos + Vector3.up * 1.8f,
+                    $"🚀 {order.title} {RanchV10Rules.FormatTime(order.voyageRemaining)}", JellyUITheme.TextNavy, prog, false);
+                return;
+            }
+            string summary = $"📦 {order.title} (+{order.rewardCashG}G)";
+            for (int i = 0; i < order.items.Count; i++)
+            {
+                var req = order.items[i];
+                if (req.Remaining <= 0) continue;
+                int r = (int)req.resource;
+                summary += $" {RanchV10Rules.ResourceIcons[r]}{req.Remaining}";
+            }
+            ShowPooledBadge(ref badgeUsed, cam, padPos + Vector3.up * 1.6f, summary, new Color(0.16f, 0.48f, 0.24f), -1f, false);
         }
     }
 }

@@ -1,0 +1,13 @@
+recipeId,machineKey,machineTitle,plotId,worldX,worldZ,inputA,amountA,inputB,amountB,inputC,amountC,outputKey,outputAmount,processSec,sellPriceG,palletKey,unlockDay
+sawmill_plank,sawmill,露天锯木台,plot_sawmill,-20.0,-10.0,Log,2,,0,,0,Plank,1,6,8,Plank,1
+kiln_brick,kiln,红砖陶窑,plot_kiln_smelter,-31.5,-33.5,RedClay,2,Coal,1,,0,RedBrick,1,12,35,RedBrick,1
+kiln_pot,kiln,红砖陶窑,plot_kiln_smelter,-31.5,-33.5,RedClay,2,Coal,1,,0,ClayPot,1,10,35,RedBrick,1
+smelter_ingot,smelter,炼铁熔炉,plot_kiln_smelter,-16.2,-5.8,CopperIron,2,Coal,1,,0,IronIngot,1,14,55,IronIngot,1
+food_cake,bakery,食品综合坊,plot_blacksmith_food,18.0,-10.5,Egg,2,Wheat,2,,0,Cake,1,8,60,Cake,1
+food_fish,bakery,食品综合坊,plot_blacksmith_food,18.0,-10.5,Fish,2,Plank,1,,0,GrilledFish,1,10,95,Cake,2
+rope_cable,rope,绳索草编坊,plot_reed_rope,21.5,-5.8,Reed,2,Resin,1,,0,Rope,1,12,78,Rope,3
+loom_sweater,loom,露天纺织坊,plot_north_west_pasture,-8.5,11.5,Wool,2,,0,,0,Sweater,1,10,136,Sweater,2
+loom_cloth,loom,露天纺织坊,plot_north_west_pasture,-8.5,11.5,Wool,2,Cotton,2,,0,FineCloth,1,14,210,Sweater,5
+cheese_wheel,cheese,露天芝士坊,plot_north_east_pasture,18.0,11.5,Milk,2,,0,,0,Cheese,1,12,280,Cheese,3
+jamoil_jam,jamoil,西北果酱榨油坊,plot_jam_oil_mill,-27.5,31.5,Berry,2,Honey,1,ClayPot,1,BerryJam,1,16,240,BerryJam,5
+jamoil_oil,jamoil,西北果酱榨油坊,plot_jam_oil_mill,-27.5,31.5,Sunflower,2,Honey,1,ClayPot,1,SunflowerOil,1,18,235,BerryJam,5

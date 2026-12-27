@@ -15,26 +15,25 @@ namespace CozyMowRanch
     {
         private const string PrefKeyZoomTier = "CozyMow_CamZoomTier";
 
-        private static readonly float[] TierWidths = { 11.5f, 14.5f, 18.0f };
-        private static readonly float[] TierPitches = { 48f, 50f, 52f };
+        private static readonly float[] TierWidths = { 10.5f, 12.2f, 15.8f };
+        private static readonly float[] TierPitches = { 50f, 52f, 54f };
         private static readonly string[] TierLabels = { "低", "中", "高" };
 
         [SerializeField] private Transform target;
-        [SerializeField] private float fixedFov = 36f;
-        [SerializeField] private float mowerExtraWidth = 2.0f;
+        [SerializeField] private float fixedFov = 35f;
         [SerializeField] private float northStaticBiasZ = 0.8f;
         [SerializeField] private float xDeadzone = 0.6f;
         [SerializeField] private float smoothTime = 0.22f;
-        [SerializeField] private float minFocusX = -13.0f;
-        [SerializeField] private float maxFocusX = 13.0f;
-        [Tooltip("Scheme B south camera bound (-32.0m gives full sidewalk & street visibility above the 4-card bottom bar).")]
-        [SerializeField] private float minFocusZ = -32.0f;
-        [SerializeField] private float maxFocusZ = 26.5f;
+        [SerializeField] private float minFocusX = -35.0f;
+        [SerializeField] private float maxFocusX = 35.0f;
+        [Tooltip("V10.3 76m x 76m permanent Base Map camera focus bounds.")]
+        [SerializeField] private float minFocusZ = -35.0f;
+        [SerializeField] private float maxFocusZ = 35.0f;
 
         private Camera _cam;
-        private int _zoomTier = 1; // Default: Medium (14.5m @ 49 deg)
-        private float _curVisibleWidth = 14.5f;
-        private float _curPitchDeg = 49f;
+        private int _zoomTier = 1; // Default: V10.3 Medium (Pitch 52 deg, FOV 35 deg, H ~13.2m, Z ~-10.2m)
+        private float _curVisibleWidth = 12.2f;
+        private float _curPitchDeg = 52f;
         private float _trackedX;
         private bool _hasTrackedX;
         private Vector3 _camVel;

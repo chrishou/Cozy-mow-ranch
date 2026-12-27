@@ -91,17 +91,20 @@ namespace CozyMowRanch
             for (int i = 0; i < Obstacles.Count; i++)
             {
                 var obstacle = Obstacles[i];
+                bool managedByPlotZone = (obstacle.key == "Obstacles_Bridge_Left" && _plotZoneMap.ContainsKey("plot_bridge_left"))
+                    || (obstacle.key == "Obstacles_Bridge_Right" && _plotZoneMap.ContainsKey("plot_bridge_right"));
                 bool bridgeBuilt = obstacle.key == "Obstacles_Bridge_Left" && GetConstruction("bridge_left")?.completed == true
                     || obstacle.key == "Obstacles_Bridge_Right" && GetConstruction("bridge_right")?.completed == true;
-                if (bridgeBuilt) { obstacle.cleared = true; obstacle.hp = 0f; }
+                if (bridgeBuilt || managedByPlotZone) { obstacle.cleared = true; obstacle.hp = 0f; }
                 if (obstacle.visual != null) obstacle.visual.gameObject.SetActive(!obstacle.cleared);
             }
+            bool hasPlotZones = _nodes.PlotZones.Count > 0;
             for (int i = 0; i < _nodes.CanteenLevels.Length; i++)
                 if (_nodes.CanteenLevels[i] != null) _nodes.CanteenLevels[i].gameObject.SetActive(CanteenLevel == i + 1);
-            if (_nodes.ConstructionSiteCanteen != null) _nodes.ConstructionSiteCanteen.gameObject.SetActive(CanteenLevel == 0);
-            if (_nodes.ConstructionSiteBakery != null) _nodes.ConstructionSiteBakery.gameObject.SetActive(!IsMachineBuilt("bakery"));
-            if (_nodes.ConstructionSiteLoom != null) _nodes.ConstructionSiteLoom.gameObject.SetActive(!IsMachineBuilt("loom"));
-            if (_nodes.ConstructionSiteCheese != null) _nodes.ConstructionSiteCheese.gameObject.SetActive(!IsMachineBuilt("cheese"));
+            if (_nodes.ConstructionSiteCanteen != null) _nodes.ConstructionSiteCanteen.gameObject.SetActive(!hasPlotZones && CanteenLevel == 0);
+            if (_nodes.ConstructionSiteBakery != null) _nodes.ConstructionSiteBakery.gameObject.SetActive(!hasPlotZones && !IsMachineBuilt("bakery"));
+            if (_nodes.ConstructionSiteLoom != null) _nodes.ConstructionSiteLoom.gameObject.SetActive(!hasPlotZones && !IsMachineBuilt("loom"));
+            if (_nodes.ConstructionSiteCheese != null) _nodes.ConstructionSiteCheese.gameObject.SetActive(!hasPlotZones && !IsMachineBuilt("cheese"));
 
             var bindings = _gm.Bindings;
             if (bindings != null)
@@ -130,6 +133,8 @@ namespace CozyMowRanch
             RefreshAllPenBoundsAndObstacles();
             SyncV10PenGroundRects();
             for (int i = 0; i < Pens.Count; i++) EnsureAnimalCount(Pens[i]);
+            for (int i = 0; i < _nodes.PlotZones.Count; i++)
+                _nodes.PlotZones[i].ApplyStageVisuals(immediate: true);
         }
 
         private static void SetActive(Transform[] array, int index, bool active)
@@ -142,12 +147,14 @@ namespace CozyMowRanch
             if (pallet.anchor == null || pallet.resource == (int)RanchV10Resource.Barn) return;
             const int slotCount = 12;
             pallet.visualSlots = new Transform[slotCount];
+            string resTag = pallet.resource >= 0 && pallet.resource < RanchV10Rules.ResourceNames.Length
+                ? ((RanchV10Resource)pallet.resource).ToString() : pallet.resource.ToString();
             for (int i = 0; i < slotCount; i++)
             {
                 int layer = i / 4;
                 int slot = i % 4;
                 Vector3 local = new Vector3((slot % 2 == 0 ? -0.20f : 0.20f), 0.15f + layer * 0.22f, (slot < 2 ? -0.20f : 0.20f));
-                Transform visual = Own(SpawnResourceVisual("V10_Pallet_" + RanchV10Rules.PalletNames[pallet.resource], pallet.resource, pallet.anchor.TransformPoint(local), 0.28f));
+                Transform visual = Own(SpawnResourceVisual("V10_Pallet_" + resTag, pallet.resource, pallet.anchor.TransformPoint(local), 0.28f));
                 if (visual != null)
                 {
                     visual.SetParent(pallet.anchor, true);
@@ -1525,15 +1532,48 @@ namespace CozyMowRanch
             _gm.NotifyUiDirty();
         }
 
-        private Vector3 GetCustomerDoorPosition()
+        public V10CustomerRuntime QueueHeadCustomer
         {
-            Transform door = _gm.Bindings?.shopSouthDoorExit;
-            if (door != null)
+            get
             {
-                Vector3 p = door.position;
-                // 若场景内旧 V9 门点仍停留在南街外 (-3.6, -28.55)，自动回落至 V10 南中草地土路入口。
-                if (Mathf.Abs(p.x) <= 2.5f && p.z >= -27.8f && p.z <= -24.5f)
-                    return new Vector3(p.x, 0.04f, p.z);
+                for (int i = 0; i < _customers.Count; i++)
+                    if (_customers[i].state != "Leaving") return _customers[i];
+                return null;
+            }
+        }
+
+        public string GetQueueHeadBubbleText()
+        {
+            var head = QueueHeadCustomer;
+            if (head == null || head.shelfId < 0 || head.shelfId >= Shelves.Count) return string.Empty;
+            int remaining = Mathf.Max(0, head.wantQty - head.bought);
+            if (remaining <= 0) return "😊";
+            int preferredRes = ChooseShelfProduct(Shelves[head.shelfId]);
+            if (preferredRes < 0) preferredRes = GetDefaultResourceForShelf(head.shelfId);
+            string icon = preferredRes >= 0 && preferredRes < RanchV10Rules.ResourceIcons.Length ? RanchV10Rules.ResourceIcons[preferredRes] : "🛒";
+            string name = preferredRes >= 0 && preferredRes < RanchV10Rules.ResourceNames.Length ? RanchV10Rules.ResourceNames[preferredRes] : "商品";
+            return $"{icon} {name} ×{remaining}";
+        }
+
+        private static int GetDefaultResourceForShelf(int shelfId)
+        {
+            switch (shelfId)
+            {
+                case 0: return (int)RanchV10Resource.Egg;
+                case 1: return (int)RanchV10Resource.Cake;
+                case 2: return (int)RanchV10Resource.Sweater;
+                case 3: return (int)RanchV10Resource.Cheese;
+                case 4: return (int)RanchV10Resource.Apple;
+                default: return (int)RanchV10Resource.BerryJam;
+            }
+        }
+
+        private Vector3 GetShopQueueHeadPosition()
+        {
+            if (_nodes.ShopQueueOrigin != null)
+            {
+                Vector3 p = _nodes.ShopQueueOrigin.position;
+                return new Vector3(p.x, 0.04f, p.z);
             }
             float sumX = 0f, minZ = 0f;
             int cnt = 0;
@@ -1545,53 +1585,91 @@ namespace CozyMowRanch
                 minZ = cnt == 0 ? sp.z : Mathf.Min(minZ, sp.z);
                 cnt++;
             }
-            if (cnt > 0) return new Vector3(sumX / cnt, 0.04f, Mathf.Max(-27.2f, minZ - 2.9f));
-            return new Vector3(0f, 0.04f, -27.2f);
+            if (cnt > 0) return new Vector3(sumX / cnt, 0.04f, minZ - 0.85f);
+            return new Vector3(0f, 0.04f, -24.8f);
+        }
+
+        private Vector3 GetCustomerDoorPosition()
+        {
+            var cfg = RanchV103Config.Load();
+            Vector3 head = GetShopQueueHeadPosition();
+            return new Vector3(head.x, 0.04f, Mathf.Max(-36.5f, head.z - (cfg.MaxShopQueueLength + 1.4f) * cfg.ShopQueueSpacing));
         }
 
         private void TickCustomers(float dt)
         {
+            var cfg = RanchV103Config.Load();
+            int maxQueue = cfg.MaxShopQueueLength; // 默认 5 人单列竖排
+            float spacing = cfg.ShopQueueSpacing;  // 默认 1.4m 间距
+
+            int queuedCount = 0;
+            for (int i = 0; i < _customers.Count; i++)
+                if (_customers[i].state != "Leaving") queuedCount++;
+
             _customerSpawnTimer -= dt;
             if (_customerSpawnTimer <= 0f)
             {
-                _customerSpawnTimer = 7f;
-                if (_customers.Count < 6) SpawnCustomer();
+                _customerSpawnTimer = 5.5f;
+                if (queuedCount < maxQueue) SpawnCustomer();
             }
-            Vector3 exit = GetCustomerDoorPosition();
-            for (int i = _customers.Count - 1; i >= 0; i--)
+
+            Vector3 headPos = GetShopQueueHeadPosition();
+            Vector3 exitPos = GetCustomerDoorPosition();
+            int queueRank = 0;
+
+            for (int i = 0; i < _customers.Count; i++)
             {
                 var customer = _customers[i];
                 customer.motion?.SetCarry(customer.bought > 0);
-                if (customer.state == "Leaving")
+                if (customer.state == "Leaving") continue;
+
+                // 严格沿 -Z 轴单列竖向排队（0° 朝北面朝商店，严禁并排挤圆圈）
+                Vector3 slotPos = new Vector3(headPos.x, 0.04f, headPos.z - queueRank * spacing);
+                bool arrived = MoveVisual(customer.visual, ref customer.position, slotPos, 1.85f, dt);
+                if (arrived && customer.visual != null)
+                    customer.visual.rotation = Quaternion.Slerp(customer.visual.rotation, Quaternion.identity, Mathf.Clamp01(dt * 12f));
+
+                // 仅排在第 1 位（队首 queueRank == 0）进行商品交付闭环
+                if (queueRank == 0 && arrived)
                 {
-                    if (MoveVisual(customer.visual, ref customer.position, exit, 1.85f, dt) || FlatDistance(customer.position, exit) < 0.55f)
-                    {
-                        ReleaseOwnedVisual(customer.visual);
-                        _customers.RemoveAt(i);
-                    }
-                    continue;
-                }
-                if (customer.shelfId < 0 || customer.shelfId >= Shelves.Count) { customer.state = "Leaving"; continue; }
-                var shelf = Shelves[customer.shelfId];
-                Vector3 standPos = shelf.Position + new Vector3(customer.slotOffsetX, 0f, -0.65f);
-                if (MoveVisual(customer.visual, ref customer.position, standPos, 1.70f, dt))
-                {
-                    // 到达货架后平滑面向北方货架（yaw = 0°），避免背对或侧对商店。
-                    if (customer.visual != null)
-                        customer.visual.rotation = Quaternion.Slerp(customer.visual.rotation, Quaternion.identity, Mathf.Clamp01(dt * 10f));
+                    if (customer.shelfId < 0 || customer.shelfId >= Shelves.Count) { customer.state = "Leaving"; queueRank++; continue; }
+                    var shelf = Shelves[customer.shelfId];
                     customer.buyTimer -= dt;
-                    if (customer.buyTimer > 0f) continue;
-                    customer.buyTimer = 1.05f;
-                    int resource = ChooseShelfProduct(shelf);
-                    if (resource < 0) continue; // 缺货时耐心原地等待，绝不因等待流失。
-                    shelf.items[resource]--;
-                    customer.bought++;
-                    customer.motion?.SetCarry(true);
-                    SyncShelfVisual(shelf);
-                    int price = RanchV10Rules.SellPrice(resource);
-                    _gm.V10RecordSale(resource, 1, price);
-                    AddPendingCash(price, shelf.Position + Vector3.up * 0.7f);
-                    if (customer.bought >= customer.wantQty) customer.state = "Leaving";
+                    if (customer.buyTimer <= 0f)
+                    {
+                        customer.buyTimer = 0.85f;
+                        int resource = ChooseShelfProduct(shelf);
+                        if (resource >= 0)
+                        {
+                            shelf.items[resource]--;
+                            customer.bought++;
+                            customer.motion?.SetCarry(true);
+                            SyncShelfVisual(shelf);
+                            int price = RanchV10Rules.SellPrice(resource);
+                            _gm.V10RecordSale(resource, 1, price);
+                            SpawnResourceFlight(shelf.Position + Vector3.up * 0.7f, customer.position + Vector3.up * 1.1f, resource, null, false);
+                            AddPendingCash(price, customer.position + Vector3.up * 0.9f);
+                            if (customer.bought >= customer.wantQty)
+                            {
+                                _gm.AddPopup(customer.position + Vector3.up * 1.85f, $"😊 +{price * customer.bought}G", new Color(0.56f, 0.96f, 0.54f));
+                                customer.state = "Leaving";
+                            }
+                        }
+                    }
+                }
+                queueRank++;
+            }
+
+            // 离店顾客侧移后沿 -Z 离场，绝不穿插后排队伍
+            for (int i = _customers.Count - 1; i >= 0; i--)
+            {
+                var customer = _customers[i];
+                if (customer.state != "Leaving") continue;
+                Vector3 sideExit = new Vector3(exitPos.x + (i % 2 == 0 ? 2.4f : -2.4f), 0.04f, exitPos.z);
+                if (MoveVisual(customer.visual, ref customer.position, sideExit, 2.0f, dt) || FlatDistance(customer.position, sideExit) < 0.6f)
+                {
+                    ReleaseOwnedVisual(customer.visual);
+                    _customers.RemoveAt(i);
                 }
             }
         }
@@ -1619,12 +1697,7 @@ namespace CozyMowRanch
             }
             if (shelfId < 0) return;
             Vector3 spawn = GetCustomerDoorPosition();
-            spawn.x += UnityEngine.Random.Range(-0.85f, 0.85f);
             spawn.y = 0.04f;
-            int sameShelfCount = 0;
-            for (int i = 0; i < _customers.Count; i++)
-                if (_customers[i].shelfId == shelfId && _customers[i].state != "Leaving") sameShelfCount++;
-            float slotOffsetX = sameShelfCount == 0 ? 0f : ((sameShelfCount % 2 == 1 ? 1f : -1f) * 0.52f);
 
             // 按主角身高 1.80m 比例校准顾客身高：女顾客 1.68m / 男顾客 1.64m / 女孩 1.56m。
             int variant = UnityEngine.Random.Range(0, 3);
@@ -1636,7 +1709,7 @@ namespace CozyMowRanch
             {
                 visual = visual, motion = visual != null ? visual.GetComponentInChildren<CozyMeshyPlayerMotion>(true) : null,
                 position = spawn, shelfId = shelfId, wantQty = UnityEngine.Random.Range(1, 4),
-                buyTimer = 0.5f, slotOffsetX = slotOffsetX, state = "ToShelf"
+                buyTimer = 0.45f, slotOffsetX = 0f, state = "Queued"
             });
         }
 
@@ -1847,7 +1920,9 @@ namespace CozyMowRanch
             AddPad("Pad_Canteen", "🍲", "员工食堂", CanteenLevel > 0 ? $"Lv.{CanteenLevel} · 员工 {Workers.Count}/{WorkerCapacity}" : "建造 Lv.1 · 解锁员工", 1.50f, () => _gm.OpenModal(RanchModalType.V10Canteen));
             AddPad("Pad_Well", "💧", "许愿井", _wellCooldown > 0f ? $"恢复 {_wellCooldown:0}s" : "20G 随机返还建材或钻石", 1.35f, () => _gm.OpenModal(RanchModalType.V10Well));
             AddPad("Pad_Waterwheel", "🌊", "水车闸门", _waterwheelLeft > 0f ? $"全机台加速 {_waterwheelLeft:0}s" : "开启全图机台 60s 加速", 1.45f, () => ActivateWaterwheel());
-            AddPad("Pad_Barn", "🏚️", BarnBuilt ? "红谷仓" : "红谷仓 · Step 4B", BarnBuilt ? $"溢出缓冲 {BarnTotal}/{RanchV10Rules.BarnCapacity}" : (IsStep4B ? "复合投料建造" : "完成 Step 4A 后开放"), 1.55f,
+            AddPad("Pad_RvTrial", "🚜", "黄金割草车试用", _rvGoldenMowerLeft > 0f ? $"暴走中 {_rvGoldenMowerLeft:0}s" : "观看RV免费暴走 90 秒", 1.65f, () => ActivateRvGoldenMowerTrial());
+            AddPad("Pad_Hub_Subway", "🚇", "暖阳小镇地铁站", "建设中 · 未来通往繁华农贸集市", 1.75f, () => _gm.ShowToast("🚇 暖阳小镇地铁站正在立项建设中，通车后直达「繁华农贸集市」！"));
+            AddPad("Pad_Barn", "🏚️", BarnBuilt ? "红谷仓" : "红谷仓 · 大中转仓库", BarnBuilt ? $"溢出缓冲 {BarnTotal}/{RanchV10Rules.BarnCapacity}" : "完成开荒立项后开放", 1.55f,
                 () => _gm.OpenModal(BarnBuilt ? RanchModalType.V10Barn : RanchModalType.V10Construction, "barn"));
 
             for (int i = 0; i < Constructions.Count; i++)

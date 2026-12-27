@@ -6515,6 +6515,14 @@ namespace CozyMowRanch
         private void SyncItemDropZones()
         {
             SyncFloorPadAlphaToPlayer();
+            if (IsV10Running)
+            {
+                if (_itemZoneRings != null)
+                    for (int i = 0; i < _itemZoneRings.Length; i++)
+                        if (_itemZoneRings[i] != null && _itemZoneRings[i].gameObject.activeSelf)
+                            _itemZoneRings[i].gameObject.SetActive(false);
+                return;
+            }
             EnsureEditableZonesCached();
             EnsureItemZonePool();
             int used = 0;

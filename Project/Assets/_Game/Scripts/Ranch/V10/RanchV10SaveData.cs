@@ -5,7 +5,7 @@ namespace CozyMowRanch
     [Serializable]
     public sealed class RanchV10SaveData
     {
-        public int version = 1000;
+        public int version = 1030;
         public int mowerLevel = 1;
         public int pickLevel = 1;
         public int axeLevel = 1;
@@ -22,12 +22,17 @@ namespace CozyMowRanch
         public RanchV10ShelfSave[] shelves;
         public RanchV10ConstructionSave[] constructions;
         public RanchV10WorkerSave[] workers;
+        public EditablePlotZoneSnapshot[] plotZones;
         public int pendingShopCash;
         public float waterwheelLeft;
         public float riverSpawnTimer = 12f;
         public float wellCooldown;
         public int appleShakeSerial;
         public bool barnBuilt;
+        public int cargoOrdersCompleted;
+        public int boatVoyagesCompleted;
+        public int trainVoyagesCompleted;
+        public int goldMowerParts;
     }
 
     [Serializable]
