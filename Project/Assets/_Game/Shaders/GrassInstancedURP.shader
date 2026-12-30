@@ -39,6 +39,11 @@ Shader "CozyMow/GrassInstancedURP"
             float _WindSpeed;
             float _WindStrength;
 
+            // Global atmosphere uniforms updated by RanchGameManager.UpdateSunLighting
+            float _DayCloudShadowAmt;
+            float _NightFactor;
+            float _DuskFactor;
+
             // Global uniforms updated per-frame by MowerController / RanchGrassSystem (0 GC)
             // _MowerPos.xyz = mower body center world pos, _MowerPos.w = 1 when cargo full
             // _MowerBendParams.x = trample radius, _MowerBendParams.y = bend strength
@@ -60,7 +65,7 @@ Shader "CozyMow/GrassInstancedURP"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
-                float2 uv         : TEXCOORD0;
+                float3 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -69,7 +74,7 @@ Shader "CozyMow/GrassInstancedURP"
                 float4 positionHCS : SV_POSITION;
                 float3 positionWS  : TEXCOORD0;
                 half3 normalWS     : TEXCOORD1;
-                half heightLerp    : TEXCOORD2;
+                half3 pigment      : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -85,15 +90,17 @@ Shader "CozyMow/GrassInstancedURP"
                 float3 posOS = input.positionOS.xyz;
                 posOS.y *= heightScale;
 
-                // Gentle breeze only affects standing grass (short cut stubble stays crisp and calm for strong contrast!)
-                float windStandMask = smoothstep(0.18, 0.42, heightScale);
+                float3 rootWS = TransformObjectToWorld(float3(0,0,0));
+                float windStandMask = smoothstep(0.18,0.52,heightScale);
                 float swayFactor = input.uv.y * input.uv.y * heightScale * windStandMask;
-                float wave = sin(_Time.y * _WindSpeed + windPhase);
-                posOS.x += wave * _WindStrength * swayFactor;
-                posOS.z += cos(_Time.y * _WindSpeed * 0.8 + windPhase) * (_WindStrength * 0.6) * swayFactor;
-
+                // Fold flower heads back into the stem after cutting.
+                half head = step(1.5, input.uv.x);
+                posOS *= 1.0 - head * (1.0 - smoothstep(0.35,0.83,heightScale));
                 float3 posWS = TransformObjectToWorld(posOS);
-                float3 rootWS = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
+                // Coherent gusts travel across the whole field, independent of each tuft's yaw.
+                float phase = dot(rootWS.xz, float2(1.13,0.62)) - _Time.y * _WindSpeed;
+                float gust = sin(phase) + 0.36 * sin(phase * 1.72 + windPhase);
+                posWS.xz += float2(gust,0.45 * sin(phase*0.79)) * _WindStrength * swayFactor;
 
                 // Radial trampling / collision bend outward from mower center
                 float bendRadius = _MowerBendParams.x;
@@ -130,7 +137,8 @@ Shader "CozyMow/GrassInstancedURP"
                     {
                         float phase = saturate(_MowerBladePos.w);
                         float waveRadius = lerp(bladeRad * 0.25, bladeRad * 1.65, phase);
-                        float band = exp(-pow((bDist - waveRadius) / max(0.28, bladeRad * 0.34), 2.0));
+                        float delta = (bDist - waveRadius) / max(0.28, bladeRad * 0.34);
+                        float band = exp(-delta * delta);
                         float fade = (1.0 - phase);
                         float wavePush = band * fade * waveStrength * standMask;
                         posWS.xz += bDir * (wavePush * 0.90 * input.uv.y * heightScale);
@@ -150,38 +158,30 @@ Shader "CozyMow/GrassInstancedURP"
                     }
                 }
 
-                VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS);
-
                 output.positionWS = posWS;
                 output.positionHCS = TransformWorldToHClip(posWS);
-                output.normalWS = half3(normInputs.normalWS);
-                output.heightLerp = saturate(half(input.uv.y));
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                half3 baseCol = UNITY_ACCESS_INSTANCED_PROP(Props, _BaseColor).rgb;
+                half3 tipCol = UNITY_ACCESS_INSTANCED_PROP(Props, _TipColor).rgb;
+                half blend = saturate(input.uv.x - 2.0 * head);
+                // Old whitebox blades use UV.x for width and UV.y for their pigment.
+                half isCrop = input.uv.z;
+                blend = lerp(input.uv.y, blend, isCrop);
+                half3 leaf = lerp(baseCol, tipCol, blend * lerp(1.0h, 0.58h + 0.42h*blend, isCrop));
+                half3 flower = lerp(tipCol * half3(0.54,0.36,0.57), tipCol + half3(0.17,0.12,0.075), blend);
+                output.pigment = lerp(leaf, flower, head) * lerp(0.60h,1.06h,input.uv.y)
+                               * (1.0h + 0.09h * gust * swayFactor);
                 return output;
             }
 
             half4 frag(Varyings input) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(input);
-
-                half4 baseCol = UNITY_ACCESS_INSTANCED_PROP(Props, _BaseColor);
-                half4 tipCol = UNITY_ACCESS_INSTANCED_PROP(Props, _TipColor);
-                half3 albedo = lerp(baseCol.rgb, tipCol.rgb, input.heightLerp);
-
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
-
-                half3 normalWS = normalize(input.normalWS);
-                half rawNdotL = dot(normalWS, mainLight.direction);
-                half toon = smoothstep(-0.15h, 0.35h, rawNdotL);
-                half shadowFactor = lerp(0.55h, 1.0h, mainLight.shadowAttenuation);
-                half totalLit = toon * shadowFactor;
-
-                half3 ambient = SampleSH(normalWS);
-                half tipGlow = lerp(0.86h, 1.08h, input.heightLerp);
-                half3 shadowColor = albedo * (_ShadowTint.rgb * 0.58h + ambient * 0.42h);
-                half3 litColor = albedo * (mainLight.color * tipGlow + ambient * 0.20h);
-
-                half3 color = lerp(shadowColor, litColor, totalLit);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                half n = dot(normalize(input.normalWS), sun.direction);
+                half lit = (0.48h + 0.52h * smoothstep(-0.22h,0.85h,n)) * sun.shadowAttenuation;
+                half3 tint = lerp(_ShadowTint.rgb, half3(0.47,0.40,0.88), _DuskFactor);
+                tint = lerp(tint, half3(0.12,0.27,0.65), _NightFactor);
+                half3 color = input.pigment * lerp(tint * half3(0.80,0.89,1.15),sun.color,lit);
                 return half4(color, 1.0h);
             }
             ENDHLSL

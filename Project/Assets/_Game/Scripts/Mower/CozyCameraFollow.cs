@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace CozyMowRanch
 {
@@ -31,6 +33,22 @@ namespace CozyMowRanch
         [SerializeField] private float maxFocusZ = 35.0f;
 
         private Camera _cam;
+        private UniversalRenderPipelineAsset _pipeline;
+        private float _initialShadowDistance;
+
+        private void OnEnable()
+        {
+            _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (_pipeline != null) _initialShadowDistance = _pipeline.shadowDistance;
+        }
+
+        private void OnDisable()
+        {
+            if (_pipeline != null) _pipeline.shadowDistance = _initialShadowDistance;
+        }
+
+        // A narrow portrait screen pushes the camera farther back at the same horizontal zoom.
+        public static float ShadowRange(float cameraDistance) => Mathf.Max(45f, cameraDistance * 1.34f);
         private int _zoomTier = 1; // Default: V10.3 Medium (Pitch 52 deg, FOV 35 deg, H ~13.2m, Z ~-10.2m)
         private float _curVisibleWidth = 12.2f;
         private float _curPitchDeg = 52f;
@@ -53,6 +71,16 @@ namespace CozyMowRanch
         private float _shakeClock;
         private float _flowIntensity;
 
+        private float _targetMinFocusX = -35.0f;
+        private float _targetMaxFocusX = 35.0f;
+        private float _targetMinFocusZ = -35.0f;
+        private float _targetMaxFocusZ = 35.0f;
+        private float _curMinFocusX = -35.0f;
+        private float _curMaxFocusX = 35.0f;
+        private float _curMinFocusZ = -35.0f;
+        private float _curMaxFocusZ = 35.0f;
+        private bool _hasDynamicBounds;
+
         public int ZoomTier => _zoomTier;
         public bool IsWideMode => _zoomTier == 2;
         public string GetZoomTierLabel() => TierLabels[Mathf.Clamp(_zoomTier, 0, TierLabels.Length - 1)];
@@ -65,6 +93,37 @@ namespace CozyMowRanch
             _zoomTier = Mathf.Clamp(PlayerPrefs.GetInt(PrefKeyZoomTier, 1), 0, 2);
             _curVisibleWidth = TierWidths[_zoomTier];
             _curPitchDeg = TierPitches[_zoomTier];
+            _curMinFocusX = _targetMinFocusX = minFocusX;
+            _curMaxFocusX = _targetMaxFocusX = maxFocusX;
+            _curMinFocusZ = _targetMinFocusZ = minFocusZ;
+            _curMaxFocusZ = _targetMaxFocusZ = maxFocusZ;
+        }
+
+        /// <summary>LFS 剥洋葱式动态镜头边界：前期锁紧在起步区避免露出空地图边角，随解锁环平滑外扩。</summary>
+        public void SetDynamicFocusBounds(float minX, float maxX, float minZ, float maxZ, bool immediate = false)
+        {
+            _targetMinFocusX = Mathf.Max(minFocusX, minX);
+            _targetMaxFocusX = Mathf.Min(maxFocusX, maxX);
+            _targetMinFocusZ = Mathf.Max(minFocusZ, minZ);
+            _targetMaxFocusZ = Mathf.Min(maxFocusZ, maxZ);
+            if (_targetMinFocusX > _targetMaxFocusX)
+            {
+                float midX = (_targetMinFocusX + _targetMaxFocusX) * 0.5f;
+                _targetMinFocusX = _targetMaxFocusX = midX;
+            }
+            if (_targetMinFocusZ > _targetMaxFocusZ)
+            {
+                float midZ = (_targetMinFocusZ + _targetMaxFocusZ) * 0.5f;
+                _targetMinFocusZ = _targetMaxFocusZ = midZ;
+            }
+            _hasDynamicBounds = true;
+            if (immediate)
+            {
+                _curMinFocusX = _targetMinFocusX;
+                _curMaxFocusX = _targetMaxFocusX;
+                _curMinFocusZ = _targetMinFocusZ;
+                _curMaxFocusZ = _targetMaxFocusZ;
+            }
         }
 
         public void SetTarget(Transform followTarget)
@@ -171,8 +230,21 @@ namespace CozyMowRanch
                 desiredFocus = new Vector3(basePos.x, 0f, basePos.z - 3.2f);
             }
 
-            desiredFocus.x = Mathf.Clamp(desiredFocus.x, minFocusX, maxFocusX);
-            desiredFocus.z = Mathf.Clamp(desiredFocus.z, minFocusZ, maxFocusZ);
+            if (_hasDynamicBounds)
+            {
+                float bt = Mathf.Clamp01(dt * 3.0f);
+                _curMinFocusX = Mathf.Lerp(_curMinFocusX, _targetMinFocusX, bt);
+                _curMaxFocusX = Mathf.Lerp(_curMaxFocusX, _targetMaxFocusX, bt);
+                _curMinFocusZ = Mathf.Lerp(_curMinFocusZ, _targetMinFocusZ, bt);
+                _curMaxFocusZ = Mathf.Lerp(_curMaxFocusZ, _targetMaxFocusZ, bt);
+                desiredFocus.x = Mathf.Clamp(desiredFocus.x, _curMinFocusX, _curMaxFocusX);
+                desiredFocus.z = Mathf.Clamp(desiredFocus.z, _curMinFocusZ, _curMaxFocusZ);
+            }
+            else
+            {
+                desiredFocus.x = Mathf.Clamp(desiredFocus.x, minFocusX, maxFocusX);
+                desiredFocus.z = Mathf.Clamp(desiredFocus.z, minFocusZ, maxFocusZ);
+            }
 
             // SmoothDamp both focus and camera position (0.22s smoothTime) for silky wobble-free motion
             _lookFocus = Vector3.SmoothDamp(_lookFocus, desiredFocus, ref _lookVel, smoothTime);
@@ -181,6 +253,8 @@ namespace CozyMowRanch
             float aspect = _cam != null ? Mathf.Max(0.35f, _cam.aspect) : (9f / 16f);
             float dist = (_curVisibleWidth * 0.5f) / (Mathf.Tan(fovRad) * aspect);
             dist = Mathf.Clamp(dist, 12f, 60f);
+            if (_pipeline != null && Mathf.Abs(_pipeline.shadowDistance - ShadowRange(dist)) > 0.25f)
+                _pipeline.shadowDistance = ShadowRange(dist);
 
             float pitchRad = _curPitchDeg * Mathf.Deg2Rad;
             Vector3 offset = new Vector3(0f, dist * Mathf.Sin(pitchRad), -dist * Mathf.Cos(pitchRad));

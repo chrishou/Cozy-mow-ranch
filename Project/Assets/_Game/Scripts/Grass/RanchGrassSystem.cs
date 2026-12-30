@@ -44,6 +44,9 @@ namespace CozyMowRanch
         /// <summary>最近一次割草按 SubPlot 分布的收获数，供 V10 背包按作物类型结算；数组预分配，无每帧 GC。</summary>
         public readonly int[] LastHarvestCounts = new int[RanchV10Rules.CropPlotCount];
         private Mesh _tuftMesh;
+        private RanchMeadow _meadow;
+        private readonly Mesh[] _cropMeshes = new Mesh[3];
+        private readonly int[] _cropEnds = new int[3];
         private bool _dirty = true;
 
         // Pre-allocated zero-GC multi-batch instancing buffers
@@ -85,7 +88,32 @@ namespace CozyMowRanch
         private static readonly Color LockedBase = new Color(0.24f, 0.32f, 0.22f, 1f);
         private static readonly Color LockedTip = new Color(0.42f, 0.50f, 0.36f, 1f);
 
+        private static readonly Color[] CropRoots =
+        {
+            new Color(0.78f, 0.48f, 0.075f), new Color(0.06f, 0.39f, 0.20f), new Color(0.16f, 0.55f, 0.26f)
+        };
+        private static readonly Color[] CropTips =
+        {
+            new Color(1f, 0.85f, 0.38f), new Color(0.52f, 0.87f, 0.35f), new Color(0.72f, 0.40f, 1.0f)
+        };
+
         public RanchGrassTuft[] Tufts => _tufts;
+        public int MeadowTriangles => _v10Mode && _meadow != null ? _meadow.Triangles : 0;
+        public int CropTriangles
+        {
+            get
+            {
+                if (_tufts == null || !isActiveAndEnabled) return 0;
+                if (!_v10Mode) return _tufts.Length * (int)(_tuftMesh.GetIndexCount(0) / 3);
+                int total = 0, start = 0;
+                for (int i = 0; i < _cropMeshes.Length; i++)
+                {
+                    total += (_cropEnds[i] - start) * (int)(_cropMeshes[i].GetIndexCount(0) / 3);
+                    start = _cropEnds[i];
+                }
+                return total;
+            }
+        }
         public int GrassLv => _grassLv;
         public event Action<Vector3, Color, bool> OnTuftDamaged;
 
@@ -93,7 +121,43 @@ namespace CozyMowRanch
 
         private void OnEnable()
         {
+#if UNITY_EDITOR
+            // Show the same crop meshes and anchor bounds in Scene view as in gameplay.
+            if (!Application.isPlaying && GameObject.Find(RanchV10Nodes.BindingRoot) != null)
+            {
+                var nodes = new RanchV10Nodes();
+                nodes.Resolve();
+                var active = new bool[RanchV10Rules.CropPlotCount];
+                for (int i = 0; i < active.Length; i++)
+                    active[i] = nodes.SubPlots[i] != null && nodes.SubPlots[i].gameObject.activeInHierarchy;
+                InitializeV10(EconomySSOT.LoadFromResources(), nodes.SubPlotBounds, active);
+                return;
+            }
+#endif
             EnsureInit();
+            if (_v10Mode && _meadow == null && _v10PlotBounds[0].size.x > 0f)
+                _meadow = new RanchMeadow(_v10PlotBounds);
+        }
+
+        private void OnDisable()
+        {
+            _meadow?.Dispose();
+            _meadow = null;
+            ReleaseMesh(_tuftMesh);
+            _tuftMesh = null;
+            for (int i=0; i<_cropMeshes.Length; i++)
+            {
+                ReleaseMesh(_cropMeshes[i]);
+                _cropMeshes[i] = null;
+            }
+            _dirty = true;
+        }
+
+        private static void ReleaseMesh(Mesh mesh)
+        {
+            if (mesh == null) return;
+            if (Application.isPlaying) Destroy(mesh);
+            else DestroyImmediate(mesh);
         }
 
         public void InitializeFromSSOT(EconomySSOT ssot, bool[] plotsUnlocked, int grassLv)
@@ -102,7 +166,7 @@ namespace CozyMowRanch
             _ssot = ssot;
             ApplyPlotUnlockFlags(plotsUnlocked);
             _grassLv = Mathf.Clamp(grassLv, 1, 5);
-            EnsureInit();
+            EnsureInit(false);
             BuildTufts();
         }
 
@@ -115,7 +179,7 @@ namespace CozyMowRanch
             if (plotBounds != null)
                 for (int i = 0; i < _v10PlotBounds.Length && i < plotBounds.Length; i++) _v10PlotBounds[i] = plotBounds[i];
             ApplyPlotUnlockFlags(plotsUnlocked);
-            EnsureInit();
+            EnsureInit(false);
             BuildTufts();
         }
 
@@ -221,9 +285,14 @@ namespace CozyMowRanch
             return RanchCoords.PxToWorld(cx, cy, 0.05f);
         }
 
-        private void EnsureInit()
+        private void EnsureInit(bool initializeGrid = true)
         {
-            if (_tuftMesh == null) _tuftMesh = GrassInstancedRenderer.BuildProceduralLowPolyTuftMesh();
+            if (_v10Mode)
+            {
+                for (int i=0; i<_cropMeshes.Length; i++)
+                    if (_cropMeshes[i] == null) _cropMeshes[i] = CropTuftMesh.Build(i);
+            }
+            else if (_tuftMesh == null) _tuftMesh = GrassInstancedRenderer.BuildProceduralLowPolyTuftMesh();
             if (_matrixBatches.Count == 0)
             {
                 _matrixBatches.Add(new Matrix4x4[MaxBatch]);
@@ -238,7 +307,7 @@ namespace CozyMowRanch
             else grassMaterial.enableInstancing = true;
 
             if (_ssot == null) _ssot = EconomySSOT.LoadFromResources();
-            if (_tufts == null && _ssot != null) BuildTufts();
+            if (initializeGrid && _tufts == null && _ssot != null) BuildTufts();
         }
 
         private void BuildTufts()
@@ -300,6 +369,8 @@ namespace CozyMowRanch
         private void BuildV10Tufts()
         {
             if (_ssot == null || _ssot.grass_system == null) return;
+            _meadow?.Dispose();
+            _meadow = null;
             float tierHp = GetTierHp(1);
             float pitch = Mathf.Max(0.34f, RanchCoords.PxToMeters(_ssot.grass_system.grid_per_plot != null ? _ssot.grass_system.grid_per_plot.pitch_px : 16f));
             var list = new System.Collections.Generic.List<RanchGrassTuft>(MaxTotalTufts);
@@ -334,7 +405,11 @@ namespace CozyMowRanch
                         });
                     }
                 }
+                // At most 3 * 18 * 18 = 972 tufts per crop, below the 1023 instance limit.
+                _cropEnds[p / 3] = list.Count;
             }
+            if (_v10PlotBounds[0].size.x > 0f && GameObject.Find(RanchV10Nodes.BindingRoot) != null)
+                _meadow = new RanchMeadow(_v10PlotBounds);
             _tufts = list.ToArray();
             Array.Clear(LastHarvestCounts, 0, LastHarvestCounts.Length);
             _dirty = true;
@@ -530,7 +605,7 @@ namespace CozyMowRanch
                     }
                     if (wasCut && g.PlotIndex >= 0 && g.PlotIndex < LastHarvestCounts.Length)
                         LastHarvestCounts[g.PlotIndex]++;
-                    Color harvestTip = _v10Mode ? TierTipColors[Mathf.Clamp(g.PlotIndex / 3, 0, 2)] : tipCol;
+                    Color harvestTip = _v10Mode ? CropTips[g.PlotIndex / 3] : tipCol;
                     OnTuftDamaged?.Invoke(g.WorldPos, harvestTip, wasCut);
                 }
             }
@@ -597,7 +672,7 @@ namespace CozyMowRanch
                 g.Hp = 0f;
                 g.Damaged = false;
                 if (g.PlotIndex >= 0 && g.PlotIndex < LastHarvestCounts.Length) LastHarvestCounts[g.PlotIndex]++;
-                OnTuftDamaged?.Invoke(g.WorldPos, TierTipColors[Mathf.Clamp(_v10Mode ? g.PlotIndex / 3 : _grassLv - 1, 0, TierTipColors.Length - 1)], true);
+                OnTuftDamaged?.Invoke(g.WorldPos, _v10Mode ? CropTips[g.PlotIndex / 3] : TierTipColors[_grassLv - 1], true);
                 return true;
             }
             return false;
@@ -611,7 +686,8 @@ namespace CozyMowRanch
         public void DrawAllBatches(Camera targetCamera)
         {
             EnsureInit();
-            if (_tufts == null || _tuftMesh == null || grassMaterial == null) return;
+            if (_tufts == null || grassMaterial == null) return;
+            if (_v10Mode) _meadow?.Draw(targetCamera);
 
             if (_dirty)
             {
@@ -624,7 +700,7 @@ namespace CozyMowRanch
                 int cnt = _batchCounts[b];
                 if (cnt <= 0) continue;
                 Graphics.DrawMeshInstanced(
-                    _tuftMesh, 0, grassMaterial, _matrixBatches[b], cnt, _propBlocks[b],
+                    _v10Mode ? _cropMeshes[b] : _tuftMesh, 0, grassMaterial, _matrixBatches[b], cnt, _propBlocks[b],
                     UnityEngine.Rendering.ShadowCastingMode.Off, true, 0, targetCamera);
             }
         }
@@ -636,7 +712,7 @@ namespace CozyMowRanch
             Color tipC = TierTipColors[lvIdx];
             float matRatio = _ssot != null ? _ssot.grass_system.mature_harvest_hp_ratio : 0.75f;
 
-            int numBatches = Mathf.Max(1, Mathf.CeilToInt(_tufts.Length / (float)MaxBatch));
+            int numBatches = _v10Mode ? _cropMeshes.Length : Mathf.Max(1, Mathf.CeilToInt(_tufts.Length / (float)MaxBatch));
             while (_matrixBatches.Count < numBatches)
             {
                 _matrixBatches.Add(new Matrix4x4[MaxBatch]);
@@ -650,7 +726,8 @@ namespace CozyMowRanch
             {
                 int cnt = 0;
                 Matrix4x4[] mats = _matrixBatches[b];
-                for (int i = start; i < _tufts.Length && cnt < MaxBatch; i++)
+                int end = _v10Mode ? _cropEnds[b] : _tufts.Length;
+                for (int i = start; i < end && cnt < MaxBatch; i++)
                 {
                     ref RanchGrassTuft g = ref _tufts[i];
                     float ratio = g.MaxHp > 0f ? Mathf.Clamp01(g.Hp / g.MaxHp) : 0f;
@@ -684,10 +761,18 @@ namespace CozyMowRanch
                     else
                     {
                         bool mature = ratio >= matRatio;
-                        Color plotBase = _v10Mode ? TierBaseColors[Mathf.Clamp(g.PlotIndex / 3, 0, 2)] : baseC;
-                        Color plotTip = _v10Mode ? TierTipColors[Mathf.Clamp(g.PlotIndex / 3, 0, 2)] : tipC;
+                        Color plotBase = _v10Mode ? CropRoots[b] : baseC;
+                        Color plotTip = _v10Mode ? CropTips[b] : tipC;
                         Color bc = g.HitFlash > 0.15f ? Color.Lerp(plotBase, Color.white, g.HitFlash * 0.45f) : plotBase;
                         Color tc = g.HitFlash > 0.15f ? Color.Lerp(plotTip, Color.white, g.HitFlash * 0.85f) : (mature ? plotTip : Color.Lerp(plotTip, StubbleTip, 0.35f));
+                        if (_v10Mode)
+                        {
+                            // Broad ripening patches plus a stable, subtler variation per plant.
+                            float tint = 0.93f + 0.07f * g.WindPhase / 6.28318f
+                                + 0.06f * Mathf.Sin(g.WorldPos.x * 1.6f + g.WorldPos.z * 0.83f);
+                            tc *= tint;
+                            bc *= tint;
+                        }
                         _baseColors[cnt] = bc.linear;
                         _tipColors[cnt] = tc.linear;
                         _heights[cnt] = Mathf.Max(0.14f, visH);

@@ -1,5 +1,9 @@
 # Cozy Mow Ranch 进度交接
 
+[2026-12-31 01:20 | Antigravity] 改动模块：「晨光草原 / Sunrise」美术风格收口、MeadowDetails Early-Z 修复与规范沉淀
+- 修改/新增文件：修复 `MeadowDetails.shader` + `RanchMeadow.cs` 不透明通道关闭 Alpha Blend（`Blend One Zero` 恢复移动端 Early-Z）；提炼全套美术与渲染规范写入 `Docs/Art/Art_Style_Guide.md`（第 7 节）、`agent.md` 与 `Docs/Design/AGENTS_多Agent协作与全流程制作铁律总宪法.md`；清理 `verification/` 临时对比图/日志并提交本轮美术改动。
+- 接口/Prefab/红线影响：无序列化字段变更；URP 主光阴影基线定稿为 `1024 / 1 Cascade / 45m`（相机动态联动），`CropVisualRoot` 隐藏改由 3 批 `CropTuftMesh` 实例化渲染，`RanchMeadow` 维持 2 DrawCall。
+
 [2026-12-18 03:10 | Kimi] 改动模块：鸡卡 LV2「空气门」最终根因修复——围栏动物豁免 NPC 穿门路点逻辑（响应 02:18「门没问题但鸡依然卡住」+ 录屏 37 帧分析）
 - 根因（录屏 10fps 全帧 + 场景 YAML + 代码三方实锤，非碰撞体）：鸡整场钉在 (-6.3,-5.5)×(4.1,5.6) 一带微抖、永不散步——该点正是 `ComputePenGateWaypoint` 的**幻影西门路点** (gateX+0.35, c.z)=(-5.95, 4.8)。该函数本为 NPC 设计：拿 **LV1 尺寸**矩形（center±4.75/±2.62，硬编码半宽）判断「进出栏」，动物在 LV2 西侧新空地（x<-6.3）采样的巡逻目标被误判为「栏外」，每帧被强行路由到早已拆除的 LV1 西围栏门口空转；东侧目标又被反向路由拖回，形成「卡在空气门上来回摇摆」。已排除项：鸡舍（ChickenCoop_1/2 预制体零碰撞体）、鸡蛋/粪便（SpawnPrimitiveToken 销毁 Collider）、LV1 残留围栏碰撞体（forPenAnimal 按名跳过）、动物预制体（PF_Meshy_Chicken 仅 MeshRenderer）、安全边界（rig.GetSafeWorldBounds 按 LV2 实时计算 x∈[-8.75,1.65] 正确）。
 - 修改 `RanchGameManager.Simulation.cs`（3 处，原地增量）：

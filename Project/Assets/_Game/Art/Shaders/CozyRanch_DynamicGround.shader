@@ -39,6 +39,7 @@ Shader "CozyRanch/URP/DynamicGround"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -58,6 +59,7 @@ Shader "CozyRanch/URP/DynamicGround"
                 float3 normalWS    : TEXCOORD1;
                 float2 uv          : TEXCOORD2;
                 float4 shadowCoord : TEXCOORD3;
+                float  fogFactor   : TEXCOORD4;
             };
 
             TEXTURE2D(_BaseMap);        SAMPLER(sampler_BaseMap);
@@ -81,6 +83,12 @@ Shader "CozyRanch/URP/DynamicGround"
                 half4 _ShadowTint;
                 half _ShadowStrength;
             CBUFFER_END
+
+            // Global atmosphere uniforms updated by RanchGameManager.UpdateSunLighting (0 extra DrawCalls)
+            float  _DayCloudShadowAmt;
+            float  _DuskFactor;
+            float  _NightFactor;
+            half4  _AtmosphereShadowTint;
 
             float hash21(float2 p)
             {
@@ -124,6 +132,7 @@ Shader "CozyRanch/URP/DynamicGround"
                 OUT.normalWS    = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.uv          = TRANSFORM_TEX(IN.uv, _BaseMap);
                 OUT.shadowCoord = GetShadowCoord(posInputs);
+                OUT.fogFactor   = ComputeFogFactor(posInputs.positionCS.z);
                 return OUT;
             }
 
@@ -131,30 +140,41 @@ Shader "CozyRanch/URP/DynamicGround"
             {
                 float2 xz = IN.positionWS.xz;
 
-                // 0) 直接采样新版手绘宏观底图 T_Map_MacroAlbedo_V2 (#FFFFFF 不漂白)
-                half3 col = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).rgb * _BaseColor.rgb;
+                // Break the ruler-straight road edges at two scales without moving interaction zones.
+                float large = vnoise(xz * 0.22);
+                float fine = vnoise(xz * 1.65 + 13.7);
+                float2 jitter = float2(large + fine * 0.36 - 0.68, fine - large);
+                half3 col = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv + jitter * 0.0026).rgb * _BaseColor.rgb;
 
-                // 1) 仅保留三座动物农场 (鸡/羊/牛) 的动态 SDF 暖色泥土混合
-                float nBig   = vnoise(xz * _NoiseScale);
-                float nSmall = vnoise(xz * (_NoiseScale * 2.7) + 13.7);
-                float fbm    = nBig * 0.65 + nSmall * 0.35;
+                float mChicken = getPenMask(xz, _ChickenRect, fine);
+                float mPasture = max(getPenMask(xz, _SheepRect, fine), getPenMask(xz, _CowRect, fine));
+                half grass = smoothstep(0.02h, 0.18h, col.g-col.r);
+                half dirt = smoothstep(0.06h, 0.22h, col.r-col.b) * (1.0h-grass);
+                half patch = smoothstep(0.23, 0.76, large * 0.76 + fine * 0.24);
+                // Cooler clover shadows and pale sun patches, with shorter blades in animal pens.
+                half3 lawn = lerp(half3(0.38,0.76,1.53), half3(0.86,1.05,1.08), patch);
+                col *= lerp(half3(1,1,1), lawn, grass);
+                col *= lerp(half3(1,1,1), half3(1.10,0.96,0.97) * (0.91 + patch * 0.15), dirt);
+                half3 mud = lerp(_ChickenDirtA.rgb, _ChickenDirtB.rgb, patch);
+                col = lerp(col, mud, mChicken);
+                half wear = smoothstep(0.56h,0.74h,large*0.52h+fine*0.48h);
+                col = lerp(col, lerp(half3(0.24,0.47,0.075), mud, wear*0.74), mPasture);
+                grass = lerp(grass, 1.0h-wear, mPasture)*(1.0h-mChicken);
 
-                float mChicken = getPenMask(xz, _ChickenRect, nBig);
-                float mSheep   = getPenMask(xz, _SheepRect, nBig);
-                float mCow     = getPenMask(xz, _CowRect, nBig);
-                float mAllPens = max(mChicken, max(mSheep, mCow));
-                if (mAllPens > 0.001)
-                {
-                    half3 dirtSample = SAMPLE_TEXTURE2D(_DirtTex, sampler_DirtTex, xz * 0.28).rgb;
-                    half dirtLum = dot(dirtSample, half3(0.299, 0.587, 0.114));
-                    half3 penMudBase = lerp(_ChickenDirtA.rgb, _ChickenDirtB.rgb, smoothstep(0.30, 0.78, fbm));
-                    half3 penMudCol = penMudBase * lerp(0.84, 1.16, saturate(dirtLum * 1.15));
-                    col = lerp(col, penMudCol, mAllPens);
-                }
+                // Tiny groups of grass strokes and pebbles with a sun-facing lip.
+                float2 cell = xz * float2(2.4,3.15);
+                float rnd = hash21(floor(cell));
+                float2 p = frac(cell) - 0.5 + (frac(float2(17.3,29.8)*rnd)-0.5)*0.48;
+                p *= lerp(0.84,1.48,frac(31.2*rnd));
+                float side = abs(p.x + p.y * (rnd-0.5));
+                float blade = max(abs(side - 0.084 - p.y*0.35) + p.y*0.14, abs(p.y)*0.39);
+                half sprig = (1-smoothstep(0.042,0.074,blade))*smoothstep(0.45,0.68,rnd);
+                float pebble = dot(p * float2(0.74,1.52),p);
+                half grit = (1-smoothstep(0.011,0.028,pebble))*smoothstep(0.64,0.9,rnd);
+                col *= 1.0h + grass * sprig * lerp(-0.24h,0.29h,step(0.82,rnd))
+                            + (1-grass) * grit * lerp(0.28h,-0.24h,smoothstep(0.0,0.07,p.y));
+                col *= 0.94h + fine*0.12h;
 
-                // 2) V10.0: 已彻底移除南侧街道与人行道底图，全图保持无缝有机牧场草地与溪流地貌
-
-                // 3) 实时阴影接收与昼夜光照响应
                 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
                     float4 shadowCoord = IN.shadowCoord;
                 #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
@@ -165,13 +185,18 @@ Shader "CozyRanch/URP/DynamicGround"
                 Light mainLight = GetMainLight(shadowCoord);
                 half shadowAtten = mainLight.shadowAttenuation;
                 half3 nWS = normalize(IN.normalWS);
-                half halfLambert = saturate(dot(nWS, mainLight.direction)) * 0.5 + 0.5;
-                half3 directLight  = mainLight.color * halfLambert;
-                half3 ambientLight = SampleSH(nWS);
-
-                half3 envLighting = min(directLight + ambientLight, half3(0.92, 0.92, 0.92));
-                half3 litCol = col * envLighting;
-                litCol = lerp(litCol * _ShadowTint.rgb, litCol, lerp(1.0, shadowAtten, _ShadowStrength));
+                half nightF = saturate(_NightFactor);
+                half3 sky = SampleSH(nWS);
+                half3 litCol = col * (mainLight.color * lerp(0.96h,0.66h,nightF) + sky * lerp(0.13h,0.70h,nightF));
+                half3 tint = lerp(_ShadowTint.rgb, _AtmosphereShadowTint.rgb, step(0.01, _AtmosphereShadowTint.b));
+                half shade = saturate((1.0h-shadowAtten) * _ShadowStrength * 2.55h);
+                litCol = lerp(litCol, col * tint * half3(0.67,0.79,1.04), shade);
+                litCol = max(litCol, (col * half3(0.10,0.20,0.45) + half3(0.005,0.012,0.042))*nightF);
+                float drift = vnoise(xz * 0.084 + _Time.y * float2(0.049,0.026));
+                half cloud = smoothstep(0.38,0.77,drift) * saturate(_DayCloudShadowAmt);
+                litCol *= lerp(half3(1,1,1),half3(0.76,0.86,1.01),cloud);
+                litCol = lerp(litCol,litCol*half3(0.62,0.64,0.94)+half3(0.006,0.010,0.040),nightF);
+                litCol = MixFog(litCol, IN.fogFactor);
 
                 return half4(litCol, 1.0);
             }

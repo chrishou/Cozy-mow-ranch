@@ -155,6 +155,20 @@ namespace CozyMowRanch.Editor
             Debug.Log($"[CozyMow] Upgraded {upgraded} ThirdParty materials to URP / CozyLowPolyToon (total scanned: {guids.Length}).");
         }
 
+        // V10 uses live instanced crops. Keep baked crop meshes available for authoring,
+        // but never render their uncut silhouettes on top of harvested ground.
+        public static void ApplyCropPresentation()
+        {
+            if (GameObject.Find(RanchV10Nodes.BindingRoot) == null) return;
+            var nodes = new RanchV10Nodes();
+            nodes.Resolve();
+            for (int i = 0; i < RanchV10Rules.CropPlotCount; i++)
+            {
+                var preview = nodes.SubPlots[i]?.Find("CropVisualRoot");
+                if (preview != null) preview.gameObject.SetActive(false);
+            }
+        }
+
         // ⚠️ AGENTS.md 铁律：此函数会新建空场景并整体重建 Stage1_Ranch.scene（NewScene + SaveScene），
         // 会彻底洗掉用户在场景/Canvas 里手动调好的布局。严禁给它重新挂 [MenuItem] 或在编辑器内手动调用；
         // 仅允许命令行批处理（-batchmode -executeMethod 建场景流水线）使用。增量修改请直接改场景内目标节点。
@@ -184,8 +198,8 @@ namespace CozyMowRanch.Editor
             // 0. URP Global Volume (ACES Tonemapping + Color Adjustments + Light Bloom)
             CreateGlobalPostProcessVolume();
 
-            // 1. Lighting (Warm White #FFF4DC, Intensity 1.25, Soft Shadows Strength 0.70, URP ShadowDistance 160m)
-            SetUrpShadowDistance(160f);
+            // Keep the single shadow cascade focused on the playable area.
+            SetUrpShadowDistance(45f);
             var lightRoot = new GameObject("Lighting");
             var sunGo = new GameObject("SunLight");
             sunGo.transform.SetParent(lightRoot.transform);
@@ -984,6 +998,7 @@ namespace CozyMowRanch.Editor
                 rRig.ApplyLevel(1, false);
             }
 
+            ApplyCropPresentation();
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
 

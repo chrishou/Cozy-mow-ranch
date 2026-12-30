@@ -1,11 +1,14 @@
 # 美术风格指南与资产规范（Art Style Guide）
 
 ## 1. 美术路线（单人独立开发约束）
-- **整体风格**：**极简 Low-Poly 3D 通用资产包 + 暖色二阶卡通渲染（2-Step Toon Shader）+ 程序化弹性动画（DOTween / 弹簧阻尼）**。
-- **渲染管线**：URP Mobile（关闭 Depth Texture / Opaque Texture / HDR，主光 1 Cascade / 1024 阴影）。
-- **核心 Shader**：
-  - 通用物体：`Project/Assets/_Game/Shaders/CozyToonURP.shader`
-  - 大规模草地：`Project/Assets/_Game/Shaders/GrassInstancedURP.shader`
+- **整体风格**：**极简 Low-Poly 3D 资产 + 暖阳清透二阶卡通渲染（2-Step Toon Shader）+ 程序化微肌理/作物/地景合批 + 弹性动画（弹簧阻尼）**。
+- **渲染管线**：URP Mobile Forward（关闭 Depth Texture / Opaque Texture / HDR，主光 1 Cascade / `1024×1024` 阴影，基准阴影距离 `45m` 并随相机缩放动态联动，详见第 7 节）。
+- **核心 Shader 体系**：
+  - 通用建筑/角色/道具：`Project/Assets/Shaders/CozyLowPolyToon.shader`（SRP Batcher 兼容，内置昼夜色温、接触 AO、暖色轮廓光、柔和高光、距离雾与可选风摆）
+  - 宏观动态地表：`Project/Assets/_Game/Art/Shaders/CozyRanch_DynamicGround.shader`（1 DrawCall / 单贴图采样 + 程序化草纹/石子/畜栏泥渍/云影/距离雾）
+  - 溪流水面：`Project/Assets/_Game/Art/Shaders/CozyRanch_CreekWater.shader`（米级细流波纹 + 十字星光 + 昼夜反射，≤3 次 `vnoise`）
+  - 实例化农作物：`Project/Assets/_Game/Shaders/GrassInstancedURP.shader`（配合 `CropTuftMesh.cs` 实现 3 类独立作物、连贯风浪与收割退穗）
+  - 程序化地景与软接触影：`Project/Assets/_Game/Resources/Materials/MeadowDetails.shader`（配合 `RanchMeadow.cs` 仅 2 DrawCall 渲染花草/木桩/芦苇睡莲/波浪雨棚/全图接触影与夜灯萤火）
 
 ## 2. 零侵入美术替换原则
 - 所有 Prefab（位于 `Project/Assets/_Game/Prefabs/`）必须保持 **逻辑根节点与视觉模型节点分离**（例如 `Chassis` / `BladeVisual`）。
@@ -113,3 +116,45 @@
   - **拉草喂食皮卡 (`PF_FeederPickupTruck`)**：`MeshyFeederPickupTruck` (`F06_GrassPickup.fbx`) 必须用 **`yaw = 180°`** 使车头对齐本地 `+Z`、货斗对齐本地 `-Z`（与 `BedGrass_Half/Full` 在 `z = -0.78` 一致）；Root 停放 `yaw = 90°` 时车头朝东 (`+X`) 面向装草台，运行时 L 型巡航始终车头向前行驶。
 - **Humanoid 动作与骨骼挂件规范**：
   - 动画统一以 `Unity Humanoid` 30fps 导出并复用同一母体 `Avatar`；帽子/道具等骨骼挂件必须先在世界空间摆正缩放，再 `SetParent(headBone, worldPositionStays: true)` 抵消 `Neck/Head` 约 `47°` 局部倾角，禁止在骨骼局部空间硬设旋转和偏移。
+
+---
+
+## 7. 「晨光草原 / Sunrise」终版美术风格与渲染定稿规范（2026-12-31 定稿 · 强制执行）
+
+本节沉淀自 Stage 1 全量美术风格升级（已通过多视角昼/昏/夜及收割态实拍验收），作为后续所有关卡、Shader、作物及地景装饰的**统一视觉与性能铁律**。
+
+### 7.1 渲染管线与动态阴影基准（URP Mobile）
+- **ShadowMap 预算**：`CozyMow_URP_Mobile.asset` 锁定 **1 Cascade、`1024×1024` 分辨率**、基准阴影距离 **`45m`**（`DepthBias = 0.20`、`NormalBias = 0.25`）。相比 `2048 / 160m`，显存与 ShadowCaster 填充率直降 75%，同时近景阴影密度反升至约 `22.8 texels/m` 并消除外围远景无效投射。
+- **相机缩放联动阴影**：`CozyCameraFollow.ShadowRange(cameraDistance) = Mathf.Max(45f, cameraDistance * 1.34f)`，随竖屏视口拉远自动扩展阴影距离（差值 `> 0.25m` 才更新），兼顾近景锐利与广角不断影。
+- **软阴影档位**：默认 `SoftShadowQuality = Medium (2)`；若微信小游戏/低端安卓机片元负载吃紧，优先降回 `Low (1)`（PCF 9-tap → 4-tap）换取显著帧率余量。
+
+### 7.2 全场景昼夜大气耦合协议（0 额外 DrawCall）
+- 所有核心场景 Shader（`CozyLowPolyToon`、`DynamicGround`、`CreekWater`、`GrassInstancedURP`、`MeadowDetails`）统一响应全局 Uniform：`_DuskFactor`、`_NightFactor`、`_DayCloudShadowAmt`、`_AtmosphereShadowTint`（由 `RanchGameManager` 驱动）。
+- **三时段视觉锚点**：
+  - **白天（Morning/Day）**：暖阳高对比亮面 + 清透薰衣草蓝/天蓝暗面（严禁灰黑脏影）+ 轻柔慢速流云影。
+  - **黄昏（Dusk）**：暗面整体向紫蓝过渡，溪流叠加暖橙夕阳反光，集市雨棚暖灯与河畔萤火渐亮。
+  - **夜晚（Night）**：环境压暗至清透靛蓝月光底色（保留低亮冷底光不死黑），突出建筑灯影、雨棚暖灯与河畔萤火的冷暖层次。
+- **空间纵深**：建筑与地表统一启用线性距离雾（`#pragma multi_compile_fog` + `MixFog`），拉出前景清晰、远景通透的层次感。
+
+### 7.3 五大核心 Shader 美术与性能规范
+1. **通用物体（`CozyLowPolyToon.shader`）**：
+   - **色阶与体量**：保持二阶卡通亮暗主关系，并在色阶内叠加 `0.32 × saturate(ndotl)` 细微建模过渡，杜绝平涂塑料感；亮侧叠加轻柔暖白轮廓光 + 随底色染色的柔和 Blinn-Phong 高光（16 次幂、`0.14` 强度）。
+   - **零成本接触 AO**：世界高度 `0..0.45m` 施加 `26%` 冷灰蓝偏色接触 AO `(0.46, 0.44, 0.54)`，严禁乘向纯黑。
+   - **动态与合批**：可选顶点风摆 `_WindSway`（默认 `0` 刚体零开销）；必须保持 **SRP Batcher 兼容**（材质属性放入共享 `UnityPerMaterial` CBUFFER，全局昼夜变量置于 CBUFFER 外且不写入 `Properties`）。
+2. **动态大地形（`CozyRanch_DynamicGround.shader`，1 DrawCall）**：
+   - **打破机械直边**：用双频世界噪声（`0.22 / 1.65`）对宏观底图做轻微 UV 扰动（`0.0026`），柔化道路与草地接缝而不偏移交互逻辑区。
+   - **单贴图 + 纯程序化肌理**：移除畜栏二次贴图采样（`_DirtTex`），单次采样宏观 Albedo 后纯 ALU 叠加绿草冷暖斑块、畜栏踩踏泥渍磨损、像素级草丝/卵石微纹理与飘动云影。
+   - **性能红线**：片元噪声严格控制在 **≤ 3 次 `vnoise`** 且禁止新增纹理采样；低端档位可裁掉像素级草丝/卵石微纹理。
+3. **溪流水面（`CozyRanch_CreekWater.shader`）**：
+   - **视觉**：浅滩青绿至深水湛蓝渐变、世界米级细碎流纹（近水车不拉粗）、瓦片哈希十字星形碎光（`glint`）、岸边波浪白沫与水车暗部投影。
+   - **性能红线**：全片元 `vnoise` 严格控制在 **≤ 3 次**（已由旧版 8 次优化精简）。
+4. **实例化农作物（`CropTuftMesh.cs` + `RanchGrassSystem.cs` + `GrassInstancedURP.shader`）**：
+   - **差异化程序化作物**：放弃单一草簇，按作物定制轻量化程序化网格——小麦（麦穗 `33 Tris`）、三叶草（折痕三心叶 `27 Tris`）、紫花苜蓿（绿叶+紫花穗 `33 Tris`）；以 `UV.x` 编码色素渐变与花穗标记（`> 1.5`）、`UV.y` 编码风弯权重。
+   - **风浪与收割反馈**：阵风按世界坐标连贯跨田传播；割草矮化时花穗/麦穗自动缩回茎内，留下整齐青绿短茬与割痕反差。
+   - **性能红线**：按作物分 3 批 `Graphics.DrawMeshInstanced`（单批严格 `≤ 1023`，全图 2,142 株约 `66.2k Tris`）；**花叶分色与色素计算必须在顶点着色器完成**，片元着色器保持极简（禁止采样 `SampleSH` 或贴图）；V10 场景必须关闭静态 `CropVisualRoot` 避免重影。
+5. **程序化地景装饰与软接触影（`RanchMeadow.cs` + `MeadowDetails.shader`）**：
+   - **极简 DrawCall 合批**：田角木桩围栏、野花丛、河岸芦苇与睡莲、集市红白波浪雨棚、全图静物软接触影、夜灯与河畔萤火，统一合成为 **2 个程序化 Mesh**（`foliage` 不透明 + `contact` 半透明，总计约 `10.7k Tris`），**0 贴图、0 GameObject、0 Collider、仅 2 个 DrawCall**；建筑/障碍物显隐变化时每 `0.2s` 零 GC 刷新接触影索引。
+   - **移动端 Early-Z 铁律**：`MeadowDetails.shader` 必须使用 `Blend [_SrcBlend] [_DstBlend]` 动态控制混合状态——不透明花木/木桩/雨棚强制 **`Blend One Zero` + `ZWrite On`**（保护移动端 TBDR GPU 的 Early-Z / HSR 优化），仅半透明接触影与夜灯光晕（`_CONTACT`，`renderQueue = 2980`）启用 `Blend SrcAlpha OneMinusSrcAlpha` + `ZWrite Off`。
+
+### 7.4 后续新关卡复用原则
+- 新增 Stage 2–5 时，**优先复用上述 5 套 Shader 与 `CropTuftMesh` / `RanchMeadow` 程序化合批架构**，仅通过替换主题色板、昼夜大气参数、作物顶点轮廓与点缀点位即可达成统一绘本级画质，**严禁为小花、芦苇、围栏木桩、软接触影或单株作物回退到逐物体 GameObject / 多材质贴图方案**。

@@ -165,7 +165,7 @@ namespace CozyMowRanch.Editor
             // Instanced Grass
             var grassSys = UnityEngine.Object.FindObjectOfType<RanchGrassSystem>();
             int grassTufts = (grassSys != null && grassSys.Tufts != null) ? grassSys.Tufts.Length : 0;
-            int grassTris = grassTufts * 16; // approx 16-24 tris/tuft
+            int grassTris = grassSys != null ? grassSys.CropTriangles + grassSys.MeadowTriangles : 0;
 
             sb.AppendLine();
             sb.AppendLine("--- [1] PASS-BY-PASS BREAKDOWN (Active Scene Renderers=" + activeRends.Count + ") ---");
@@ -175,7 +175,7 @@ namespace CozyMowRanch.Editor
             sb.AppendLine($"  Outline Fine (Layer 9)  : {outlineFineDraws} submesh draws, 1 override mat (1 SetPass), {outlineFineTris / 1000f:F1}k tris");
             sb.AppendLine($"  Render Transparents     : {transDrawCalls} submesh draws, {transMats.Count} unique mats, {transTris / 1000f:F1}k tris");
             sb.AppendLine($"  UI / Canvases           : {canvases.Length} Canvases ({string.Join(", ", canvases.Select(c => $"{c.name}[{c.renderMode}]"))}), {uiGraphics} UI Graphics, {uiMats.Count} UI mats");
-            sb.AppendLine($"  GPU-Instanced Grass     : {grassTufts} tufts (1-2 DrawMeshInstanced calls), ~{grassTris / 1000f:F1}k tris");
+            sb.AppendLine($"  Instanced crops + meadow : {grassTufts} tufts, {grassTris / 1000f:F1}k tris before culling");
             sb.AppendLine($"  EST TOTAL RENDERED TRIS : {(shadowTris + opaqueTris + outlineBoldTris + outlineFineTris + transTris + grassTris) / 1000f:F1}k tris (incl. Shadow + Main + Outline + Grass)");
 
             sb.AppendLine();

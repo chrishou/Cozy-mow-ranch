@@ -32,7 +32,11 @@
   - 单关草丛规模 `2,000–3,500` 株，**必须**采用纯数据网格（`GrassFieldGrid`）+ `Graphics.DrawMeshInstanced`（单批上限 `1023`，`Update/LateUpdate` 保持 `0 B GC Alloc`）。
   - **严禁**为每株草创建 `GameObject` 或 `Collider`。
   - **严禁**使用 `ComputeShader`（WebGL 2.0 / 小游戏平台不兼容）。
-- **URP Mobile 设置**：关闭 Depth Texture、Opaque Texture 与 HDR；主光阴影使用 1 Cascade、`1024` 分辨率、阴影距离 `45`。
+- **URP Mobile 设置**：关闭 Depth Texture、Opaque Texture 与 HDR；主光阴影使用 1 Cascade、`1024` 分辨率、基准阴影距离 `45m`（随 `CozyCameraFollow.ShadowRange` 动态联动，低端机优先保持 SoftShadow `Low`）。
+- **美术与 Shader 终版定稿红线（2026-12-31「晨光草原 / Sunrise」规范）**：
+  - 核心 5 套 Shader（`CozyLowPolyToon`、`DynamicGround`、`CreekWater`、`GrassInstancedURP`、`MeadowDetails`）统一接入全局昼夜 Uniform（`_DuskFactor`、`_NightFactor`、`_DayCloudShadowAmt`、`_AtmosphereShadowTint`），保持 SRP Batcher 兼容与零额外贴图原则。
+  - 农作物须使用 `CropTuftMesh` 差异化低面程序化网格（≤ 33 Tris/株）+ 顶点分色 + 3 批 `DrawMeshInstanced`（单批 ≤ 1023），场景静态 `CropVisualRoot` 保持隐藏防重影。
+  - 花木、芦苇睡莲、雨棚、全图软接触影与夜灯萤火统一走 `RanchMeadow` 双 Mesh 合并（2 DrawCall、0 贴图、0 GameObject）；不透明装饰材质严禁开启 Alpha Blend（`MeadowDetails` 必须保持不透明 `Blend One Zero` 保护移动端 Early-Z）。完整视觉与参数规范见 `Docs/Art/Art_Style_Guide.md` 第 7 节。
 
 ### 变现红线（纯 IAA）
 - **仅允许激励视频（Rewarded Video，已规划 40 个点位 `RV-01`–`RV-40`）** + 平台免费流量裂变（抖小侧边栏复访/录屏分享、微小转发/添加我的小程序）。
