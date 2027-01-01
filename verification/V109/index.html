@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暖阳小牧场 · 赶集日</title>
+<style>
+*{box-sizing:border-box}
+body{background:#fff9e9;color:#234835;margin:0;font:16px/1.7 system-ui,"Microsoft Yahei",sans-serif}
+main{max-width:1170px;margin:auto;padding:4vw 4vw 6vw}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,58px);letter-spacing:.06em;line-height:1.38}
+h2{font-size:clamp(22px,3vw,31px);margin-bottom:8px}
+p{color:#50634f}a{color:#236452;text-underline-offset:4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px}
+small{font-weight:bold;color:#aa4825;letter-spacing:.14em}
+img,video{width:100%;display:block;border-radius:16px}video{background:#2f4a34;margin:22px 0 14px}
+section{border-top:1px solid #dcd8bb;display:grid;grid-template-columns:1fr 1.35fr;gap:5%;align-items:center;margin-top:36px;padding-top:36px}
+.compare{position:relative;overflow:hidden;border-radius:16px;--cut:42%}
+.old,.divider,input{position:absolute;inset:0}
+.old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+input{width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.compare:focus-within{outline:4px solid #c56126}
+.divider{left:var(--cut);width:3px;background:white;pointer-events:none}
+.divider:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#234835;background:#fff;padding:0 9px;border-radius:30px}
+b{position:absolute;top:14px;background:#163d30de;color:white;border-radius:30px;padding:3px 14px;left:14px}
+b.new{left:auto;right:14px}article p{margin-bottom:16px}article img{margin-bottom:20px}
+@media(max-width:680px){main{padding:24px 16px}section{display:block}article{margin-top:20px}header a{font-size:14px}}
+</style>
+<main>
+<header><div><small>暖阳小牧场　/　V10.9</small><h1>小镇赶集日</h1></div><a href="Group.png">查看十人合影 ↗</a></header>
+<video src="Market.mp4" controls muted autoplay playsinline loop poster="Group.png" aria-label="十位顾客转身和欢呼的造型展示"></video>
+<p>前排从左到右是鸭舌帽大叔、红帽小男孩、银发奶奶、双马尾小姑娘和面包师。后排是渔夫、花农、白胡子爷爷、小小童军和画家。</p>
+<section>
+<div class="compare">
+<img src="Queue.png" alt="新版双队"><img class="old" src="Before.png" alt="原版双队">
+<b>原版</b><b class="new">新版</b><div class="divider"></div>
+<input type="range" min="0" max="100" value="42" aria-label="左右拖动对比顾客外观" oninput="this.parentElement.style.setProperty('--cut',this.value+'%')">
+</div>
+<article><h2>排队时，看背影也能认出来</h2>
+<p>拖动白线对比同一机位的两次集市实拍。两列最多八人，共用十套造型，同时排队的顾客不会撞衫。</p>
+<a href="Faces.png"><img src="Faces.png" alt="胡子大叔、小男孩和奶奶"></a>
+<h2>同一副骨架，十张面孔</h2>
+<p>身高和四肢比例统一，靠发型、服装和配饰区分年龄与职业。上方短片是为展示造型编排的转身和欢呼，实际游戏沿用原来的双队结账流程。</p>
+<a href="Queue.png">查看新版完整队列 ↗</a></article>
+</section></main></html>

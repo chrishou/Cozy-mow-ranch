@@ -5,7 +5,12 @@ namespace CozyMowRanch
     [Serializable]
     public sealed class RanchV10SaveData
     {
-        public int version = 1030;
+        public int version = 1060;
+        public bool chickenFed, firstSale, juiceProduced, tomatoHarvested, tomatoExpansion;
+        public int hayInput, hayOutput, helperCarried, storedWheat, rescueMask;
+        public float hayTimer, juiceTimer;
+        public V10DropSave[] groundDrops;
+        public V10WorkshopSave[] workshops;
         public int mowerLevel = 1;
         public int pickLevel = 1;
         public int axeLevel = 1;
@@ -23,6 +28,13 @@ namespace CozyMowRanch
         public RanchV10ConstructionSave[] constructions;
         public RanchV10WorkerSave[] workers;
         public EditablePlotZoneSnapshot[] plotZones;
+        public V10FarmTileSave[] farmTiles;
+        public bool tomatoNpcRescued;
+        public float tomatoNpcStamina = 100f;
+        public int tomatoDropZoneCount;
+        public int tomatoJuicerInput;
+        public int tomatoJuicerOutput;
+        public V10TomatoPlantSave[] tomatoPlants;
         public int pendingShopCash;
         public float waterwheelLeft;
         public float riverSpawnTimer = 12f;
@@ -86,5 +98,39 @@ namespace CozyMowRanch
         public int assignment;
         public float stamina = 100f;
         public float buffLeft;
+    }
+
+    [Serializable]
+    public sealed class V10FarmTileSave
+    {
+        public int group;
+        public int tileIndex;
+        public int state;
+        public float growthProgress;
+    }
+
+    [Serializable]
+    public sealed class V10DropSave
+    {
+        public int resource, qty;
+        public float x, z;
+    }
+
+    [Serializable]
+    public sealed class V10WorkshopSave
+    {
+        public string key;
+        public int[] inputs;
+        public int activeRecipe;
+        public float timer;
+    }
+
+    [Serializable]
+    public sealed class V10TomatoPlantSave
+    {
+        public int index;
+        public int droppedMask;
+        public int stage; // 0=LockedRock, 1=Empty, 2=Seeded, 3=Growing
+        public float growth;
     }
 }

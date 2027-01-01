@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2027-01-01 02:21:14Z" end-time="2027-01-01 02:21:32Z" duration="17.364711">
+  <test-suite type="TestSuite" id="1000" name="Cozy-mow-ranch" fullname="Cozy-mow-ranch" runstate="Runnable" testcasecount="10" result="Passed" start-time="2027-01-01 02:21:14Z" end-time="2027-01-01 02:21:32Z" duration="17.364711" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-suite type="Assembly" id="1016" name="CozyMowRanch.Tests.PlayMode.dll" fullname="D:/Project/tuanjie/Cozy-mow-ranch/Project/Library/RanchCast110/Library/ScriptAssemblies/CozyMowRanch.Tests.PlayMode.dll" runstate="Runnable" testcasecount="10" result="Passed" start-time="2027-01-01 02:21:14Z" end-time="2027-01-01 02:21:32Z" duration="17.358187" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="9624" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+      </properties>
+      <test-suite type="TestSuite" id="1017" name="CozyMowRanch" fullname="CozyMowRanch" runstate="Runnable" testcasecount="10" result="Passed" start-time="2027-01-01 02:21:14Z" end-time="2027-01-01 02:21:32Z" duration="17.357521" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1018" name="Tests" fullname="CozyMowRanch.Tests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2027-01-01 02:21:14Z" end-time="2027-01-01 02:21:32Z" duration="17.357052" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1005" name="Stage1V106PlayModeTests" fullname="CozyMowRanch.Tests.Stage1V106PlayModeTests" classname="CozyMowRanch.Tests.Stage1V106PlayModeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2027-01-01 02:21:14Z" end-time="2027-01-01 02:21:32Z" duration="17.355170" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1006" name="BuildCoopAndBridge" fullname="CozyMowRanch.Tests.Stage1V106PlayModeTests.BuildCoopAndBridge" methodname="BuildCoopAndBridge" classname="CozyMowRanch.Tests.Stage1V106PlayModeTests" runstate="Runnable" seed="1930274229" result="Passed" start-time="2027-01-01 02:21:14Z" end-time="2027-01-01 02:21:17Z" duration="2.160892" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[[Jelly] loaded from StreamingAssets (Resources import unavailable)
+[Jelly] probe tex=1024x1024 readable=True defs=83
+[Jelly] offline atlas loaded: 83/83 sprites, _icons=147
+Unable to load font face for [Noto Sans SC]. Make sure "Include Font Data" is enabled in the Font Import Settings.
+[CozyMow] CozyOutlineUnifier unified 1465 renderers onto Bold(L8)/Fine(L9) outlines.
+The character with Unicode value \U0001FAB5 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+The character with Unicode value \U0001FAA8 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+]]></output>
+            </test-case>
+            <test-case id="1011" name="CastComparison" fullname="CozyMowRanch.Tests.Stage1V106PlayModeTests.CastComparison" methodname="CastComparison" classname="CozyMowRanch.Tests.Stage1V106PlayModeTests" runstate="Runnable" seed="1497854718" result="Passed" start-time="2027-01-01 02:21:17Z" end-time="2027-01-01 02:21:28Z" duration="11.387872" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[[CozyMow] CozyOutlineUnifier unified 1462 renderers onto Bold(L8)/Fine(L9) outlines.
+The character with Unicode value \U0001FAB5 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+The character with Unicode value \U0001FAA8 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+]]></output>
+            </test-case>
+            <test-case id="1008" name="CharacterAndWorld" fullname="CozyMowRanch.Tests.Stage1V106PlayModeTests.CharacterAndWorld" methodname="CharacterAndWorld" classname="CozyMowRanch.Tests.Stage1V106PlayModeTests" runstate="Runnable" seed="1541853120" result="Passed" start-time="2027-01-01 02:21:28Z" end-time="2027-01-01 02:21:29Z" duration="0.907072" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[[CozyMow] CozyOutlineUnifier unified 1462 renderers onto Bold(L8)/Fine(L9) outlines.
+The character with Unicode value \U0001FAB5 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+The character with Unicode value \U0001FAA8 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+]]></output>
+            </test-case>
+            <test-case id="1009" name="MarketCheckoutMotion" fullname="CozyMowRanch.Tests.Stage1V106PlayModeTests.MarketCheckoutMotion" methodname="MarketCheckoutMotion" classname="CozyMowRanch.Tests.Stage1V106PlayModeTests" runstate="Runnable" seed="1579265362" result="Passed" start-time="2027-01-01 02:21:29Z" end-time="2027-01-01 02:21:30Z" duration="0.881626" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[[CozyMow] CozyOutlineUnifier unified 1462 renderers onto Bold(L8)/Fine(L9) outlines.
+The character with Unicode value \U0001FAB5 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+The character with Unicode value \U0001FAA8 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+]]></output>
+            </test-case>
+            <test-case id="1010" name="MarketCustomers" fullname="CozyMowRanch.Tests.Stage1V106PlayModeTests.MarketCustomers" methodname="MarketCustomers" classname="CozyMowRanch.Tests.Stage1V106PlayModeTests" runstate="Runnable" seed="678115346" result="Passed" start-time="2027-01-01 02:21:30Z" end-time="2027-01-01 02:21:31Z" duration="0.879280" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[[CozyMow] CozyOutlineUnifier unified 1462 renderers onto Bold(L8)/Fine(L9) outlines.
+The character with Unicode value \U0001FAB5 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+The character with Unicode value \U0001FAA8 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+]]></output>
+            </test-case>
+            <test-case id="1007" name="OpeningAndResume" fullname="CozyMowRanch.Tests.Stage1V106PlayModeTests.OpeningAndResume" methodname="OpeningAndResume" classname="CozyMowRanch.Tests.Stage1V106PlayModeTests" runstate="Runnable" seed="2043176417" result="Passed" start-time="2027-01-01 02:21:31Z" end-time="2027-01-01 02:21:32Z" duration="1.124850" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[[CozyMow] CozyOutlineUnifier unified 1462 renderers onto Bold(L8)/Fine(L9) outlines.
+The character with Unicode value \U0001FAB5 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+The character with Unicode value \U0001FAA8 was not found in the [JellyCJK_TMP] font asset or any potential fallbacks. It was replaced by Unicode character \u25A1 in text object [Counts].
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

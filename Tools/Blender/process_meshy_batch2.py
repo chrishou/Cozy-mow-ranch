@@ -22,29 +22,32 @@ RAW_ROOT = REPO / "ArtSource/Models/Meshy_Raw_Batch2"
 OUT_DIR = REPO / "Project/Assets/_Game/Art/Models/Stage1"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+# Updated 2026-12-28 budget standard (legacy 100k / 1000-tri limit abolished):
+# Complex buildings/vehicles/hubs: 3,000-5,000 Tris | Medium gatherables/props: 1,000-2,000 Tris
+# Decor/props/hats/doors: 400-600 Tris | Stacked small cargo/ground clutter: <=200-250 Tris
 SPECS = {
-    # Batch 2 — Remaining 3 G01职业帽 (80-120 Tris budget, 256px Albedo)
-    "G01_Hat_Straw":     {"target_tris": 120, "tex_size": 256, "norm_axis": "xy", "target_m": 0.46, "ao_preset": "warm", "ao_strength": 0.34, "ao_dist": 0.18, "ground_ao": False, "kind": "hat"},
-    "G01_Hat_Vet":       {"target_tris": 120, "tex_size": 256, "norm_axis": "xy", "target_m": 0.40, "ao_preset": "warm", "ao_strength": 0.28, "ao_dist": 0.16, "ground_ao": False, "kind": "hat"},
-    "G01_Hat_Security":  {"target_tris": 120, "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_preset": "cool", "ao_strength": 0.32, "ao_dist": 0.18, "ground_ao": False, "kind": "hat"},
+    # Batch 2 — Remaining 3 G01职业帽 (400-600 Tris decor budget, 256px Albedo)
+    "G01_Hat_Straw":     {"target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.46, "ao_preset": "warm", "ao_strength": 0.34, "ao_dist": 0.18, "ground_ao": False, "kind": "hat"},
+    "G01_Hat_Vet":       {"target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.40, "ao_preset": "warm", "ao_strength": 0.28, "ao_dist": 0.16, "ground_ao": False, "kind": "hat"},
+    "G01_Hat_Security":  {"target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_preset": "cool", "ao_strength": 0.32, "ao_dist": 0.18, "ground_ao": False, "kind": "hat"},
     # Batch 2 — Modular hinged door leaves (pivot on left hinge edge X=0)
-    "Door_FenceGateLeaf":{"target_tris": 140, "tex_size": 256, "norm_axis": "x",  "target_m": 0.90, "ao_preset": "warm", "ao_strength": 0.42, "ao_dist": 0.25, "ground_ao": False, "kind": "door"},
-    "Door_ShopBackLeaf": {"target_tris": 120, "tex_size": 256, "norm_axis": "z",  "target_m": 2.15, "ao_preset": "warm", "ao_strength": 0.42, "ao_dist": 0.35, "ground_ao": False, "kind": "door"},
-    "Door_GarageLeaf":   {"target_tris": 140, "tex_size": 256, "norm_axis": "z",  "target_m": 2.40, "ao_preset": "warm", "ao_strength": 0.44, "ao_dist": 0.38, "ground_ao": False, "kind": "door"},
-    # Batch 2 — H04 Handheld props (100-140 Tris budget)
-    "H04_Prop_Syringe":  {"target_tris": 120, "tex_size": 256, "norm_axis": "max", "target_m": 0.65, "ao_preset": "cool", "ao_strength": 0.28, "ao_dist": 0.16, "ground_ao": False, "kind": "prop"},
-    "H04_Prop_Megaphone":{"target_tris": 120, "tex_size": 256, "norm_axis": "xy", "target_m": 0.52, "ao_preset": "warm", "ao_strength": 0.34, "ao_dist": 0.18, "ground_ao": False, "kind": "prop"},
-    "H04_Prop_Broom":    {"target_tris": 120, "tex_size": 256, "norm_axis": "z",  "target_m": 1.15, "ao_preset": "warm", "ao_strength": 0.36, "ao_dist": 0.22, "ground_ao": False, "kind": "prop"},
-    # Batch 2 — H03 / H02 Welfare event props (40-80 Tris budget)
-    "H03_ShopTrash":     {"target_tris": 80,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.55, "ao_preset": "cool", "ao_strength": 0.30, "ao_dist": 0.18, "ground_ao": True,  "kind": "ground_prop"},
-    "H03_AnimalPoop":    {"target_tris": 60,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.38, "ao_preset": "warm", "ao_strength": 0.34, "ao_dist": 0.14, "ground_ao": True,  "kind": "ground_prop"},
-    "H02_BlueDiamond":   {"target_tris": 64,  "tex_size": 256, "norm_axis": "z",  "target_m": 0.45, "ao_preset": "cool", "ao_strength": 0.16, "ao_dist": 0.14, "ground_ao": False, "kind": "pickup"},
+    "Door_FenceGateLeaf":{"target_tris": 450,  "tex_size": 256, "norm_axis": "x",  "target_m": 0.90, "ao_preset": "warm", "ao_strength": 0.42, "ao_dist": 0.25, "ground_ao": False, "kind": "door"},
+    "Door_ShopBackLeaf": {"target_tris": 450,  "tex_size": 256, "norm_axis": "z",  "target_m": 2.15, "ao_preset": "warm", "ao_strength": 0.42, "ao_dist": 0.35, "ground_ao": False, "kind": "door"},
+    "Door_GarageLeaf":   {"target_tris": 500,  "tex_size": 256, "norm_axis": "z",  "target_m": 2.40, "ao_preset": "warm", "ao_strength": 0.44, "ao_dist": 0.38, "ground_ao": False, "kind": "door"},
+    # Batch 2 — H04 Handheld props (400-600 Tris budget)
+    "H04_Prop_Syringe":  {"target_tris": 450,  "tex_size": 256, "norm_axis": "max", "target_m": 0.65, "ao_preset": "cool", "ao_strength": 0.28, "ao_dist": 0.16, "ground_ao": False, "kind": "prop"},
+    "H04_Prop_Megaphone":{"target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.52, "ao_preset": "warm", "ao_strength": 0.34, "ao_dist": 0.18, "ground_ao": False, "kind": "prop"},
+    "H04_Prop_Broom":    {"target_tris": 450,  "tex_size": 256, "norm_axis": "z",  "target_m": 1.15, "ao_preset": "warm", "ao_strength": 0.36, "ao_dist": 0.22, "ground_ao": False, "kind": "prop"},
+    # Batch 2 — H03 / H02 Welfare event props (high-frequency small pickups <=250 Tris)
+    "H03_ShopTrash":     {"target_tris": 220,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.55, "ao_preset": "cool", "ao_strength": 0.30, "ao_dist": 0.18, "ground_ao": True,  "kind": "ground_prop"},
+    "H03_AnimalPoop":    {"target_tris": 200,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.38, "ao_preset": "warm", "ao_strength": 0.34, "ao_dist": 0.14, "ground_ao": True,  "kind": "ground_prop"},
+    "H02_BlueDiamond":   {"target_tris": 200,  "tex_size": 256, "norm_axis": "z",  "target_m": 0.45, "ao_preset": "cool", "ao_strength": 0.16, "ao_dist": 0.14, "ground_ao": False, "kind": "pickup"},
     # Batch 3 — Street / Milestone / Vehicle props
-    "A08_FlowerBed":     {"target_tris": 200, "tex_size": 512, "norm_axis": "xy", "target_m": 1.80, "ao_preset": "warm", "ao_strength": 0.44, "ao_dist": 0.35, "ground_ao": True,  "kind": "ground_prop"},
-    "A08_WoodBench":     {"target_tris": 180, "tex_size": 256, "norm_axis": "xy", "target_m": 1.75, "ao_preset": "warm", "ao_strength": 0.44, "ao_dist": 0.35, "ground_ao": True,  "kind": "ground_prop"},
-    "E09_BuntingFlags":  {"target_tris": 160, "tex_size": 256, "norm_axis": "xy", "target_m": 2.60, "ao_preset": "warm", "ao_strength": 0.30, "ao_dist": 0.30, "ground_ao": True,  "kind": "ground_prop"},
-    "E09_WeatherVane":   {"target_tris": 180, "tex_size": 256, "norm_axis": "z",  "target_m": 2.20, "ao_preset": "warm", "ao_strength": 0.38, "ao_dist": 0.30, "ground_ao": True,  "kind": "ground_prop"},
-    "F05_CarSedan":      {"target_tris": 400, "tex_size": 512, "norm_axis": "xy", "target_m": 2.90, "ao_preset": "cool", "ao_strength": 0.42, "ao_dist": 0.45, "ground_ao": True,  "kind": "vehicle"},
+    "A08_FlowerBed":     {"target_tris": 550,  "tex_size": 512, "norm_axis": "xy", "target_m": 1.80, "ao_preset": "warm", "ao_strength": 0.44, "ao_dist": 0.35, "ground_ao": True,  "kind": "ground_prop"},
+    "A08_WoodBench":     {"target_tris": 500,  "tex_size": 256, "norm_axis": "xy", "target_m": 1.75, "ao_preset": "warm", "ao_strength": 0.44, "ao_dist": 0.35, "ground_ao": True,  "kind": "ground_prop"},
+    "E09_BuntingFlags":  {"target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 2.60, "ao_preset": "warm", "ao_strength": 0.30, "ao_dist": 0.30, "ground_ao": True,  "kind": "ground_prop"},
+    "E09_WeatherVane":   {"target_tris": 500,  "tex_size": 256, "norm_axis": "z",  "target_m": 2.20, "ao_preset": "warm", "ao_strength": 0.38, "ao_dist": 0.30, "ground_ao": True,  "kind": "ground_prop"},
+    "F05_CarSedan":      {"target_tris": 3200, "tex_size": 512, "norm_axis": "xy", "target_m": 2.90, "ao_preset": "cool", "ao_strength": 0.42, "ao_dist": 0.45, "ground_ao": True,  "kind": "vehicle"},
 }
 
 def extract_if_zip(asset_dir: Path):

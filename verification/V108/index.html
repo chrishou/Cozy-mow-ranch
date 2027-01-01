@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暖阳小牧场 · 柳岸晴空</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f3e3;color:#244530;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:auto;padding:22px 4vw 36px}header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,38px);letter-spacing:.045em}h2{font-size:20px}p,small{color:#576854;font-size:14px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button{font:inherit;border:1px solid #ccc7ad;background:#fffdf4;color:inherit;border-radius:22px;cursor:pointer;padding:6px 17px}
+button[aria-pressed=true]{background:#254a34;color:#fffbe9;border-color:#254a34}button:hover{box-shadow:0 0 0 2px #95aa79}
+section{display:grid;grid-template-columns:1fr 1fr;gap:24px}article{min-width:0}
+video,.compare{display:block;width:100%;aspect-ratio:4/5;position:relative;border-radius:18px;overflow:hidden;background:#d7dfbb}
+img,.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0}#fresh{clip-path:inset(0 0 0 var(--split))}
+.compare input{opacity:0;cursor:ew-resize;z-index:3;touch-action:none}.compare:focus-within{outline:3px solid #ac692b}
+.compare span{position:absolute;top:12px;left:12px;color:white;border-radius:14px;background:#193820cb;font-size:13px;padding:2px 12px}
+.compare span+span{left:auto;right:12px}.divider{position:absolute;height:100%;background:#fffdf2;width:3px;left:var(--split);transform:translateX(-50%)}
+.divider:before{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fffdf2;font-size:21px;width:38px;line-height:38px;text-align:center;border-radius:50%}
+h2{margin:12px 0 2px}@media(max-width:720px){section{grid-template-columns:1fr}main{max-width:530px}button{font-size:14px;padding:5px 10px}}
+.detail{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}figure{margin:0}.detail img{position:static;height:auto;border-radius:12px}figcaption{text-align:center;color:#445640}
+</style>
+<main>
+<header><h1>暖阳小牧场</h1><small>柳岸晴空　/　团结引擎场景预览</small></header>
+<nav aria-label="选择区域"></nav>
+<section>
+<article>
+<div class="compare" style="--split:34%">
+<img id="old" alt="调整前"><img id="fresh" alt="调整后">
+<span>原画面</span><span>本轮调整</span><div class="divider"></div>
+<input aria-label="拖动对比原画面和本轮调整" type="range" min="0" max="100" value="34"></div>
+<h2>拖动分隔线对比</h2><p id="caption" aria-live="polite"></p>
+</article>
+<article>
+<video src="Waterside.mp4" controls autoplay muted loop playsinline poster="Pond.png"></video>
+<h2>溪流、荷塘与鸡舍</h2><p>团结引擎内录制的 12 秒镜头。留意柳树的倒影、水面上的流云和小鸡低头啄食时的姿态。</p>
+</article>
+</section>
+<div class="detail"><figure><img src="Bridge.png" alt="木桥与两岸柳树"><figcaption>木桥</figcaption></figure>
+<figure><img src="Pond.png" alt="柳荫下的睡莲"><figcaption>西南荷塘</figcaption></figure>
+<figure><img src="Cafe.png" alt="遮阳棚和餐桌"><figcaption>员工食堂</figcaption></figure>
+<figure><img src="Hens.png" alt="鸡舍与母鸡"><figcaption>鸡舍</figcaption></figure></div>
+</main>
+<script>
+const scenes=[
+['Bend','溪湾','河面与岸边共用一条曲线。柳树、睡莲和芦苇沿岸分布。'],
+['West','西塘','原来的空地变成了浅水塘，柳树的倒影随视角改变。'],
+['Market','南岸','从集市往北走，榨汁机旁边就是小水塘。'],
+['East','东岸','旧水道留下的蓝边已经清理，云层投在水面与草地上。'],
+['Coop','鸡舍','三只小鸡有各自的羽色，鸡舍入口增加了花盆。'],
+['Map','全图','河岸向地图两侧延伸，三个水塘分布在西南、南岸和东北。']];
+const el=s=>document.querySelector(s);
+for(const [id,label,caption] of scenes){
+ const b=document.createElement("button");b.textContent=label;
+ b.onclick=()=>{el("#old").src="before/"+id+".png";el("#fresh").src=id+".png";
+ el("#caption").textContent=caption;for(const t of document.querySelectorAll("button"))t.setAttribute("aria-pressed",t===b)};
+ el("nav").appendChild(b)
+}
+el("input").oninput=e=>el(".compare").style.setProperty("--split",e.target.value+"%");
+el("button").click();
+</script>
+</html>

@@ -11,6 +11,32 @@ namespace CozyMowRanch
 
         private readonly List<ActivePadInfo> _v10Pads = new List<ActivePadInfo>(24);
         private readonly Dictionary<string, ActivePadInfo> _v10PadPool = new Dictionary<string, ActivePadInfo>(24);
+        private readonly int[] _eligibleShelfBuf = new int[RanchV10Rules.ShelfCount];
+        private readonly int[] _stockedShelfBuf = new int[RanchV10Rules.ShelfCount];
+
+        // 干草打包机（开局南岸：优先读取场景可编辑锚点 V105_StarterHayBaler，兜底 (-19.5, -44.0)）
+        private Vector3 _hayBalerWorldPos = new Vector3(-11f, 0.04f, -43f);
+        private Vector3 HayBalerWorldPos => _hayBalerWorldPos;
+        private Transform _hayBalerVisual;
+        private Vector3 _hayBalerBaseScale = Vector3.one;
+        private readonly Transform[] _hayBalerOutSlots = new Transform[6];
+        private int _hayBalerInput;
+        private int _hayBalerInbound;
+        private int _hayBalerOutput;
+        private float _hayBalerTimer;
+        private float _hayBalerInputCd;
+        private float _hayBalerCollectCd;
+        private float _hayBalerAssistFxCd;
+        private bool _hayBalerAssisting;
+
+        public bool HasHayBaler => _hayBalerVisual != null;
+        public Vector3 HayBalerPosition => HayBalerWorldPos;
+        public int HayBalerInput => _hayBalerInput;
+        public int HayBalerOutput => _hayBalerOutput;
+        public float HayBalerTimer => _hayBalerTimer;
+        public const float HayBalerProcessSec = 3.0f;
+        public bool HayBalerIsWorking => _hayBalerInput >= 2;
+        public bool HayBalerPlayerAssisting => _hayBalerAssisting;
 
         private Transform Own(Transform visual)
         {
@@ -20,6 +46,9 @@ namespace CozyMowRanch
 
         private void ClearWorldVisuals()
         {
+            if (_farmMotion != null) _farmMotion.UnbindFarm();
+            _farmMotion = null;
+            _coopTrim = _cafeTrim = null;
             for (int i = 0; i < _ownedVisuals.Count; i++) if (_ownedVisuals[i] != null) UnityEngine.Object.Destroy(_ownedVisuals[i].gameObject);
             _ownedVisuals.Clear();
             _flights.Clear(); _customers.Clear(); _appleTrees.Clear(); _riverItems.Clear();
@@ -28,10 +57,19 @@ namespace CozyMowRanch
                 Pens[i].animals.Clear();
                 Pens[i].groundEggs.Clear();
                 Pens[i].poops.Clear();
+                Pens[i].feedFillVisual = null;
+                Pens[i].troughBounceTimer = 0f;
             }
             Workers.Clear();
+            ClearFarmTiles();
+            ClearTomatoLoop();
+            _gopher = null;
+            _hayBalerVisual = null;
+            Array.Clear(_hayBalerOutSlots, 0, _hayBalerOutSlots.Length);
+            _hayBalerInput = 0; _hayBalerInbound = 0; _hayBalerOutput = 0; _hayBalerTimer = 0f;
             Array.Clear(_cashVisuals, 0, _cashVisuals.Length);
             _cashVisibleCount = -1;
+            _cashBounceTimer = 0f;
         }
 
         private void ReleaseOwnedVisual(Transform visual)
@@ -49,7 +87,8 @@ namespace CozyMowRanch
                 {
                     int source = RanchV10Nodes.PlotIndex(g, s);
                     _cropBoundsBuffer[source] = _nodes.SubPlotBounds[source];
-                    _cropUnlockBuffer[source] = UnlockedPlots[source];
+                    // 农田全面交由逐格开荒→播种→成长系统接管，避免旧版自动满草覆盖荒地杂草石头
+                    _cropUnlockBuffer[source] = false;
                 }
             }
             if (_gm.Bindings?.grassSystem != null)
@@ -60,7 +99,7 @@ namespace CozyMowRanch
 
         private void SyncGrassUnlocks()
         {
-            for (int i = 0; i < _cropUnlockBuffer.Length; i++) _cropUnlockBuffer[i] = UnlockedPlots[i];
+            for (int i = 0; i < _cropUnlockBuffer.Length; i++) _cropUnlockBuffer[i] = false;
             _gm.Bindings?.grassSystem?.RefreshV10Bounds(_nodes.SubPlotBounds, _cropUnlockBuffer);
         }
 
@@ -87,7 +126,11 @@ namespace CozyMowRanch
             }
 
             for (int i = 0; i < _nodes.SubPlots.Length; i++)
-                if (_nodes.SubPlots[i] != null) _nodes.SubPlots[i].gameObject.SetActive(UnlockedPlots[i]);
+            {
+                int group = i / RanchV10Rules.PlotsPerGroup;
+                bool plotVisible = UnlockedPlots[i] && IsPlotGroupBaseUnlocked(group);
+                if (_nodes.SubPlots[i] != null) _nodes.SubPlots[i].gameObject.SetActive(plotVisible);
+            }
             for (int i = 0; i < Obstacles.Count; i++)
             {
                 var obstacle = Obstacles[i];
@@ -96,7 +139,8 @@ namespace CozyMowRanch
                 bool bridgeBuilt = obstacle.key == "Obstacles_Bridge_Left" && GetConstruction("bridge_left")?.completed == true
                     || obstacle.key == "Obstacles_Bridge_Right" && GetConstruction("bridge_right")?.completed == true;
                 if (bridgeBuilt || managedByPlotZone) { obstacle.cleared = true; obstacle.hp = 0f; }
-                if (obstacle.visual != null) obstacle.visual.gameObject.SetActive(!obstacle.cleared);
+                bool baseGroupOpen = obstacle.groupIndex < 0 || IsPlotGroupBaseUnlocked(obstacle.groupIndex);
+                if (obstacle.visual != null) obstacle.visual.gameObject.SetActive(!obstacle.cleared && baseGroupOpen);
             }
             bool hasPlotZones = _nodes.PlotZones.Count > 0;
             for (int i = 0; i < _nodes.CanteenLevels.Length; i++)
@@ -125,16 +169,134 @@ namespace CozyMowRanch
             }
             if (_nodes.Pads.TryGetValue("Pad_Barn", out Transform barnPad) && barnPad != null)
                 barnPad.gameObject.SetActive(IsStep4B || BarnBuilt);
-            if (_nodes.Pads.TryGetValue("Pad_Shelf_5", out Transform shelf5) && shelf5 != null)
-                shelf5.gameObject.SetActive(IsMachineBuilt("bakery") || Shelves[4].unlocked);
-            if (_nodes.Pads.TryGetValue("Pad_Shelf_6", out Transform shelf6) && shelf6 != null)
-                shelf6.gameObject.SetActive((IsMachineBuilt("loom") && IsMachineBuilt("cheese")) || Shelves[5].unlocked);
+            for (int extra = Shelves.Count + 1; extra <= 6; extra++)
+            {
+                if (_nodes.Pads.TryGetValue("Pad_Shelf_" + extra, out Transform extraPad) && extraPad != null)
+                    extraPad.gameObject.SetActive(false);
+            }
 
             RefreshAllPenBoundsAndObstacles();
             SyncV10PenGroundRects();
             for (int i = 0; i < Pens.Count; i++) EnsureAnimalCount(Pens[i]);
             for (int i = 0; i < _nodes.PlotZones.Count; i++)
                 _nodes.PlotZones[i].ApplyStageVisuals(immediate: true);
+            ApplyGatedSceneBuildingsVisibility();
+        }
+
+        private readonly Dictionary<string, GameObject> _gatedSceneObjects = new Dictionary<string, GameObject>(48, StringComparer.Ordinal);
+        private bool _gatedSceneIndexed;
+
+        private void IndexGatedSceneObjectsOnce()
+        {
+            if (_gatedSceneIndexed) return;
+            _gatedSceneIndexed = true;
+            _gatedSceneObjects.Clear();
+            string[] tracked =
+            {
+                "ChickenCoop_1", "Pad_Feeder_Chicken", "Slot_Pallet_Egg",
+                "Pad_Feeder_Sheep", "Slot_Pallet_Wool",
+                "Pad_Feeder_Cow", "Slot_Pallet_Milk", "Slot_Pallet_Apple",
+                "NE_Stage2_Windmill", "SoftAO_Windmill",
+                "WishingWell", "Pad_Well", "SoftAO_StaffCanteen_Root",
+                "Waterwheel", "Pad_Waterwheel", "Splash_Waterwheel",
+                "Workshop_Bakery", "Workshop_Loom", "Workshop_Cheese",
+                "SoftAO_OpenAir_Sawmill",
+                "SoftAO_OpenAir_Blacksmith", "HearthFire_OpenAir_Blacksmith", "Smoke_OpenAir_Blacksmith",
+                "SoftAO_BrickKiln", "HearthFire_BrickKiln", "Smoke_BrickKiln",
+                "SoftAO_IronSmelter", "HearthFire_IronSmelter", "Smoke_IronSmelter",
+                "SoftAO_RedBarn", "SoftAO_RopeWorkshop", "SoftAO_JamOilMill",
+                "SoftAO_BoatSupplyWarehouse", "SoftAO_TrainCoalLoader", "SoftAO_TrainStation_Building"
+            };
+            var wanted = new HashSet<string>(tracked, StringComparer.Ordinal);
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (!scene.IsValid()) return;
+            var roots = scene.GetRootGameObjects();
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (roots[r] == null) continue;
+                var trs = roots[r].GetComponentsInChildren<Transform>(true);
+                for (int t = 0; t < trs.Length; t++)
+                {
+                    var go = trs[t].gameObject;
+                    if (wanted.Contains(go.name) && !_gatedSceneObjects.ContainsKey(go.name))
+                        _gatedSceneObjects[go.name] = go;
+                }
+            }
+        }
+
+        private void SetGatedSceneObjectActive(string name, bool active)
+        {
+            if (_gatedSceneObjects.TryGetValue(name, out var go) && go != null && go.activeSelf != active)
+                go.SetActive(active);
+        }
+
+        /// <summary>严格收口所有建筑、围栏、水车、许愿井、风车、旧工坊及光效/烟雾：未完成对应开荒建造前绝不提前露头！</summary>
+        private void ApplyGatedSceneBuildingsVisibility()
+        {
+            if (_plotZoneMap.Count == 0) return;
+            IndexGatedSceneObjectsOnce();
+
+            bool chickenOpen = IsPenUnlocked("Chicken");
+            bool sheepOpen = IsPenUnlocked("Sheep");
+            bool cowOpen = IsPenUnlocked("Cow");
+            bool sawmillOpen = IsPlotZoneCompleted("plot_sawmill");
+            bool canteenOpen = CanteenLevel > 0 || IsPlotZoneCompleted("plot_canteen_lv1");
+            bool blacksmithOpen = IsPlotZoneCompleted("plot_blacksmith_food");
+            bool kilnOpen = IsPlotZoneCompleted("plot_kiln_smelter");
+            bool fishingOpen = IsPlotZoneCompleted("plot_fishing_cart");
+            bool barnOpen = BarnBuilt || IsPlotZoneCompleted("plot_red_barn");
+            bool ropeOpen = IsPlotZoneCompleted("plot_reed_rope");
+            bool jamOilOpen = IsPlotZoneCompleted("plot_jam_oil_mill");
+            bool boatOpen = IsPlotZoneCompleted("plot_boat_pier");
+            bool trainOpen = IsPlotZoneCompleted("plot_train_station");
+
+            // 1) 动物围栏附属建筑、托盘与独立食槽
+            SetGatedSceneObjectActive("ChickenCoop_1", chickenOpen);
+            if (_gatedSceneObjects.TryGetValue("ChickenCoop_1",out var coop) && coop != null)
+                DressBuilding(ref _coopTrim,CoopArt,coop.transform,chickenOpen);
+            DressBuilding(ref _cafeTrim,CafeArt,_nodes.CanteenLevels[0],canteenOpen && CanteenLevel<=1);
+            SetGatedSceneObjectActive("Pad_Feeder_Chicken", chickenOpen);
+            SetGatedSceneObjectActive("Slot_Pallet_Egg", chickenOpen);
+
+            SetGatedSceneObjectActive("Pad_Feeder_Sheep", sheepOpen);
+            SetGatedSceneObjectActive("Slot_Pallet_Wool", sheepOpen);
+
+            SetGatedSceneObjectActive("Pad_Feeder_Cow", cowOpen);
+            SetGatedSceneObjectActive("Slot_Pallet_Milk", cowOpen);
+            SetGatedSceneObjectActive("Slot_Pallet_Apple", cowOpen);
+            SetGatedSceneObjectActive("NE_Stage2_Windmill", cowOpen);
+            SetGatedSceneObjectActive("SoftAO_Windmill", cowOpen);
+
+            // 2) 许愿井 / 水车 / 旧版工坊
+            SetGatedSceneObjectActive("WishingWell", canteenOpen);
+            SetGatedSceneObjectActive("Pad_Well", canteenOpen);
+            SetGatedSceneObjectActive("SoftAO_StaffCanteen_Root", canteenOpen);
+
+            SetGatedSceneObjectActive("Waterwheel", fishingOpen);
+            SetGatedSceneObjectActive("Pad_Waterwheel", fishingOpen);
+            SetGatedSceneObjectActive("Splash_Waterwheel", fishingOpen);
+
+            SetGatedSceneObjectActive("Workshop_Bakery", blacksmithOpen);
+            SetGatedSceneObjectActive("Workshop_Loom", sheepOpen);
+            SetGatedSceneObjectActive("Workshop_Cheese", cowOpen);
+
+            // 3) 各未建工坊对应的地影 SoftAO、炉火与烟雾 VFX
+            SetGatedSceneObjectActive("SoftAO_OpenAir_Sawmill", sawmillOpen);
+            SetGatedSceneObjectActive("SoftAO_OpenAir_Blacksmith", blacksmithOpen);
+            SetGatedSceneObjectActive("HearthFire_OpenAir_Blacksmith", blacksmithOpen);
+            SetGatedSceneObjectActive("Smoke_OpenAir_Blacksmith", blacksmithOpen);
+            SetGatedSceneObjectActive("SoftAO_BrickKiln", kilnOpen);
+            SetGatedSceneObjectActive("HearthFire_BrickKiln", kilnOpen);
+            SetGatedSceneObjectActive("Smoke_BrickKiln", kilnOpen);
+            SetGatedSceneObjectActive("SoftAO_IronSmelter", kilnOpen);
+            SetGatedSceneObjectActive("HearthFire_IronSmelter", kilnOpen);
+            SetGatedSceneObjectActive("Smoke_IronSmelter", kilnOpen);
+            SetGatedSceneObjectActive("SoftAO_RedBarn", barnOpen);
+            SetGatedSceneObjectActive("SoftAO_RopeWorkshop", ropeOpen);
+            SetGatedSceneObjectActive("SoftAO_JamOilMill", jamOilOpen);
+            SetGatedSceneObjectActive("SoftAO_BoatSupplyWarehouse", boatOpen);
+            SetGatedSceneObjectActive("SoftAO_TrainCoalLoader", trainOpen);
+            SetGatedSceneObjectActive("SoftAO_TrainStation_Building", trainOpen);
         }
 
         private static void SetActive(Transform[] array, int index, bool active)
@@ -174,24 +336,30 @@ namespace CozyMowRanch
             if (pallet.visualSlots == null) return;
             int visible = pallet.count <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(pallet.count / (float)pallet.Capacity * pallet.visualSlots.Length), 1, pallet.visualSlots.Length);
             if (visible == pallet.visibleCount) return;
+            bool grew = visible > pallet.visibleCount && pallet.visibleCount >= 0;
             pallet.visibleCount = visible;
             for (int i = 0; i < pallet.visualSlots.Length; i++)
                 if (pallet.visualSlots[i] != null) pallet.visualSlots[i].gameObject.SetActive(i < visible);
+            if (grew) pallet.bounceTimer = 1.0f;
         }
 
         private void CreateShelfSlots(V10ShelfRuntime shelf)
         {
             if (shelf.pad == null) return;
-            var resources = new List<int>(2);
+            var resources = new List<int>(8);
             for (int r = 0; r < RanchV10Rules.ResourceCount; r++) if (ShelfAccepts(shelf.id, r)) resources.Add(r);
             shelf.visualResources = resources.ToArray();
-            shelf.visualSlots = new Transform[resources.Count * 8];
+            const int perRes = 3;
+            shelf.visualSlots = new Transform[resources.Count * perRes];
             for (int r = 0; r < resources.Count; r++)
             {
-                for (int i = 0; i < 8; i++)
+                int tier = r % 3;
+                float tierY = 0.34f + tier * 0.34f;
+                float tierZ = -0.20f + tier * 0.22f;
+                for (int i = 0; i < perRes; i++)
                 {
-                    int index = r * 8 + i;
-                    Vector3 local = new Vector3(((i % 4) - 1.5f) * 0.24f, 0.25f + (i / 4) * 0.28f, r * 0.34f);
+                    int index = r * perRes + i;
+                    Vector3 local = new Vector3((i - 1) * 0.38f, tierY, tierZ);
                     Transform visual = Own(SpawnResourceVisual("V10_Shelf_" + (shelf.id + 1), resources[r], shelf.pad.TransformPoint(local), 0.24f));
                     if (visual != null)
                     {
@@ -226,13 +394,14 @@ namespace CozyMowRanch
             int signature = shelf.Total + (shelf.unlocked ? 1000 : 0);
             if (signature == shelf.visibleCount) return;
             shelf.visibleCount = signature;
+            const int perRes = 3;
             for (int r = 0; r < shelf.visualResources.Length; r++)
             {
                 int count = shelf.items[shelf.visualResources[r]];
-                int visible = shelf.unlocked && count > 0 ? Mathf.Clamp(Mathf.CeilToInt(count / 24f * 8f), 1, 8) : 0;
-                for (int i = 0; i < 8; i++)
+                int visible = shelf.unlocked && count > 0 ? Mathf.Clamp(Mathf.CeilToInt(count / 8f * perRes), 1, perRes) : 0;
+                for (int i = 0; i < perRes; i++)
                 {
-                    Transform visual = shelf.visualSlots[r * 8 + i];
+                    Transform visual = shelf.visualSlots[r * perRes + i];
                     if (visual != null) visual.gameObject.SetActive(i < visible);
                 }
             }
@@ -258,11 +427,66 @@ namespace CozyMowRanch
                 }
             }
             if (prefab != null) return _gm.V10SpawnSimple(name, prefab, position, size, 0f, RanchV10Rules.ResourceColors[resource]);
-            PrimitiveType primitive = resource == (int)RanchV10Resource.Egg || resource == (int)RanchV10Resource.Apple || resource == (int)RanchV10Resource.Stone
-                ? PrimitiveType.Sphere : PrimitiveType.Cube;
-            Vector3 scale = resource == (int)RanchV10Resource.Plank || resource == (int)RanchV10Resource.Log
-                ? new Vector3(size * 1.6f, size * 0.42f, size * 0.55f) : Vector3.one * size;
-            return _gm.V10SpawnPrimitive(name, primitive, position, scale, RanchV10Rules.ResourceColors[resource]);
+            if (resource == (int)RanchV10Resource.Tomato)
+            {
+                if (_farmMeshes[FruitMesh] == null) _farmMeshes[FruitMesh] = StarterArt.Fruit();
+                Transform fruit = new GameObject(name).transform;
+                fruit.position = position;
+                fruit.localScale = Vector3.one * size;
+                AttachStarterArt(fruit,_farmMeshes[FruitMesh]);
+                return fruit;
+            }
+
+            // 为尚无专属网格的 V10.3 新增物资提供可一眼分辨的微缩形态（而非统一色块正方体）
+            PrimitiveType primitive = PrimitiveType.Cube;
+            Vector3 scale = Vector3.one * size;
+            switch ((RanchV10Resource)resource)
+            {
+                case RanchV10Resource.Egg:
+                    primitive = PrimitiveType.Sphere; scale = new Vector3(size * 0.78f, size * 1.02f, size * 0.78f); break;
+                case RanchV10Resource.Apple:
+                case RanchV10Resource.Citrus:
+                case RanchV10Resource.Berry:
+                case RanchV10Resource.Cotton:
+                case RanchV10Resource.Stone:
+                case RanchV10Resource.Coal:
+                case RanchV10Resource.CopperIron:
+                    primitive = PrimitiveType.Sphere; scale = new Vector3(size * 0.96f, size * 0.84f, size * 0.96f); break;
+                case RanchV10Resource.Log:
+                case RanchV10Resource.Hardwood:
+                case RanchV10Resource.Bamboo:
+                    primitive = PrimitiveType.Cylinder; scale = new Vector3(size * 0.50f, size * 0.78f, size * 0.50f); break;
+                case RanchV10Resource.ClayPot:
+                case RanchV10Resource.Honey:
+                case RanchV10Resource.BerryJam:
+                case RanchV10Resource.SunflowerOil:
+                    primitive = PrimitiveType.Cylinder; scale = new Vector3(size * 0.68f, size * 0.58f, size * 0.68f); break;
+                case RanchV10Resource.Plank:
+                    primitive = PrimitiveType.Cube; scale = new Vector3(size * 1.75f, size * 0.24f, size * 0.64f); break;
+                case RanchV10Resource.RedBrick:
+                case RanchV10Resource.IronIngot:
+                    primitive = PrimitiveType.Cube; scale = new Vector3(size * 1.25f, size * 0.42f, size * 0.72f); break;
+                case RanchV10Resource.Fish:
+                case RanchV10Resource.GrilledFish:
+                    primitive = PrimitiveType.Capsule; scale = new Vector3(size * 0.48f, size * 0.65f, size * 0.34f); break;
+                case RanchV10Resource.Rope:
+                case RanchV10Resource.Beeswax:
+                    primitive = PrimitiveType.Cylinder; scale = new Vector3(size * 0.78f, size * 0.22f, size * 0.78f); break;
+                case RanchV10Resource.Reed:
+                case RanchV10Resource.Sunflower:
+                case RanchV10Resource.FineCloth:
+                    primitive = PrimitiveType.Cube; scale = new Vector3(size * 0.92f, size * 0.38f, size * 0.92f); break;
+                case RanchV10Resource.WildGrass:
+                    primitive = PrimitiveType.Sphere; scale = new Vector3(size * 0.92f, size * 0.72f, size * 0.92f); break;
+                case RanchV10Resource.HayBale:
+                    primitive = PrimitiveType.Cube; scale = new Vector3(size * 1.32f, size * 0.82f, size * 0.92f); break;
+                case RanchV10Resource.TomatoJuice:
+                    primitive = PrimitiveType.Cylinder; scale = new Vector3(size * 0.56f, size * 0.86f, size * 0.56f); break;
+            }
+            Transform vis = _gm.V10SpawnPrimitive(name, primitive, position, scale, RanchV10Rules.ResourceColors[resource]);
+            if (vis != null && (resource == (int)RanchV10Resource.Log || resource == (int)RanchV10Resource.Hardwood || resource == (int)RanchV10Resource.Bamboo || resource == (int)RanchV10Resource.Fish || resource == (int)RanchV10Resource.GrilledFish))
+                vis.rotation = Quaternion.Euler(0f, 0f, 90f);
+            return vis;
         }
 
         private void SpawnResourceFlight(Vector3 start, Vector3 end, int resource, Action onArrive, bool trackPlayer = false)
@@ -293,7 +517,7 @@ namespace CozyMowRanch
                 flight.t += dt / flight.duration;
                 if (flight.t >= 1f)
                 {
-                    flight.onArrive?.Invoke();
+                    flight.Settle();
                     ReleaseOwnedVisual(flight.visual);
                     _flights.RemoveAt(i);
                     continue;
@@ -307,6 +531,24 @@ namespace CozyMowRanch
                     flight.visual.Rotate(120f * dt, 260f * dt, 0f);
                 }
             }
+
+            // 托盘堆叠 & 收钱区绿钞堆弹性回弹（零 GC）
+            for (int i = 0; i < Pallets.Count; i++)
+            {
+                var p = Pallets[i];
+                if (p.bounceTimer <= 0f || p.anchor == null) continue;
+                p.bounceTimer = Mathf.Max(0f, p.bounceTimer - dt * 4.2f);
+                float amp = Mathf.Sin(p.bounceTimer * Mathf.PI) * 0.14f;
+                p.anchor.localScale = new Vector3(1f + amp, 1f - amp * 0.5f, 1f + amp);
+                if (p.bounceTimer <= 0f) p.anchor.localScale = Vector3.one;
+            }
+            if (_cashBounceTimer > 0f && _nodes.CashZone != null)
+            {
+                _cashBounceTimer = Mathf.Max(0f, _cashBounceTimer - dt * 4.5f);
+                float amp = Mathf.Sin(_cashBounceTimer * Mathf.PI) * 0.15f;
+                _nodes.CashZone.localScale = new Vector3(1f + amp, 1f, 1f + amp);
+                if (_cashBounceTimer <= 0f) _nodes.CashZone.localScale = Vector3.one;
+            }
         }
 
         private void RefreshAllPenBoundsAndObstacles()
@@ -316,25 +558,28 @@ namespace CozyMowRanch
 
         private void SyncV10PenGroundRects()
         {
-            // 仅鸡栏使用温暖泥地（严格贴合已解锁 SubPlot_Chicken_1..3 围栏内框），羊栏与牛栏保持自然绿草地，彻底清除北岸中轴残余泥块。
+            // 仅鸡栏已建成后使用温暖泥地（严格贴合已解锁 SubPlot_Chicken_1..3 围栏内框），未建前严禁提前露泥地。
             bool hasChicken = false;
             float minX = 0f, maxX = 0f, minZ = 0f, maxZ = 0f;
-            for (int s = 0; s < 3; s++)
+            if (IsPenUnlocked("Chicken"))
             {
-                int idx = RanchV10Nodes.PlotIndex(4, s);
-                if (!UnlockedPlots[idx]) continue;
-                Bounds b = _nodes.SubPlotBounds[idx];
-                if (!hasChicken)
+                for (int s = 0; s < 3; s++)
                 {
-                    minX = b.min.x; maxX = b.max.x; minZ = b.min.z; maxZ = b.max.z;
-                    hasChicken = true;
-                }
-                else
-                {
-                    if (b.min.x < minX) minX = b.min.x;
-                    if (b.max.x > maxX) maxX = b.max.x;
-                    if (b.min.z < minZ) minZ = b.min.z;
-                    if (b.max.z > maxZ) maxZ = b.max.z;
+                    int idx = RanchV10Nodes.PlotIndex(4, s);
+                    if (!UnlockedPlots[idx]) continue;
+                    Bounds b = _nodes.SubPlotBounds[idx];
+                    if (!hasChicken)
+                    {
+                        minX = b.min.x; maxX = b.max.x; minZ = b.min.z; maxZ = b.max.z;
+                        hasChicken = true;
+                    }
+                    else
+                    {
+                        if (b.min.x < minX) minX = b.min.x;
+                        if (b.max.x > maxX) maxX = b.max.x;
+                        if (b.min.z < minZ) minZ = b.min.z;
+                        if (b.max.z > maxZ) maxZ = b.max.z;
+                    }
                 }
             }
             if (hasChicken)
@@ -415,11 +660,13 @@ namespace CozyMowRanch
                 pen.walkRects.Add(Rect.MinMaxRect(fb.min.x + margin, fb.min.z + margin, fb.max.x - margin, fb.max.z - margin));
             }
 
-            // 2) 解析围栏内食槽 WaterTrough 与鸡舍 ChickenCoop 障碍区。
+            // 2) 解析围栏内装饰水槽 WaterTrough（仅作装饰物+障碍区）与鸡舍 ChickenCoop 障碍区；
+            //    真正的喂食食槽由 BuildDedicatedFeedTrough 在围栏内靠投喂区一侧独立搭建！
             int baseIdx = RanchV10Nodes.PlotIndex(pen.group, 0);
             Bounds baseBounds = _nodes.SubPlotBounds[baseIdx];
             Transform plot0 = _nodes.SubPlots[baseIdx];
-            bool foundTrough = false;
+            Vector3 waterPos = Vector3.zero;
+            bool hasWater = false;
             if (plot0 != null)
             {
                 var trs = plot0.GetComponentsInChildren<Transform>(true);
@@ -429,10 +676,11 @@ namespace CozyMowRanch
                     if (t == null || t == plot0) continue;
                     if (t.name.IndexOf("WaterTrough", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
+                        // 水槽仅作为装饰物保留，不再占用喂食食槽位置！
                         Bounds tb = RanchV10Nodes.MeasureBounds(t);
-                        pen.troughPos = new Vector3(tb.center.x, 0.04f, tb.center.z);
+                        waterPos = tb.center;
+                        hasWater = true;
                         pen.obstacleRects.Add(Rect.MinMaxRect(tb.min.x - 0.20f, tb.min.z - 0.20f, tb.max.x + 0.20f, tb.max.z + 0.20f));
-                        foundTrough = true;
                     }
                     else if (t.name.IndexOf("ChickenCoop", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
@@ -454,10 +702,32 @@ namespace CozyMowRanch
                     }
                 }
             }
-            if (!foundTrough)
+
+            // 隐藏旧版 V9 遗留在原坐标的孤立食槽占位，改用当前围栏内真正的木质食槽
+            string legacyTroughName = pen.key == "Chicken" ? "P06_ChickenTrough" : (pen.key == "Sheep" ? "P05_SheepTrough" : "P04_CowTrough");
+            var legacyGo = GameObject.Find(legacyTroughName);
+            if (legacyGo != null) legacyGo.SetActive(false);
+
+            // 真正食槽位置：优先读取场景中用户可微调的 V105_FeedTrough_* 锚点，否则落在围栏靠南/投喂口一侧
+            Transform sceneTrough = pen.key == "Chicken" ? _nodes.V105FeedTroughChicken
+                : (pen.key == "Sheep" ? _nodes.V105FeedTroughSheep : _nodes.V105FeedTroughCow);
+            if (sceneTrough != null)
             {
-                pen.troughPos = new Vector3(baseBounds.min.x + 1.25f, 0.04f, baseBounds.max.z - 1.25f);
+                Vector3 sp = sceneTrough.position;
+                pen.troughPos = new Vector3(sp.x, 0.04f, sp.z);
             }
+            else
+            {
+                float troughX = baseBounds.center.x - (pen.key == "Chicken" ? 1.15f : 0.60f);
+                float troughZ = baseBounds.min.z + 1.35f;
+                if (hasWater && Vector2.Distance(new Vector2(troughX, troughZ), new Vector2(waterPos.x, waterPos.z)) < 2.0f)
+                    troughX = baseBounds.max.x - 1.55f;
+                pen.troughPos = new Vector3(troughX, 0.04f, troughZ);
+            }
+            EnsureDedicatedFeedTroughVisual(pen);
+            float tw = pen.key == "Cow" ? 1.10f : (pen.key == "Sheep" ? 0.96f : 0.82f);
+            float td = pen.key == "Cow" ? 0.62f : 0.52f;
+            pen.obstacleRects.Add(Rect.MinMaxRect(pen.troughPos.x - tw, pen.troughPos.z - td, pen.troughPos.x + tw, pen.troughPos.z + td));
 
             // 进食站位锚点：位于食槽朝向围栏空旷中心一侧。
             Vector3 toCenter = new Vector3(baseBounds.center.x - pen.troughPos.x, 0f, baseBounds.center.z - pen.troughPos.z);
@@ -476,6 +746,76 @@ namespace CozyMowRanch
             }
         }
 
+        private readonly Dictionary<string, Transform> _penTroughVisuals = new Dictionary<string, Transform>(4, StringComparer.Ordinal);
+
+        /// <summary>在每个动物围栏内搭建真正的暖木食槽（独立于装饰性蓝色水槽），带木脚、槽框、金属箍带，内盛升降草料堆。</summary>
+        private void EnsureDedicatedFeedTroughVisual(V10PenRuntime pen)
+        {
+            if (pen == null) return;
+            bool penOpen = IsPenUnlocked(pen.key);
+            if (_penTroughVisuals.TryGetValue(pen.key, out Transform cached) && cached != null)
+            {
+                cached.position = pen.troughPos;
+                if (cached.gameObject.activeSelf != penOpen) cached.gameObject.SetActive(penOpen);
+                return;
+            }
+            string goName = "V10_RealFeedTrough_" + pen.key;
+            var existing = GameObject.Find(goName);
+            if (existing != null)
+            {
+                existing.transform.position = pen.troughPos;
+                existing.SetActive(penOpen);
+                _penTroughVisuals[pen.key] = existing.transform;
+                return;
+            }
+
+            var root = new GameObject(goName).transform;
+            root.position = pen.troughPos;
+            Own(root);
+            _penTroughVisuals[pen.key] = root;
+
+            float len = pen.key == "Cow" ? 1.75f : (pen.key == "Sheep" ? 1.50f : 1.28f);
+            float wid = pen.key == "Cow" ? 0.84f : (pen.key == "Sheep" ? 0.74f : 0.64f);
+            float h = pen.key == "Cow" ? 0.44f : (pen.key == "Sheep" ? 0.38f : 0.32f);
+
+            Color woodMain = new Color(0.68f, 0.43f, 0.20f);
+            Color woodDark = new Color(0.46f, 0.27f, 0.12f);
+            Color woodBed = new Color(0.34f, 0.20f, 0.09f);
+            Color ironBand = new Color(0.30f, 0.33f, 0.38f);
+
+            // 槽底板
+            Transform bottom = _gm.V10SpawnPrimitive("Trough_Bottom", PrimitiveType.Cube, pen.troughPos + new Vector3(0f, h * 0.45f, 0f), new Vector3(len - 0.10f, 0.08f, wid - 0.10f), woodBed);
+            if (bottom != null) bottom.SetParent(root, true);
+
+            // 前后长木板
+            Transform front = _gm.V10SpawnPrimitive("Trough_Front", PrimitiveType.Cube, pen.troughPos + new Vector3(0f, h * 0.72f, -wid * 0.44f), new Vector3(len, h * 0.58f, 0.09f), woodMain);
+            if (front != null) front.SetParent(root, true);
+            Transform back = _gm.V10SpawnPrimitive("Trough_Back", PrimitiveType.Cube, pen.troughPos + new Vector3(0f, h * 0.72f, wid * 0.44f), new Vector3(len, h * 0.58f, 0.09f), woodMain);
+            if (back != null) back.SetParent(root, true);
+
+            // 左右端板
+            Transform left = _gm.V10SpawnPrimitive("Trough_Left", PrimitiveType.Cube, pen.troughPos + new Vector3(-len * 0.46f, h * 0.72f, 0f), new Vector3(0.10f, h * 0.58f, wid), woodDark);
+            if (left != null) left.SetParent(root, true);
+            Transform right = _gm.V10SpawnPrimitive("Trough_Right", PrimitiveType.Cube, pen.troughPos + new Vector3(len * 0.46f, h * 0.72f, 0f), new Vector3(0.10f, h * 0.58f, wid), woodDark);
+            if (right != null) right.SetParent(root, true);
+
+            // 四根结实木支架脚 + 两道铁箍
+            float lx = len * 0.36f;
+            float lz = wid * 0.38f;
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i % 2 == 0) ? -lx : lx;
+                float sz = (i < 2) ? -lz : lz;
+                Transform leg = _gm.V10SpawnPrimitive("Trough_Leg_" + i, PrimitiveType.Cube, pen.troughPos + new Vector3(sx, h * 0.28f, sz), new Vector3(0.11f, h * 0.56f, 0.11f), woodDark);
+                if (leg != null) leg.SetParent(root, true);
+            }
+            Transform bandL = _gm.V10SpawnPrimitive("Trough_BandL", PrimitiveType.Cube, pen.troughPos + new Vector3(-len * 0.32f, h * 0.72f, 0f), new Vector3(0.06f, h * 0.62f, wid + 0.03f), ironBand);
+            if (bandL != null) bandL.SetParent(root, true);
+            Transform bandR = _gm.V10SpawnPrimitive("Trough_BandR", PrimitiveType.Cube, pen.troughPos + new Vector3(len * 0.32f, h * 0.72f, 0f), new Vector3(0.06f, h * 0.62f, wid + 0.03f), ironBand);
+            if (bandR != null) bandR.SetParent(root, true);
+            root.gameObject.SetActive(penOpen);
+        }
+
         private static bool IsInV10PenObstacle(V10PenRuntime pen, Vector3 p)
         {
             var rects = pen.obstacleRects;
@@ -487,7 +827,7 @@ namespace CozyMowRanch
         public bool IsPointInsideAnyPen(Vector3 worldPos)
         {
             for (int i = 0; i < Pens.Count; i++)
-                if (IsPointInV10WalkRects(Pens[i], worldPos, 0.85f)) return true;
+                if (IsPenUnlocked(Pens[i].key) && IsPointInV10WalkRects(Pens[i], worldPos, 0.85f)) return true;
             return false;
         }
 
@@ -575,6 +915,14 @@ namespace CozyMowRanch
 
         private void EnsureAnimalCount(V10PenRuntime pen)
         {
+            if (!IsPenUnlocked(pen.key))
+            {
+                for (int a = 0; a < pen.animals.Count; a++)
+                    if (pen.animals[a].visual != null) pen.animals[a].visual.gameObject.SetActive(false);
+                return;
+            }
+            for (int a = 0; a < pen.animals.Count; a++)
+                if (pen.animals[a].visual != null) pen.animals[a].visual.gameObject.SetActive(true);
             if (pen.walkRects.Count == 0) RefreshPenBoundsAndObstacles(pen);
             // 与 V9 economy_v9.json 一致：鸡 3/5/7、羊 2/4/6、牛 2/4/6。
             int wanted = pen.key == "Chicken" ? 3 : 2;
@@ -608,6 +956,7 @@ namespace CozyMowRanch
                     woolBaseScale = woolTf != null ? woolTf.localScale : Vector3.one,
                     anim = anim
                 };
+                if (pen.key=="Chicken" && visual!=null && (anim==null || anim.runtimeAnimatorController==null)) DressHen(runtime,pen.animals.Count);
                 if (woolTf != null) woolTf.localScale = runtime.woolBaseScale * 0.50f;
                 pen.animals.Add(runtime);
             }
@@ -616,11 +965,16 @@ namespace CozyMowRanch
         private void SpawnV10GroundEgg(V10PenRuntime pen, Vector3 pos)
         {
             ClampV10AnimalInsidePen(ref pos, pen);
-            Transform vis = (_gm.Bindings != null && _gm.Bindings.prefabEgg != null)
-                ? Own(_gm.V10SpawnSimple("V10_GroundEgg", _gm.Bindings.prefabEgg, new Vector3(pos.x, 0.04f, pos.z), 0.30f, UnityEngine.Random.Range(0f, 360f), new Color(1f, 0.96f, 0.84f)))
-                : Own(_gm.V10SpawnPrimitive("V10_GroundEgg", PrimitiveType.Sphere, pos + Vector3.up * 0.11f, new Vector3(0.18f, 0.22f, 0.18f), new Color(1f, 0.96f, 0.84f)));
-            pen.groundEggs.Add(new V10GroundToken { pos = pos, visual = vis, age = 0f });
-            _gm.V10PlayProduceSparkle(pos + Vector3.up * 0.2f, 5);
+            bool isGolden = UnityEngine.Random.value < 0.15f;
+            Color eggCol = isGolden ? new Color(1.0f, 0.84f, 0.18f) : new Color(1f, 0.96f, 0.84f);
+            float eggSize = isGolden ? 0.36f : 0.30f;
+            Transform vis = (!isGolden && _gm.Bindings != null && _gm.Bindings.prefabEgg != null)
+                ? Own(_gm.V10SpawnSimple("V10_GroundEgg", _gm.Bindings.prefabEgg, new Vector3(pos.x, 0.04f, pos.z), eggSize, UnityEngine.Random.Range(0f, 360f), eggCol))
+                : Own(_gm.V10SpawnPrimitive(isGolden ? "V10_GoldenEgg" : "V10_GroundEgg", PrimitiveType.Sphere, pos + Vector3.up * 0.13f, new Vector3(0.22f, 0.27f, 0.22f) * (isGolden ? 1.15f : 0.85f), eggCol));
+            Vector3 bScale = vis != null ? vis.localScale : Vector3.one;
+            if (vis != null) vis.localScale = bScale * 0.12f;
+            pen.groundEggs.Add(new V10GroundToken { pos = pos, visual = vis, age = 0f, baseScale = bScale, golden = isGolden });
+            _gm.V10PlayProduceSparkle(pos + Vector3.up * 0.2f, isGolden ? 8 : 5);
         }
 
         private void SpawnV10Poop(V10PenRuntime pen, Vector3 pos)
@@ -718,19 +1072,41 @@ namespace CozyMowRanch
                     {
                         var egg = pen.groundEggs[e];
                         egg.age += dt;
+                        // 鸡蛋落地前 0.38s 做 Q 弹跳出动画
+                        if (egg.visual != null && egg.age < 0.38f)
+                        {
+                            float u = Mathf.Clamp01(egg.age / 0.38f);
+                            const float c1 = 1.70158f;
+                            const float c3 = c1 + 1f;
+                            float s = Mathf.Clamp(1f + c3 * Mathf.Pow(u - 1f, 3f) + c1 * Mathf.Pow(u - 1f, 2f), 0.1f, 1.24f);
+                            egg.visual.localScale = egg.baseScale * s;
+                            egg.visual.position = new Vector3(egg.pos.x, 0.04f + Mathf.Sin(u * Mathf.PI) * 0.26f, egg.pos.z);
+                        }
+                        else if (egg.visual != null && egg.age < 0.50f)
+                        {
+                            egg.visual.localScale = egg.baseScale;
+                            egg.visual.position = new Vector3(egg.pos.x, 0.04f, egg.pos.z);
+                        }
                         bool playerCanTake = BagCount + _bagInbound < BagCapacity || (BarnBuilt && BarnTotal < RanchV10Rules.BarnCapacity);
                         if (playerCanTake && FlatDistance(playerPos, egg.pos) <= 1.45f)
                         {
                             pen.groundEggs.RemoveAt(e);
                             ReleaseOwnedVisual(egg.visual);
                             int eggRes = (int)RanchV10Resource.Egg;
-                            _bagInbound++;
+                            int eggYield = egg.golden ? 2 : 1;
+                            _bagInbound += eggYield;
                             SpawnResourceFlight(egg.pos + Vector3.up * 0.2f, playerPos + Vector3.up, eggRes, () =>
                             {
-                                _bagInbound = Mathf.Max(0, _bagInbound - 1);
-                                AddToBagOrOverflow(eggRes, 1);
+                                _bagInbound = Mathf.Max(0, _bagInbound - eggYield);
+                                AddToBagOrOverflow(eggRes, eggYield);
                                 _gm.NotifyUiDirty();
                             }, true);
+                            if (egg.golden)
+                            {
+                                _gm.Gold += 12;
+                                _gm.V10PlayProduceSparkle(egg.pos + Vector3.up * 0.4f, 8);
+                                _gm.AddPopup(egg.pos + Vector3.up * 1.1f, "✨ 金蛋惊喜！+2🥚 +12G", new Color(1f, 0.86f, 0.20f));
+                            }
                             _gm.V10PlayPop(_collectionCombo++);
                             _collectionComboTimer = 0.55f;
                             continue;
@@ -798,7 +1174,7 @@ namespace CozyMowRanch
                         ClampV10AnimalInsidePen(ref a.position, pen);
                     }
 
-                    // 剪毛 / 挤奶（走近即收，羊毛瞬间缩回 50% 重长）。
+                    // 剪毛 / 挤奶（走近即收，羊毛瞬间缩回 50% 重长，30% 触发亲手照料双倍暴击 + 开心蹦跳）。
                     if (a.state == "ready")
                     {
                         float harvestR = isCow ? 1.85f : 1.65f;
@@ -806,14 +1182,25 @@ namespace CozyMowRanch
                         if (playerCanTake && FlatDistance(playerPos, a.position) <= harvestR)
                         {
                             int outRes = pen.outputResource;
-                            _bagInbound++;
+                            bool careCrit = UnityEngine.Random.value < 0.30f;
+                            int yieldQty = careCrit ? 2 : 1;
+                            _bagInbound += yieldQty;
                             SpawnResourceFlight(a.position + Vector3.up * 0.7f, playerPos + Vector3.up, outRes, () =>
                             {
-                                _bagInbound = Mathf.Max(0, _bagInbound - 1);
-                                AddToBagOrOverflow(outRes, 1);
+                                _bagInbound = Mathf.Max(0, _bagInbound - yieldQty);
+                                AddToBagOrOverflow(outRes, yieldQty);
                                 _gm.NotifyUiDirty();
                             }, true);
-                            _gm.AddPopup(a.position + Vector3.up * 1.35f, $"+1{RanchV10Rules.ResourceIcons[outRes]}", new Color(1f, 0.96f, 0.72f));
+                            a.joyHopTimer = 1.0f;
+                            if (careCrit)
+                            {
+                                _gm.V10PlayProduceSparkle(a.position + Vector3.up * 0.9f, 7);
+                                _gm.AddPopup(a.position + Vector3.up * 1.45f, $"💖 亲手照料 +{yieldQty}{RanchV10Rules.ResourceIcons[outRes]}", new Color(1f, 0.62f, 0.78f));
+                            }
+                            else
+                            {
+                                _gm.AddPopup(a.position + Vector3.up * 1.35f, $"+1{RanchV10Rules.ResourceIcons[outRes]}", new Color(1f, 0.96f, 0.72f));
+                            }
                             _gm.V10PlayPop(_collectionCombo++);
                             _collectionComboTimer = 0.55f;
                             a.state = "hungry";
@@ -1002,9 +1389,47 @@ namespace CozyMowRanch
                     }
                 }
 
-                // 4) 同步动物动画、羊毛球动态缩放与贴地平整阴影。
+                // 4) 同步动物动画、羊毛球动态缩放、食槽麦粒升降与贴地平整阴影。
+                SyncTroughFeedVisual(pen, dt);
                 SyncV10AnimalVisuals(pen, pi, dt);
             }
+        }
+
+        /// <summary>食槽内动态草料/麦粒堆：随 feed/FeedCapacity 升降，每次投喂落料时触发 Q 弹回弹（零场景改动）。</summary>
+        private void SyncTroughFeedVisual(V10PenRuntime pen, float dt)
+        {
+            if (pen.troughPos.sqrMagnitude < 0.01f) return;
+            if (pen.feedFillVisual == null)
+            {
+                Color grainCol = pen.key == "Chicken"
+                    ? new Color(0.95f, 0.78f, 0.24f)
+                    : (pen.key == "Sheep" ? new Color(0.45f, 0.80f, 0.28f) : new Color(0.56f, 0.36f, 0.76f));
+                Vector3 moundSize = pen.key == "Cow"
+                    ? new Vector3(1.18f, 0.42f, 0.62f)
+                    : (pen.key == "Sheep" ? new Vector3(1.02f, 0.36f, 0.56f) : new Vector3(0.76f, 0.30f, 0.48f));
+                Transform mound = Own(_gm.V10SpawnPrimitive("V10_TroughFeed_" + pen.key, PrimitiveType.Sphere,
+                    pen.troughPos + Vector3.up * 0.38f, moundSize, grainCol));
+                if (mound == null) return;
+                pen.feedFillVisual = mound;
+                pen.feedFillBaseScale = moundSize;
+            }
+            float ratio = Mathf.Clamp01(pen.feed / (float)Mathf.Max(1, pen.FeedCapacity));
+            bool show = ratio > 0.01f;
+            if (pen.feedFillVisual.gameObject.activeSelf != show)
+                pen.feedFillVisual.gameObject.SetActive(show);
+            if (!show) return;
+
+            float bounce = 0f;
+            if (pen.troughBounceTimer > 0f)
+            {
+                pen.troughBounceTimer = Mathf.Max(0f, pen.troughBounceTimer - dt * 5.0f);
+                bounce = Mathf.Sin(pen.troughBounceTimer * Mathf.PI) * 0.24f;
+            }
+            float sy = Mathf.Lerp(0.28f, 1.0f, ratio) * (1f + bounce);
+            float sxz = Mathf.Lerp(0.72f, 1.06f, ratio) * (1f - bounce * 0.35f);
+            Vector3 targetScale = new Vector3(pen.feedFillBaseScale.x * sxz, pen.feedFillBaseScale.y * sy, pen.feedFillBaseScale.z * sxz);
+            pen.feedFillVisual.localScale = Vector3.Lerp(pen.feedFillVisual.localScale, targetScale, Mathf.Clamp01(dt * 12f));
+            pen.feedFillVisual.position = new Vector3(pen.troughPos.x, 0.30f + ratio * 0.14f, pen.troughPos.z);
         }
 
         private static void SyncV10AnimalVisuals(V10PenRuntime pen, int pi, float dt)
@@ -1023,7 +1448,7 @@ namespace CozyMowRanch
                 bool moving = !isEating && Time.time >= a.idleUntil && FlatDistance(a.position, a.target) > 0.25f;
                 bool nearTrough = isEating || (!moving && FlatDistance(a.position, pen.troughPos) < 1.50f);
 
-                if (a.anim == null) a.anim = a.visual.GetComponentInChildren<Animator>(true);
+                if (a.anim == null && a.henHead == null) a.anim = a.visual.GetComponentInChildren<Animator>(true);
                 bool hasRigAnim = a.anim != null && a.anim.runtimeAnimatorController != null;
                 if (hasRigAnim)
                 {
@@ -1047,7 +1472,23 @@ namespace CozyMowRanch
                 float rollTilt = 0f;
                 float squashY = 1f;
 
-                if (hasRigAnim)
+                if (a.joyHopTimer > 0f)
+                {
+                    a.joyHopTimer = Mathf.Max(0f, a.joyHopTimer - dt * 2.8f);
+                    hopY += Mathf.Sin(a.joyHopTimer * Mathf.PI) * (isChicken ? 0.30f : 0.20f);
+                    squashY *= 1f + Mathf.Sin(a.joyHopTimer * Mathf.PI) * 0.12f;
+                }
+
+                bool layingSoon = isChicken && a.state == "producing" && a.prodTimer > 0f && a.prodTimer < 0.85f;
+                if (layingSoon)
+                {
+                    // 鸡只下蛋前“蹲窝蓄力抖动”演出
+                    float wiggle = Mathf.Sin(Time.time * 34f + ai * 2.1f);
+                    squashY = 0.78f + wiggle * 0.05f;
+                    rollTilt = wiggle * 10f;
+                    pitchTilt = 8f;
+                }
+                else if (hasRigAnim)
                 {
                     // 骨骼动画（奶牛 AC_Cow / 绵羊 AC_Sheep）：由骨骼驱动 Idle/Walk/Eat，叠加成熟 Q 弹呼吸反馈。
                     if (a.state == "ready")
@@ -1099,6 +1540,17 @@ namespace CozyMowRanch
                         hopY += Mathf.Abs(Mathf.Sin(phase * 0.9f)) * 0.06f;
                 }
 
+                if (a.henHead != null)
+                {
+                    float peck = Mathf.Clamp01(pitchTilt/27);
+                    float glance = Mathf.Sin(phase*0.39f)*Mathf.Sin(phase*0.82f);
+                    a.henHead.localRotation = Quaternion.Euler(pitchTilt*0.88f,
+                        glance*(moving ? 11 : 32)*(1-peck),-rollTilt);
+                    a.henHead.localPosition = new Vector3(0,0.455f-peck*0.13f+Mathf.Sin(phase*2)*0.014f,
+                        0.148f+0.075f*peck);
+                    pitchTilt *= 0.49f;
+                    hopY *= 0.57f;
+                }
                 float invXZ = 1f / Mathf.Sqrt(Mathf.Clamp(squashY, 0.85f, 1.15f));
                 a.visual.position = new Vector3(a.position.x, a.position.y + hopY, a.position.z);
                 a.visual.rotation = Quaternion.Euler(pitchTilt, a.yawDeg, rollTilt);
@@ -1136,19 +1588,35 @@ namespace CozyMowRanch
             for (int i = 0; i < Pens.Count; i++)
             {
                 var pen = Pens[i];
-                if (pen.pad == null || FlatDistance(_gm.PlayerPos, pen.pad.position) > 1.75f) continue;
-                if (Bag[pen.inputResource] <= 0 || pen.feed + pen.feedInFlight >= pen.FeedCapacity) continue;
+                if (!IsPenUnlocked(pen.key)) continue;
+                bool nearPad = pen.pad != null && FlatDistance(_gm.PlayerPos, pen.pad.position) <= 1.95f;
+                bool nearTrough = pen.troughPos.sqrMagnitude > 0.01f && FlatDistance(_gm.PlayerPos, pen.troughPos) <= 2.45f;
+                if (!nearPad && !nearTrough) continue;
+                bool useStored = pen.key == "Chicken" && _storedWheat > 0;
+                if ((!useStored && Bag[pen.inputResource] <= 0) || pen.feed + pen.feedInFlight >= pen.FeedCapacity) continue;
                 pen.feedInFlight++;
-                Bag[pen.inputResource]--;
+                if (useStored) _storedWheat--;
+                else Bag[pen.inputResource]--;
                 Vector3 start = _gm.PlayerPos + Vector3.up;
                 Vector3 end = pen.troughPos.sqrMagnitude > 0.01f ? pen.troughPos + Vector3.up * 0.45f : pen.pad.position + Vector3.up * 0.65f;
                 var target = pen;
                 SpawnResourceFlight(start, end, pen.inputResource, () =>
                 {
+                    if (target.key == "Chicken") _chickenFed = true;
+                    bool wasEmpty = target.feed <= 0;
                     target.feedInFlight = Mathf.Max(0, target.feedInFlight - 1);
                     target.feed = Mathf.Min(target.FeedCapacity, target.feed + 1);
+                    target.troughBounceTimer = 1.0f;
+                    if (wasEmpty)
+                    {
+                        for (int aIdx = 0; aIdx < target.animals.Count; aIdx++)
+                            if (target.animals[aIdx].state == "hungry")
+                                target.animals[aIdx].joyHopTimer = 1.0f;
+                    }
                 });
                 _gm.V10PlayPop(pen.feed + pen.feedInFlight);
+                if (_farmMotion == null || !_farmMotion.PlayFarmAction(FarmAction.Feed))
+                    _gm.V10TriggerPlayerFeedToss();
             }
         }
 
@@ -1158,11 +1626,21 @@ namespace CozyMowRanch
             for (int i = 0; i < Machines.Count; i++)
             {
                 var machine = Machines[i];
+                var v103Ws = FindV103Workshop(machine.key);
+                if (v103Ws != null)
+                {
+                    // V10.3 统一由 _v103Workshops 负责吞吐与加工，旧 Machine 仅同步状态供锯片/动画读取，杜绝双工坊抢料
+                    machine.built = v103Ws.built;
+                    machine.IsWorking = v103Ws.IsWorking;
+                    machine.timer = v103Ws.timer;
+                    continue;
+                }
                 machine.IsWorking = false;
                 if (!machine.built) { machine.timer = 0f; continue; }
                 var pallet = Pallets[machine.outputResource];
                 bool hasInput = machine.inputs[machine.inputA] >= machine.amountA && (machine.inputB < 0 || machine.inputs[machine.inputB] >= machine.amountB);
-                if (hasInput && pallet.count + machine.outputAmount <= pallet.Capacity)
+                // 加工类产品不设上限，只要有原料就持续按 CD 加工
+                if (hasInput)
                 {
                     machine.IsWorking = true;
                     machine.timer += dt * speed;
@@ -1175,8 +1653,146 @@ namespace CozyMowRanch
                         SpawnResourceFlight(machine.Position + Vector3.up, pallet.Position + Vector3.up * 0.4f, machine.outputResource, () => AddPallet(target.resource, machine.outputAmount));
                     }
                 }
-                else if (!hasInput) machine.timer = 0f;
+                else machine.timer = 0f;
             }
+        }
+
+        private void InitializeHayBaler()
+        {
+            _hayBalerWorldPos = _nodes.V105HayBalerAnchor != null
+                ? new Vector3(_nodes.V105HayBalerAnchor.position.x, 0.04f, _nodes.V105HayBalerAnchor.position.z)
+                : new Vector3(-11f, 0.04f, -43f);
+            _hayBalerInput = 0;
+            _hayBalerInbound = 0;
+            _hayBalerOutput = 0;
+            _hayBalerTimer = 0f;
+            _hayBalerAssisting = false;
+
+            // 在南岸起步区 (-11, -43) 搭建低面干草打包机（主体 + 吐草口 + 6 个成品干草捆堆叠位）
+            var root = new GameObject("V10_StarterHayBaler").transform;
+            root.position = HayBalerWorldPos;
+            Own(root);
+            _hayBalerVisual = root;
+            _hayBalerBaseScale = Vector3.one;
+
+            if (_balerMesh == null) _balerMesh = StarterArt.Workshop(false);
+            AttachStarterArt(root, _balerMesh);
+
+            Vector3 trayOrigin = HayBalerWorldPos + new Vector3(2.15f, 0.04f, 0f);
+            for (int i = 0; i < _hayBalerOutSlots.Length; i++)
+            {
+                Vector3 local = new Vector3((i % 2) * 0.48f - 0.24f, 0.16f + (i / 2) * 0.26f, ((i % 3) - 1) * 0.22f);
+                Transform bale = _gm.V10SpawnPrimitive("Baler_OutBale_" + i, PrimitiveType.Cube, trayOrigin + local, new Vector3(0.42f, 0.24f, 0.30f), new Color(0.94f, 0.78f, 0.26f));
+                if (bale != null)
+                {
+                    bale.SetParent(root, true);
+                    bale.gameObject.SetActive(false);
+                }
+                _hayBalerOutSlots[i] = bale;
+            }
+        }
+
+        private void SyncHayBalerOutputVisuals()
+        {
+            int visible = _hayBalerOutput <= 0 ? 0 : Mathf.Clamp(_hayBalerOutput, 1, _hayBalerOutSlots.Length);
+            for (int i = 0; i < _hayBalerOutSlots.Length; i++)
+                if (_hayBalerOutSlots[i] != null) _hayBalerOutSlots[i].gameObject.SetActive(i < visible);
+        }
+
+        private void TickHayBaler(float dt)
+        {
+            if (_hayBalerVisual == null) return;
+            Vector3 playerPos = _gm.PlayerPos;
+            float distBody = FlatDistance(playerPos, HayBalerWorldPos);
+            Vector3 padPos = HayBalerWorldPos + new Vector3(0f, 0f, 1.55f);
+            float distPad = FlatDistance(playerPos, padPos);
+            Vector3 trayPos = HayBalerWorldPos + new Vector3(2.15f, 0.04f, 0f);
+            float distTray = FlatDistance(playerPos, trayPos);
+            bool nearBaler = distBody <= 3.1f || distPad <= 2.4f;
+
+            // 1. 仅接受荒地开荒获得的「野草」(WildGrass)，小麦专用于喂鸡！无上限限制
+            int feedRes = Bag[(int)RanchV10Resource.WildGrass] > 0 ? (int)RanchV10Resource.WildGrass : -1;
+            if (nearBaler && feedRes >= 0)
+            {
+                _hayBalerInputCd -= dt;
+                if (_hayBalerInputCd <= 0f)
+                {
+                    _hayBalerInputCd = 0.08f;
+                    Bag[feedRes]--;
+                    _hayBalerInbound++;
+                    int capturedRes = feedRes;
+                    SpawnResourceFlight(playerPos + Vector3.up, HayBalerWorldPos + Vector3.up * 1.15f, capturedRes, () =>
+                    {
+                        _hayBalerInbound = Mathf.Max(0, _hayBalerInbound - 1);
+                        _hayBalerInput++;
+                    });
+                    _gm.V10PlayPop(2);
+                }
+            }
+            else _hayBalerInputCd = 0f;
+
+            // 2. 自动打包：2 🌿/🌾 → 1 干草捆（3s CD，无产出上限；站近搭把手 ×2.5！）
+            if (HayBalerIsWorking)
+            {
+                _hayBalerAssisting = nearBaler;
+                float speed = (_waterwheelLeft > 0f ? 2f : 1f) * (_hayBalerAssisting ? 2.5f : 1f);
+                if (_hayBalerAssisting)
+                {
+                    _hayBalerAssistFxCd -= dt;
+                    if (_hayBalerAssistFxCd <= 0f)
+                    {
+                        _hayBalerAssistFxCd = 0.65f;
+                        _gm.V10PlayProduceSparkle(HayBalerWorldPos + Vector3.up * 1.15f, 4);
+                    }
+                }
+                float pulse = 1f + Mathf.Sin(Time.time * 12f) * 0.055f;
+                _hayBalerVisual.localScale = new Vector3(_hayBalerBaseScale.x * pulse, _hayBalerBaseScale.y / Mathf.Sqrt(pulse), _hayBalerBaseScale.z * pulse);
+
+                _hayBalerTimer += dt * speed;
+                if (_hayBalerTimer >= HayBalerProcessSec)
+                {
+                    _hayBalerTimer = 0f;
+                    _hayBalerInput = Mathf.Max(0, _hayBalerInput - 2);
+                    SpawnResourceFlight(HayBalerWorldPos + new Vector3(1.1f, 0.7f, 0f), trayPos + Vector3.up * 0.35f, (int)RanchV10Resource.HayBale, () =>
+                    {
+                        _hayBalerOutput++;
+                        SyncHayBalerOutputVisuals();
+                    });
+                    _gm.AddPopup(trayPos + Vector3.up * 1.1f, "+1🟨 干草捆", new Color(1f, 0.88f, 0.28f));
+                }
+            }
+            else
+            {
+                _hayBalerAssisting = false;
+                _hayBalerTimer = 0f;
+                _hayBalerVisual.localScale = Vector3.Lerp(_hayBalerVisual.localScale, _hayBalerBaseScale, Mathf.Clamp01(dt * 10f));
+            }
+
+            // 3. 走近出草托盘自动把干草捆收入背包，拿去 1 号摊卖钱！
+            if (_hayBalerOutput > 0 && (distTray <= 2.6f || nearBaler))
+            {
+                int free = BagCapacity - BagCount - _bagInbound;
+                if (free > 0)
+                {
+                    _hayBalerCollectCd -= dt;
+                    if (_hayBalerCollectCd <= 0f)
+                    {
+                        _hayBalerCollectCd = 0.07f;
+                        _hayBalerOutput--;
+                        SyncHayBalerOutputVisuals();
+                        _bagInbound++;
+                        SpawnResourceFlight(trayPos + Vector3.up * 0.35f, playerPos + Vector3.up, (int)RanchV10Resource.HayBale, () =>
+                        {
+                            _bagInbound = Mathf.Max(0, _bagInbound - 1);
+                            AddToBagOrOverflow((int)RanchV10Resource.HayBale, 1);
+                            _gm.NotifyUiDirty();
+                        }, true);
+                        _gm.V10PlayPop(_collectionCombo++);
+                        _collectionComboTimer = 0.55f;
+                    }
+                }
+            }
+            else _hayBalerCollectCd = 0f;
         }
 
         private void UpdateMachineInputInteractions(float dt)
@@ -1184,13 +1800,15 @@ namespace CozyMowRanch
             for (int i = 0; i < Machines.Count; i++)
             {
                 var m = Machines[i];
-                if (!m.built || m.pad == null || FlatDistance(_gm.PlayerPos, m.Position) > 1.7f) continue;
+                if (IsWorkshopManagedByV103(m.key)) continue;
+                if (!m.built || m.pad == null || FlatDistance(_gm.PlayerPos, m.Position) > 2.2f) continue;
                 m.inputTimer -= dt;
                 if (m.inputTimer > 0f) continue;
-                m.inputTimer = 0.10f;
+                m.inputTimer = 0.08f;
                 int resource = -1;
-                if (Bag[m.inputA] > 0 && m.inputs[m.inputA] + m.inbound[m.inputA] < 12) resource = m.inputA;
-                else if (m.inputB >= 0 && Bag[m.inputB] > 0 && m.inputs[m.inputB] + m.inbound[m.inputB] < 12) resource = m.inputB;
+                // 加工类工坊原料不设上限
+                if (Bag[m.inputA] > 0) resource = m.inputA;
+                else if (m.inputB >= 0 && Bag[m.inputB] > 0) resource = m.inputB;
                 if (resource < 0) continue;
                 Bag[resource]--;
                 m.inbound[resource]++;
@@ -1198,7 +1816,7 @@ namespace CozyMowRanch
                 SpawnResourceFlight(_gm.PlayerPos + Vector3.up, m.Position + Vector3.up * 0.8f, resource, () =>
                 {
                     target.inbound[resource] = Mathf.Max(0, target.inbound[resource] - 1);
-                    target.inputs[resource] = Mathf.Min(12, target.inputs[resource] + 1);
+                    target.inputs[resource]++;
                 });
             }
         }
@@ -1280,23 +1898,29 @@ namespace CozyMowRanch
             position.y = 0.04f;
             // 按主角 1.80m 身高锚点归一化：员工统一身高 1.72m。
             Transform visual = Own(_gm.V10SpawnByHeight("V10_Worker", _gm.Bindings?.prefabFarmer, position, 1.72f, 0f, Color.white));
+            DressVillager(visual,(Look)((int)Look.Wheat + Workers.Count % StaffCount));
             var worker = new V10WorkerRuntime
             {
                 assignment = Mathf.Clamp(assignment, 0, 2), stamina = Mathf.Clamp(stamina, 0f, 100f), buffLeft = Mathf.Max(0f, buff),
                 position = position, target = position, visual = visual,
                 motion = visual != null ? visual.GetComponentInChildren<CozyMeshyPlayerMotion>(true) : null
             };
+            if (worker.motion == null && visual != null && visual.GetComponentInChildren<Animator>(true) != null)
+                worker.motion = visual.gameObject.AddComponent<CozyMeshyPlayerMotion>();
+            worker.motion?.BindFarm(this,null);
             Workers.Add(worker);
         }
 
         private void TickWorkers(float dt)
         {
             var grass = _gm.Bindings?.grassSystem;
+            float npcBaseSpeed = GetNpcMoveSpeed();
             for (int i = 0; i < Workers.Count; i++)
             {
                 var worker = Workers[i];
                 if (worker.buffLeft > 0f) worker.buffLeft = Mathf.Max(0f, worker.buffLeft - dt);
                 float efficiency = worker.buffLeft > 0f ? 1.3f : 1f;
+                float workerSpeed = npcBaseSpeed * efficiency;
                 if (worker.state != "Resting") worker.stamina = Mathf.Max(0f, worker.stamina - dt * 0.22f);
                 if (worker.stamina <= 0f && worker.state != "ToCanteen" && worker.state != "Resting")
                 {
@@ -1304,11 +1928,16 @@ namespace CozyMowRanch
                     worker.snackConsumed = false;
                     worker.snackAteApple = false;
                     worker.target = CanteenSeat(i);
+                    worker.motion?.TriggerWipeSweat();
                 }
 
                 if (worker.state == "ToCanteen")
                 {
-                    if (MoveWorker(worker, CanteenSeat(i), 2.2f * efficiency, dt)) worker.state = "Resting";
+                    if (MoveWorker(worker, CanteenSeat(i), workerSpeed, dt))
+                    {
+                        worker.state = "Resting";
+                        worker.motion?.TriggerOffDutyStretch();
+                    }
                 }
                 else if (worker.state == "Resting")
                 {
@@ -1326,18 +1955,26 @@ namespace CozyMowRanch
                         if (CanteenLevel >= 4) worker.buffLeft = 30f;
                         worker.state = "ToCrop";
                         worker.retargetTimer = 0f;
+                        worker.motion?.TriggerVictorySpin();
                     }
                 }
                 else if (worker.state == "IdleFull")
                 {
                     worker.motion?.SetWorking(false);
                     worker.motion?.SetCarry(worker.carried > 0);
+                    worker.idleNoticeTimer -= dt;
+                    if (worker.idleNoticeTimer <= 0f)
+                    {
+                        worker.idleNoticeTimer = 6.5f;
+                        worker.motion?.TriggerWipeSweat();
+                        _gm.AddPopup(worker.position + Vector3.up * 1.95f, "💤 托盘已满", new Color(1f, 0.85f, 0.42f));
+                    }
                 }
                 else if (worker.state == "ToPallet")
                 {
                     int resource = RanchV10Rules.CropResourceForGroup(worker.assignment);
                     Vector3 target = Pallets[resource].Position;
-                    if (MoveWorker(worker, target, 2.2f * efficiency, dt))
+                    if (MoveWorker(worker, target, workerSpeed, dt))
                     {
                         int accepted = AddPallet(resource, worker.carried);
                         worker.carried -= accepted;
@@ -1361,7 +1998,7 @@ namespace CozyMowRanch
                     Vector3 target = grass.Tufts[worker.targetTuft].WorldPos;
                     if (FlatDistance(worker.position, target) > 0.65f)
                     {
-                        MoveWorker(worker, target, 2.2f * efficiency, dt);
+                        MoveWorker(worker, target, workerSpeed, dt);
                         continue;
                     }
                     worker.motion?.SetWorking(true);
@@ -1369,6 +2006,7 @@ namespace CozyMowRanch
                     if (worker.actionTimer <= 0f)
                     {
                         worker.actionTimer = 0.65f;
+                        worker.motion?.PlayFarmAction(FarmAction.Reap);
                         bool cut = grass.DamageTuftByHelper(worker.targetTuft, 10f + MowerLevel * 2f);
                         worker.stamina = Mathf.Max(0f, worker.stamina - 1.5f);
                         if (cut)
@@ -1384,6 +2022,27 @@ namespace CozyMowRanch
                 {
                     worker.motion?.SetWorking(false);
                     worker.motion?.SetCarry(worker.carried > 0);
+                    var tile = FindWorkerTargetTile(worker.position, worker.assignment, out bool wantSow);
+                    if (tile != null)
+                    {
+                        worker.target = tile.worldPos;
+                        if (MoveWorker(worker, worker.target, workerSpeed, dt))
+                        {
+                            worker.motion?.SetWorking(true);
+                            worker.actionTimer += dt * efficiency;
+                            if (worker.actionTimer >= 0.75f)
+                            {
+                                worker.actionTimer = 0f;
+                                WorkerCompleteFarmTile(tile, wantSow);
+                                if (!wantSow)
+                                {
+                                    worker.carried = Mathf.Min(8, worker.carried + 3);
+                                    if (worker.carried >= 6) worker.state = "ToPallet";
+                                }
+                            }
+                        }
+                        continue;
+                    }
                     worker.retargetTimer -= dt;
                     if (worker.retargetTimer <= 0f || worker.targetTuft < 0)
                     {
@@ -1396,7 +2055,7 @@ namespace CozyMowRanch
                         continue;
                     }
                     worker.target = grass.Tufts[worker.targetTuft].WorldPos;
-                    if (MoveWorker(worker, worker.target, 2.2f * efficiency, dt)) worker.state = "Harvest";
+                    if (MoveWorker(worker, worker.target, workerSpeed, dt)) worker.state = "Harvest";
                 }
             }
         }
@@ -1444,7 +2103,8 @@ namespace CozyMowRanch
                     pallet.collectTimer = 0f;
                     continue;
                 }
-                int free = BagCapacity - BagCount - _bagInbound;
+                bool slotFree = RanchV10Rules.IsSlotFreeCarryMaterial(pallet.resource);
+                int free = slotFree ? 1 : (BagCapacity - BagCount - _bagInbound);
                 int barnFree = BarnBuilt ? RanchV10Rules.BarnCapacity - BarnTotal : 0;
                 if (free <= 0 && barnFree <= 0) continue;
                 pallet.collectTimer -= dt;
@@ -1453,15 +2113,18 @@ namespace CozyMowRanch
                 pallet.count--;
                 SyncPalletVisual(pallet);
                 int resource = pallet.resource;
-                bool toBarn = free <= 0;
-                if (!toBarn) _bagInbound++;
+                bool toBarn = !slotFree && free <= 0;
+                if (!toBarn && !slotFree) _bagInbound++;
                 var target = pallet;
                 SpawnResourceFlight(pallet.Position + Vector3.up * 0.4f, _gm.PlayerPos + Vector3.up, resource, () =>
                 {
-                    if (toBarn) Barn[resource]++;
+                    if (toBarn)
+                    {
+                        if (BarnTotal < RanchV10Rules.BarnCapacity) Barn[resource]++;
+                    }
                     else
                     {
-                        _bagInbound = Mathf.Max(0, _bagInbound - 1);
+                        if (!slotFree) _bagInbound = Mathf.Max(0, _bagInbound - 1);
                         if (!TryAddBag(resource, 1)) AddToBagOrOverflow(resource, 1);
                     }
                     WakeWorkersForResource(resource);
@@ -1480,6 +2143,8 @@ namespace CozyMowRanch
                 if (worker.state != "IdleFull" || RanchV10Rules.CropResourceForGroup(worker.assignment) != resource) continue;
                 worker.state = worker.carried > 0 ? "ToPallet" : "ToCrop";
                 worker.retargetTimer = 0f;
+                worker.idleNoticeTimer = 0f;
+                worker.motion?.TriggerHappyCheer();
             }
         }
 
@@ -1507,12 +2172,20 @@ namespace CozyMowRanch
             }
         }
 
+        private int SellableCount(int resource)
+        {
+            // 第一次升级之前，手动和自动补货都为镰刀预留果汁。
+            if (MowerLevel == 1 && resource == (int)RanchV10Resource.TomatoJuice)
+                return Mathf.Max(0, Bag[resource] - 3);
+            return Bag[resource];
+        }
+
         private int FindBagItemForShelf(int shelfId)
         {
             int best = -1;
             int bestCount = 0;
             for (int r = 0; r < Bag.Length; r++)
-                if (ShelfAccepts(shelfId, r) && Bag[r] > bestCount) { best = r; bestCount = Bag[r]; }
+                if (ShelfAccepts(shelfId, r) && SellableCount(r) > bestCount) { best = r; bestCount = SellableCount(r); }
             return best;
         }
 
@@ -1524,7 +2197,7 @@ namespace CozyMowRanch
             for (int r = 0; r < Bag.Length && shelf.Total + shelf.InboundTotal < shelf.Capacity; r++)
             {
                 if (!ShelfAccepts(shelfId, r)) continue;
-                int give = Mathf.Min(Bag[r], shelf.Capacity - shelf.Total - shelf.InboundTotal);
+                int give = Mathf.Min(SellableCount(r), shelf.Capacity - shelf.Total - shelf.InboundTotal);
                 Bag[r] -= give; shelf.items[r] += give; moved += give;
             }
             SyncShelfVisual(shelf);
@@ -1542,30 +2215,143 @@ namespace CozyMowRanch
             }
         }
 
-        public string GetQueueHeadBubbleText()
+        public void GetFrontRowCustomers(out V10CustomerRuntime leftFront, out V10CustomerRuntime rightFront)
         {
-            var head = QueueHeadCustomer;
-            if (head == null || head.shelfId < 0 || head.shelfId >= Shelves.Count) return string.Empty;
-            int remaining = Mathf.Max(0, head.wantQty - head.bought);
-            if (remaining <= 0) return "😊";
-            int preferredRes = ChooseShelfProduct(Shelves[head.shelfId]);
-            if (preferredRes < 0) preferredRes = GetDefaultResourceForShelf(head.shelfId);
-            string icon = preferredRes >= 0 && preferredRes < RanchV10Rules.ResourceIcons.Length ? RanchV10Rules.ResourceIcons[preferredRes] : "🛒";
-            string name = preferredRes >= 0 && preferredRes < RanchV10Rules.ResourceNames.Length ? RanchV10Rules.ResourceNames[preferredRes] : "商品";
-            return $"{icon} {name} ×{remaining}";
+            leftFront = null;
+            rightFront = null;
+            for (int i = 0; i < _customers.Count; i++)
+            {
+                var c = _customers[i];
+                if (c.state == "Leaving") continue;
+                if (c.queueLane == 0 && leftFront == null) leftFront = c;
+                else if (c.queueLane == 1 && rightFront == null) rightFront = c;
+                if (leftFront != null && rightFront != null) return;
+            }
         }
 
-        private static int GetDefaultResourceForShelf(int shelfId)
+        public int GetCustomerDisplayResource(V10CustomerRuntime c)
+        {
+            if (c == null || c.shelfId < 0 || c.shelfId >= Shelves.Count) return -1;
+            int res = c.wantResource;
+            if (res < 0 || !ShelfAccepts(c.shelfId, res))
+                res = ChooseShelfProduct(Shelves[c.shelfId]);
+            if (res < 0) res = GetDefaultResourceForShelf(c.shelfId);
+            return res;
+        }
+
+        public string GetQueueHeadBubbleText() => GetCustomerBubbleText(QueueHeadCustomer);
+
+        public string GetCustomerBubbleText(V10CustomerRuntime c)
+        {
+            if (c == null || c.shelfId < 0 || c.shelfId >= Shelves.Count) return string.Empty;
+            int remaining = Mathf.Max(0, c.wantQty - c.bought);
+            if (remaining <= 0) return "😊";
+            int preferredRes = c.wantResource;
+            if (preferredRes < 0 || !ShelfAccepts(c.shelfId, preferredRes))
+                preferredRes = ChooseShelfProduct(Shelves[c.shelfId]);
+            if (preferredRes < 0) preferredRes = GetDefaultResourceForShelf(c.shelfId);
+            string icon = preferredRes >= 0 && preferredRes < RanchV10Rules.ResourceIcons.Length ? RanchV10Rules.ResourceIcons[preferredRes] : "🛒";
+            string name = preferredRes >= 0 && preferredRes < RanchV10Rules.ResourceNames.Length ? RanchV10Rules.ResourceNames[preferredRes] : "商品";
+            if (c.isVip)
+                return $"🎩VIP {Mathf.CeilToInt(c.vipTimeLeft)}s · {icon}{name}×{remaining} (×2价)";
+            string hotTag = c.shelfId == _hotShelfId ? "🔥" : "";
+            return $"{hotTag}{icon} {name} ×{remaining}";
+        }
+
+        private int PickCustomerWantResource(int shelfId)
+        {
+            if (shelfId < 0 || shelfId >= Shelves.Count) return -1;
+            var shelf = Shelves[shelfId];
+            int stockedCount = 0;
+            int prodCount = 0;
+            int[] stocked = new int[12];
+            int[] prod = new int[12];
+            for (int r = 0; r < RanchV10Rules.ResourceCount; r++)
+            {
+                if (!ShelfAccepts(shelfId, r)) continue;
+                if (shelf.items[r] > 0 && stockedCount < stocked.Length) stocked[stockedCount++] = r;
+                if (CanProduceResource(r) && prodCount < prod.Length) prod[prodCount++] = r;
+            }
+            if (stockedCount > 0 && UnityEngine.Random.value < 0.70f)
+                return stocked[UnityEngine.Random.Range(0, stockedCount)];
+            if (prodCount > 0)
+                return prod[UnityEngine.Random.Range(0, prodCount)];
+            return GetDefaultResourceForShelf(shelfId);
+        }
+
+        private int GetDefaultResourceForShelf(int shelfId)
         {
             switch (shelfId)
             {
-                case 0: return (int)RanchV10Resource.Egg;
-                case 1: return (int)RanchV10Resource.Cake;
-                case 2: return (int)RanchV10Resource.Sweater;
-                case 3: return (int)RanchV10Resource.Cheese;
-                case 4: return (int)RanchV10Resource.Apple;
-                default: return (int)RanchV10Resource.BerryJam;
+                case 0: return (int)RanchV10Resource.Tomato;
+                case 1: return (int)RanchV10Resource.TomatoJuice;
+                default: return (int)RanchV10Resource.Sweater;
             }
+        }
+
+        private void TickHotShelf(float dt)
+        {
+            _hotShelfTimer -= dt;
+            if (_hotShelfTimer > 0f) return;
+            _hotShelfTimer = 95f;
+            int count = 0;
+            for (int i = 0; i < Shelves.Count; i++)
+                if (IsShelfProducible(i)) _eligibleShelfBuf[count++] = i;
+            if (count <= 0) { _hotShelfId = -1; return; }
+            int picked = _eligibleShelfBuf[UnityEngine.Random.Range(0, count)];
+            if (count > 1 && picked == _hotShelfId)
+                picked = _eligibleShelfBuf[(UnityEngine.Random.Range(1, count)) % count];
+            _hotShelfId = picked;
+            _gm.ShowToast($"🔥 集市热销风向标：「{GetShelfCategory(_hotShelfId)}」摊位限时 ×1.5 高价收购！");
+        }
+
+        public bool RingShopBell()
+        {
+            if (_shopBellCooldown > 0f)
+            {
+                _gm.ShowToast($"🔔 招客铜铃冷却中 ({_shopBellCooldown:0}s)");
+                return false;
+            }
+            _shopBellCooldown = 12f;
+            var cfg = RanchV103Config.Load();
+            int maxQueue = Mathf.Max(8, cfg.MaxShopQueueLength * 2);
+            int queued = 0;
+            for (int i = 0; i < _customers.Count; i++) if (_customers[i].state != "Leaving") queued++;
+            int spawned = 0;
+            for (int k = 0; k < 2 && queued + spawned < maxQueue; k++)
+            {
+                SpawnCustomer();
+                spawned++;
+            }
+            _customerSpawnTimer = Mathf.Min(_customerSpawnTimer, 2.0f);
+            Vector3 bellPos = GetShopBellPosition();
+            _gm.V10PlayPop(4);
+            _gm.V10PlayProduceSparkle(bellPos + Vector3.up * 0.9f, 6);
+            _gm.AddPopup(bellPos + Vector3.up * 1.4f, spawned > 0 ? $"🔔 叮当吆喝！吸引 +{spawned} 客" : "🔔 叮当吆喝！排队已满", new Color(1f, 0.88f, 0.34f));
+            return true;
+        }
+
+        private Vector3 GetShopBellPosition()
+        {
+            Vector3 head = GetShopQueueHeadPosition();
+            return new Vector3(head.x - 4.35f, 0.03f, head.z + 2.80f);
+        }
+
+        private int PickCustomerShelfId(out int eligibleCount)
+        {
+            eligibleCount = 0;
+            int stockedCount = 0;
+            for (int i = 0; i < Shelves.Count; i++)
+            {
+                if (!IsShelfProducible(i)) continue;
+                _eligibleShelfBuf[eligibleCount++] = i;
+                if (Shelves[i].Total > 0) _stockedShelfBuf[stockedCount++] = i;
+            }
+            if (eligibleCount == 0) return -1;
+            // 80% 优先需求当前在售有货的货架，20% 需求其他已解锁可产出品类，绝不刷出前期无法提供的商品
+            if (stockedCount > 0 && (stockedCount == eligibleCount || UnityEngine.Random.value < 0.80f))
+                return _stockedShelfBuf[UnityEngine.Random.Range(0, stockedCount)];
+            return _eligibleShelfBuf[UnityEngine.Random.Range(0, eligibleCount)];
         }
 
         private Vector3 GetShopQueueHeadPosition()
@@ -1593,14 +2379,17 @@ namespace CozyMowRanch
         {
             var cfg = RanchV103Config.Load();
             Vector3 head = GetShopQueueHeadPosition();
-            return new Vector3(head.x, 0.04f, Mathf.Max(-36.5f, head.z - (cfg.MaxShopQueueLength + 1.4f) * cfg.ShopQueueSpacing));
+            int maxRows = Mathf.Max(4, cfg.MaxShopQueueLength);
+            return new Vector3(head.x, 0.04f, Mathf.Max(-58.5f, head.z - (maxRows + 1.2f) * cfg.ShopQueueSpacing));
         }
 
         private void TickCustomers(float dt)
         {
             var cfg = RanchV103Config.Load();
-            int maxQueue = cfg.MaxShopQueueLength; // 默认 5 人单列竖排
-            float spacing = cfg.ShopQueueSpacing;  // 默认 1.4m 间距
+            // 严格分左右两队独立排队：每队最多 4~5 人，前排顾客买完离店后由「本队」后方顾客顺位往前补上，绝不跨队乱串！
+            const int perLaneCap = 4;
+            int maxQueue = perLaneCap * 2;
+            float spacing = Mathf.Max(1.50f, cfg.ShopQueueSpacing);
 
             int queuedCount = 0;
             for (int i = 0; i < _customers.Count; i++)
@@ -1609,64 +2398,145 @@ namespace CozyMowRanch
             _customerSpawnTimer -= dt;
             if (_customerSpawnTimer <= 0f)
             {
-                _customerSpawnTimer = 5.5f;
+                _customerSpawnTimer = 4.2f;
                 if (queuedCount < maxQueue) SpawnCustomer();
             }
 
             Vector3 headPos = GetShopQueueHeadPosition();
             Vector3 exitPos = GetCustomerDoorPosition();
-            int queueRank = 0;
+            int rankL = 0;
+            int rankR = 0;
 
             for (int i = 0; i < _customers.Count; i++)
             {
                 var customer = _customers[i];
-                customer.motion?.SetCarry(customer.bought > 0);
                 if (customer.state == "Leaving") continue;
 
-                // 严格沿 -Z 轴单列竖向排队（0° 朝北面朝商店，严禁并排挤圆圈）
-                Vector3 slotPos = new Vector3(headPos.x, 0.04f, headPos.z - queueRank * spacing);
-                bool arrived = MoveVisual(customer.visual, ref customer.position, slotPos, 1.85f, dt);
+                // 左队 (queueLane==0) 走 -1.15m 通道，右队 (queueLane==1) 走 +1.15m 通道，各自垂直向前补位
+                int lane = customer.queueLane == 1 ? 1 : 0;
+                int laneRank = lane == 0 ? rankL++ : rankR++;
+                float xOff = lane == 0 ? -1.15f : 1.15f;
+                customer.slotOffsetX = xOff;
+                Vector3 slotPos = new Vector3(headPos.x + xOff, 0.04f, headPos.z - laneRank * spacing);
+                bool arrived = MoveVisual(customer.visual, ref customer.position, slotPos, 2.05f, dt);
+                bool isFront = laneRank == 0;
                 if (arrived && customer.visual != null)
-                    customer.visual.rotation = Quaternion.Slerp(customer.visual.rotation, Quaternion.identity, Mathf.Clamp01(dt * 12f));
-
-                // 仅排在第 1 位（队首 queueRank == 0）进行商品交付闭环
-                if (queueRank == 0 && arrived)
                 {
-                    if (customer.shelfId < 0 || customer.shelfId >= Shelves.Count) { customer.state = "Leaving"; queueRank++; continue; }
+                    float lookYaw = 0f;
+                    if (isFront)
+                    {
+                        customer.waitSwayTimer += dt;
+                        lookYaw = Mathf.Sin(customer.waitSwayTimer * 1.85f + lane) * 10f;
+                    }
+                    customer.visual.rotation = Quaternion.Slerp(customer.visual.rotation, Quaternion.Euler(0f, lookYaw, 0f), Mathf.Clamp01(dt * 10f));
+                }
+
+                // 两队各自的排头 (laneRank == 0) 同时独立购买结账！
+                if (isFront && arrived)
+                {
+                    if (customer.shelfId < 0 || customer.shelfId >= Shelves.Count) { customer.state = "Leaving"; continue; }
+                    if (customer.isVip)
+                    {
+                        customer.vipTimeLeft -= dt;
+                        if (customer.vipTimeLeft <= 0f)
+                        {
+                            _gm.AddPopup(customer.position + Vector3.up * 1.85f, "🎩 VIP 赶时间先走啦", new Color(0.95f, 0.72f, 0.42f));
+                            customer.state = "Leaving";
+                            continue;
+                        }
+                    }
+                    if (!IsShelfProducible(customer.shelfId))
+                    {
+                        int validShelf = PickCustomerShelfId(out _);
+                        if (validShelf >= 0)
+                        {
+                            customer.shelfId = validShelf;
+                            customer.wantResource = PickCustomerWantResource(validShelf);
+                        }
+                    }
                     var shelf = Shelves[customer.shelfId];
+                    if (shelf.Total == 0)
+                    {
+                        customer.outOfStockTime += dt;
+                        // 左列优先消化现货，右列保留原订单一小段时间。队列位置保持不变。
+                        if (!customer.isVip && (lane == 0 || customer.outOfStockTime >= 4f))
+                        {
+                            for (int j = 0; j < Shelves.Count; j++)
+                            {
+                                if (!Shelves[j].unlocked || Shelves[j].Total <= 0) continue;
+                                customer.shelfId = j;
+                                shelf = Shelves[j];
+                                customer.wantResource = ChooseShelfProduct(shelf);
+                                customer.outOfStockTime = 0f;
+                                customer.buyTimer = 0.45f;
+                                break;
+                            }
+                        }
+                    }
+                    else customer.outOfStockTime = 0f;
+                    if (shelf.Total > 0 && (customer.wantResource < 0 || shelf.items[customer.wantResource] == 0))
+                        customer.wantResource = ChooseShelfProduct(shelf);
                     customer.buyTimer -= dt;
                     if (customer.buyTimer <= 0f)
                     {
                         customer.buyTimer = 0.85f;
-                        int resource = ChooseShelfProduct(shelf);
+                        int resource = (customer.wantResource >= 0 && customer.wantResource < shelf.items.Length && shelf.items[customer.wantResource] > 0)
+                            ? customer.wantResource
+                            : ChooseShelfProduct(shelf);
                         if (resource >= 0)
                         {
                             shelf.items[resource]--;
                             customer.bought++;
                             customer.motion?.SetCarry(true);
                             SyncShelfVisual(shelf);
-                            int price = RanchV10Rules.SellPrice(resource);
+                            int basePrice = RanchV10Rules.SellPrice(resource);
+                            float priceMult = (customer.shelfId == _hotShelfId ? 1.5f : 1f) * (customer.isVip ? 2.0f : 1f);
+                            int price = Mathf.Max(1, Mathf.RoundToInt(basePrice * priceMult));
+                            _firstSale = true;
                             _gm.V10RecordSale(resource, 1, price);
                             SpawnResourceFlight(shelf.Position + Vector3.up * 0.7f, customer.position + Vector3.up * 1.1f, resource, null, false);
                             AddPendingCash(price, customer.position + Vector3.up * 0.9f);
                             if (customer.bought >= customer.wantQty)
                             {
-                                _gm.AddPopup(customer.position + Vector3.up * 1.85f, $"😊 +{price * customer.bought}G", new Color(0.56f, 0.96f, 0.54f));
+                                if (customer.isVip)
+                                {
+                                    int tip = 35 + Mathf.RoundToInt(price * 0.5f);
+                                    AddPendingCash(tip, customer.position + Vector3.up * 1.1f);
+                                    _gm.V10PlayProduceSparkle(customer.position + Vector3.up * 1.2f, 9);
+                                    _gm.AddPopup(customer.position + Vector3.up * 1.95f, $"🎩 VIP 豪爽小费 +{price * customer.bought + tip}G!", new Color(1f, 0.88f, 0.24f));
+                                }
+                                else if (customer.shelfId == _hotShelfId)
+                                {
+                                    _gm.AddPopup(customer.position + Vector3.up * 1.85f, $"🔥 热销成交 +{price * customer.bought}G", new Color(1f, 0.76f, 0.28f));
+                                }
+                                else
+                                {
+                                    _gm.AddPopup(customer.position + Vector3.up * 1.85f, $"😊 +{price * customer.bought}G", new Color(0.56f, 0.96f, 0.54f));
+                                }
+                                customer.motion?.TriggerHappyCheer();
+                                customer.cheerTimer = 1.0f;
                                 customer.state = "Leaving";
                             }
                         }
                     }
                 }
-                queueRank++;
             }
 
-            // 离店顾客侧移后沿 -Z 离场，绝不穿插后排队伍
+            // 离店顾客先播 0.25s 欢呼弹跳再从本队外侧沿 -Z 离场，绝不穿插两队队伍
             for (int i = _customers.Count - 1; i >= 0; i--)
             {
                 var customer = _customers[i];
                 if (customer.state != "Leaving") continue;
-                Vector3 sideExit = new Vector3(exitPos.x + (i % 2 == 0 ? 2.4f : -2.4f), 0.04f, exitPos.z);
-                if (MoveVisual(customer.visual, ref customer.position, sideExit, 2.0f, dt) || FlatDistance(customer.position, sideExit) < 0.6f)
+                if (customer.cheerTimer > 0f && customer.visual != null)
+                {
+                    customer.cheerTimer = Mathf.Max(0f, customer.cheerTimer - dt * 2.2f);
+                    float hop = Mathf.Sin(customer.cheerTimer * Mathf.PI) * 0.26f;
+                    customer.visual.position = new Vector3(customer.position.x, customer.position.y + hop, customer.position.z);
+                    if (customer.cheerTimer > 0.35f) continue;
+                }
+                float sideDir = customer.queueLane == 1 ? 3.1f : -3.1f;
+                Vector3 sideExit = new Vector3(exitPos.x + sideDir, 0.04f, exitPos.z);
+                if (MoveVisual(customer.visual, ref customer.position, sideExit, 2.2f, dt) || FlatDistance(customer.position, sideExit) < 0.6f)
                 {
                     ReleaseOwnedVisual(customer.visual);
                     _customers.RemoveAt(i);
@@ -1685,32 +2555,122 @@ namespace CozyMowRanch
 
         private void SpawnCustomer()
         {
-            int unlockedCount = 0;
-            for (int i = 0; i < Shelves.Count; i++) if (Shelves[i].unlocked && Shelves[i].pad != null) unlockedCount++;
-            if (unlockedCount == 0) return;
-            int pick = UnityEngine.Random.Range(0, unlockedCount);
-            int shelfId = -1;
-            for (int i = 0; i < Shelves.Count; i++)
-            {
-                if (!Shelves[i].unlocked || Shelves[i].pad == null) continue;
-                if (pick-- == 0) { shelfId = i; break; }
-            }
+            int shelfId = PickCustomerShelfId(out int eligibleCount);
             if (shelfId < 0) return;
+            // 分配至当前人数更少的一列，进入后固定留在该队中顺位前进，永不左右横跳
+            int cntL = 0, cntR = 0;
+            for (int i = 0; i < _customers.Count; i++)
+            {
+                if (_customers[i].state == "Leaving") continue;
+                if (_customers[i].queueLane == 1) cntR++;
+                else cntL++;
+            }
+            int lane = cntL <= cntR ? 0 : 1;
             Vector3 spawn = GetCustomerDoorPosition();
+            spawn.x += lane == 0 ? -1.15f : 1.15f;
             spawn.y = 0.04f;
 
-            // 按主角身高 1.80m 比例校准顾客身高：女顾客 1.68m / 男顾客 1.64m / 女孩 1.56m。
-            int variant = UnityEngine.Random.Range(0, 3);
-            GameObject prefab = variant == 0 ? _gm.Bindings?.prefabShopperWoman
-                : (variant == 1 ? _gm.Bindings?.prefabShopperBoy : _gm.Bindings?.prefabShopperGirl);
-            float height = variant == 0 ? 1.68f : (variant == 1 ? 1.64f : 1.56f);
-            var visual = Own(_gm.V10SpawnByHeight("V10_Customer", prefab, spawn, height, 0f, Color.white));
-            _customers.Add(new V10CustomerRuntime
+            _customersSpawnedCount++;
+            bool isVip = _customersSpawnedCount >= 4 && _customersSpawnedCount % 5 == 0;
+            int look = PickCustomerLook();
+            int wantQty = isVip ? UnityEngine.Random.Range(2, 4) : (eligibleCount <= 1 ? UnityEngine.Random.Range(1, 3) : UnityEngine.Random.Range(1, 4));
+            int wantResource = PickCustomerWantResource(shelfId);
+            if (!_firstSale && _customersSpawnedCount == 1 && Shelves[0].unlocked && Shelves[0].pad != null)
             {
-                visual = visual, motion = visual != null ? visual.GetComponentInChildren<CozyMeshyPlayerMotion>(true) : null,
-                position = spawn, shelfId = shelfId, wantQty = UnityEngine.Random.Range(1, 4),
-                buyTimer = 0.45f, slotOffsetX = 0f, state = "Queued"
-            });
+                shelfId = 0;
+                wantQty = 1;
+                wantResource = (int)RanchV10Resource.HayBale;
+            }
+            var customer = new V10CustomerRuntime
+            {
+                look = look,
+                position = spawn, shelfId = shelfId, wantResource = wantResource, wantQty = wantQty,
+                queueLane = lane, buyTimer = 0.45f, slotOffsetX = lane == 0 ? -1.15f : 1.15f, state = "Queued",
+                isVip = isVip, vipTimeLeft = isVip ? 35f : 0f, vipMaxTime = isVip ? 35f : 0f
+            };
+            DressCustomer(customer);
+            _customers.Add(customer);
+        }
+
+        /// <summary>大地图趣味突袭：淘气偷菜地鼠在已解锁田地钻出，撞上它爆绿钞+作物+疾风加速！</summary>
+        private void TickGopher(float dt)
+        {
+            if (_gopher == null)
+            {
+                _gopherSpawnTimer -= dt;
+                if (_gopherSpawnTimer > 0f) return;
+                _gopherSpawnTimer = UnityEngine.Random.Range(48f, 68f);
+                int group = 0;
+                if (IsWorkerAssignmentUnlocked(2) && UnityEngine.Random.value < 0.30f) group = 2;
+                else if (IsWorkerAssignmentUnlocked(1) && UnityEngine.Random.value < 0.45f) group = 1;
+                int plotIdx = RanchV10Nodes.PlotIndex(group, 0);
+                Bounds b = _nodes.SubPlotBounds[plotIdx];
+                if (b.size.sqrMagnitude < 0.1f) return;
+                Vector3 pos = new Vector3(b.center.x, 0.04f, b.center.z);
+                Transform vis = Own(_gm.V10SpawnPrimitive("V10_PlayfulGopher", PrimitiveType.Sphere, pos + Vector3.up * 0.25f, new Vector3(0.48f, 0.42f, 0.56f), new Color(0.68f, 0.44f, 0.20f)));
+                _gopher = new V10GopherRuntime
+                {
+                    visual = vis, position = pos, target = pos, cropGroup = group, life = 24f, wanderTimer = 0.2f
+                };
+                _gm.AddPopup(pos + Vector3.up * 1.4f, "🐹 淘气地鼠出没！撞飞它抢绿钞！", new Color(1f, 0.80f, 0.26f));
+                return;
+            }
+
+            _gopher.life -= dt;
+            if (_gopher.life <= 0f)
+            {
+                ReleaseOwnedVisual(_gopher.visual);
+                _gopher = null;
+                return;
+            }
+
+            // 发现玩家靠近时俏皮逃窜，被玩家追上撞到直接爆奖励！
+            Vector3 playerPos = _gm.PlayerPos;
+            float pDist = FlatDistance(playerPos, _gopher.position);
+            if (pDist <= 1.35f)
+            {
+                int bonusGold = 35 + CompletedPlotZoneCount * 6;
+                int cropRes = RanchV10Rules.CropResourceForGroup(_gopher.cropGroup);
+                _gm.Gold += bonusGold;
+                if (cropRes >= 0) AddToBagOrOverflow(cropRes, 3);
+                _speedBoostLeft = Mathf.Max(_speedBoostLeft, 12f);
+                _gm.V10CashPicked(_gopher.position + Vector3.up * 0.4f, bonusGold);
+                _gm.V10PlayProduceSparkle(_gopher.position + Vector3.up * 0.6f, 10);
+                _gm.Bindings?.cameraFollow?.AddTrauma(0.16f);
+                _gm.AddPopup(_gopher.position + Vector3.up * 1.5f, $"💥 抓住淘气地鼠！+{bonusGold}G +3{RanchV10Rules.ResourceIcons[Mathf.Max(0, cropRes)]} ⚡疾跑!", new Color(1f, 0.90f, 0.24f));
+                ReleaseOwnedVisual(_gopher.visual);
+                _gopher = null;
+                _gm.NotifyUiDirty();
+                return;
+            }
+
+            Bounds area = _nodes.SubPlotBounds[RanchV10Nodes.PlotIndex(_gopher.cropGroup, 0)];
+            _gopher.wanderTimer -= dt;
+            if (pDist < 4.5f)
+            {
+                Vector3 away = _gopher.position - playerPos;
+                away.y = 0f;
+                if (away.sqrMagnitude > 0.01f) away.Normalize();
+                _gopher.target = new Vector3(
+                    Mathf.Clamp(_gopher.position.x + away.x * 2.5f, area.min.x + 0.5f, area.max.x - 0.5f),
+                    0.04f,
+                    Mathf.Clamp(_gopher.position.z + away.z * 2.5f, area.min.z + 0.5f, area.max.z - 0.5f));
+            }
+            else if (_gopher.wanderTimer <= 0f || FlatDistance(_gopher.position, _gopher.target) < 0.35f)
+            {
+                _gopher.wanderTimer = UnityEngine.Random.Range(1.2f, 2.5f);
+                _gopher.target = new Vector3(
+                    UnityEngine.Random.Range(area.min.x + 0.5f, area.max.x - 0.5f),
+                    0.04f,
+                    UnityEngine.Random.Range(area.min.z + 0.5f, area.max.z - 0.5f));
+            }
+            MoveVisual(_gopher.visual, ref _gopher.position, _gopher.target, pDist < 4.5f ? 2.6f : 1.4f, dt);
+            if (_gopher.visual != null)
+            {
+                _gopher.hopPhase += dt * 11f;
+                float hop = Mathf.Abs(Mathf.Sin(_gopher.hopPhase)) * 0.24f;
+                _gopher.visual.position = new Vector3(_gopher.position.x, 0.24f + hop, _gopher.position.z);
+            }
         }
 
         private void AddPendingCash(int amount, Vector3 from)
@@ -1719,6 +2679,7 @@ namespace CozyMowRanch
             SpawnCashFlight(from, zone + Vector3.up * 0.25f, () =>
             {
                 PendingShopCash += amount;
+                _cashBounceTimer = 1.0f;
                 SyncCashVisuals();
             });
         }
@@ -1812,6 +2773,7 @@ namespace CozyMowRanch
 
         private void UpdateAppleCollection()
         {
+            if (!IsPlotGroupBaseUnlocked(3)) return;
             for (int i = 0; i < _appleTrees.Count; i++)
             {
                 var tree = _appleTrees[i];
@@ -1819,8 +2781,16 @@ namespace CozyMowRanch
                 tree.cooldown = 12f;
                 tree.shake = 0.65f;
                 for (int a = 0; a < 4; a++)
+                {
+                    _bagInbound++;
                     SpawnResourceFlight(tree.Position + Vector3.up * 1.4f, _gm.PlayerPos + Vector3.up, (int)RanchV10Resource.Apple,
-                        () => AddToBagOrOverflow((int)RanchV10Resource.Apple, 1), true);
+                        () =>
+                        {
+                            _bagInbound = Mathf.Max(0, _bagInbound - 1);
+                            AddToBagOrOverflow((int)RanchV10Resource.Apple, 1);
+                            _gm.NotifyUiDirty();
+                        }, true);
+                }
                 _gm.V10PlayObstacleHit(tree.Position + Vector3.up, true);
                 _gm.AddPopup(tree.Position + Vector3.up * 1.8f, "🍎 撞树落果 +4", new Color(1f, 0.55f, 0.32f));
             }
@@ -1841,8 +2811,11 @@ namespace CozyMowRanch
                 item.position += item.velocity * dt;
                 if (item.visual != null)
                 {
-                    item.visual.position = item.position + Vector3.up * (Mathf.Sin(Time.time * 2.2f + i) * 0.08f);
-                    item.visual.Rotate(0f, 18f * dt, 0f);
+                    float phase=Time.time*2.2f+i;
+                    item.visual.position=item.position+Vector3.up*(Mathf.Sin(phase)*0.025f);
+                    if (item.duck)
+                        item.visual.rotation=Quaternion.LookRotation(item.velocity)*Quaternion.Euler(3*Mathf.Sin(phase),12*Mathf.Sin(phase*0.47f),5*Mathf.Cos(phase));
+                    else item.visual.Rotate(0f,18f*dt,0f);
                 }
                 if (item.life <= 0f)
                 {
@@ -1869,9 +2842,16 @@ namespace CozyMowRanch
             Vector3 position = center - flow * 3.5f;
             position.y = 0.12f;
             bool duck = UnityEngine.Random.value < 0.35f;
-            Transform visual = Own(duck
-                ? _gm.V10SpawnPrimitive("V10_RiverDuck", PrimitiveType.Sphere, position, new Vector3(0.42f, 0.30f, 0.52f), new Color(1f, 0.84f, 0.16f))
-                : _gm.V10SpawnPrimitive("V10_RiverCrate", PrimitiveType.Cube, position, Vector3.one * 0.46f, new Color(0.55f, 0.32f, 0.14f)));
+            Transform visual;
+            if (duck)
+            {
+                visual=Own(new GameObject("V10_RiverDuck").transform);
+                visual.position=position;
+                if (_farmMeshes[DuckArt]==null) _farmMeshes[DuckArt]=StarterArt.Duck();
+                AttachStarterArt(visual,_farmMeshes[DuckArt]);
+            }
+            else visual=Own(_gm.V10SpawnPrimitive("V10_RiverCrate", PrimitiveType.Cube, position,
+                Vector3.one * 0.46f, new Color(0.55f, 0.32f, 0.14f)));
             _riverItems.Add(new V10RiverItemRuntime { visual = visual, position = position, velocity = flow * 0.45f, duck = duck, amount = duck ? UnityEngine.Random.Range(15, 46) : UnityEngine.Random.Range(2, 5), life = 28f });
         }
 
@@ -1891,7 +2871,15 @@ namespace CozyMowRanch
                 {
                     int resource = UnityEngine.Random.value < 0.5f ? (int)RanchV10Resource.Plank : (int)RanchV10Resource.Stone;
                     AddToBagOrOverflow(resource, item.amount);
-                    _gm.ShowToast($"📦 打捞漂流木箱：{RanchV10Rules.ResourceNames[resource]} +{item.amount}");
+                    if (UnityEngine.Random.value < 0.45f)
+                    {
+                        _speedBoostLeft = Mathf.Max(_speedBoostLeft, 20f);
+                        _gm.ShowToast($"📦 打捞漂流宝箱：{RanchV10Rules.ResourceNames[resource]} +{item.amount} + ⚡疾风靴 20s！");
+                    }
+                    else
+                    {
+                        _gm.ShowToast($"📦 打捞漂流木箱：{RanchV10Rules.ResourceNames[resource]} +{item.amount}");
+                    }
                 }
                 ReleaseOwnedVisual(item.visual);
                 _riverItems.RemoveAt(i);
@@ -1916,20 +2904,28 @@ namespace CozyMowRanch
         {
             if (!IsInitialized && !_scenePrepared) return;
             _v10Pads.Clear();
-            AddPad("Pad_Blacksmith", "🔨", "露天铁匠铺", "升级割草机 / 铁锹镐 / 斧头", 1.45f, () => _gm.OpenModal(RanchModalType.V10Blacksmith));
-            AddPad("Pad_Canteen", "🍲", "员工食堂", CanteenLevel > 0 ? $"Lv.{CanteenLevel} · 员工 {Workers.Count}/{WorkerCapacity}" : "建造 Lv.1 · 解锁员工", 1.50f, () => _gm.OpenModal(RanchModalType.V10Canteen));
-            AddPad("Pad_Well", "💧", "许愿井", _wellCooldown > 0f ? $"恢复 {_wellCooldown:0}s" : "20G 随机返还建材或钻石", 1.35f, () => _gm.OpenModal(RanchModalType.V10Well));
-            AddPad("Pad_Waterwheel", "🌊", "水车闸门", _waterwheelLeft > 0f ? $"全机台加速 {_waterwheelLeft:0}s" : "开启全图机台 60s 加速", 1.45f, () => ActivateWaterwheel());
-            AddPad("Pad_RvTrial", "🚜", "黄金割草车试用", _rvGoldenMowerLeft > 0f ? $"暴走中 {_rvGoldenMowerLeft:0}s" : "观看RV免费暴走 90 秒", 1.65f, () => ActivateRvGoldenMowerTrial());
-            AddPad("Pad_Hub_Subway", "🚇", "暖阳小镇地铁站", "建设中 · 未来通往繁华农贸集市", 1.75f, () => _gm.ShowToast("🚇 暖阳小镇地铁站正在立项建设中，通车后直达「繁华农贸集市」！"));
-            AddPad("Pad_Barn", "🏚️", BarnBuilt ? "红谷仓" : "红谷仓 · 大中转仓库", BarnBuilt ? $"溢出缓冲 {BarnTotal}/{RanchV10Rules.BarnCapacity}" : "完成开荒立项后开放", 1.55f,
-                () => _gm.OpenModal(BarnBuilt ? RanchModalType.V10Barn : RanchModalType.V10Construction, "barn"));
+            bool hasPlots = _nodes.PlotZones.Count > 0;
+            if (!hasPlots || IsPlotZoneCompleted("plot_blacksmith_food"))
+                AddPad("Pad_Blacksmith", "🔨", "露天铁匠铺", "升级工具与随身背包", 1.45f, () => _gm.OpenModal(RanchModalType.V10Blacksmith));
+            if (!hasPlots || CanteenLevel > 0 || IsPlotZoneCompleted("plot_canteen_lv1"))
+            {
+                AddPad("Pad_Canteen", "🍲", "员工食堂", CanteenLevel > 0 ? $"Lv.{CanteenLevel} · 员工 {Workers.Count}/{WorkerCapacity}" : "建造 Lv.1 · 解锁员工", 1.50f, () => _gm.OpenModal(RanchModalType.V10Canteen));
+                AddPad("Pad_Well", "💧", "许愿井", _wellCooldown > 0f ? $"恢复 {_wellCooldown:0}s" : "20G 随机返还木板或石块", 1.35f, () => _gm.OpenModal(RanchModalType.V10Well));
+            }
+            if (!hasPlots || IsPlotZoneCompleted("plot_fishing_cart"))
+                AddPad("Pad_Waterwheel", "🌊", "水车闸门", _waterwheelLeft > 0f ? $"全机台加速 {_waterwheelLeft:0}s" : "开启全图机台 60s 加速", 1.45f, () => ActivateWaterwheel());
+            if (!hasPlots || IsPlotZoneCompleted("plot_subway_station"))
+                AddPad("Pad_Hub_Subway", "🚇", "暖阳小镇地铁站", "建设中 · 未来通往繁华农贸集市", 1.75f, () => _gm.ShowToast("🚇 暖阳小镇地铁站正在立项建设中，通车后直达「繁华农贸集市」！"));
+            if (BarnBuilt || (hasPlots ? IsPlotZoneCompleted("plot_red_barn") : IsStep4B))
+                AddPad("Pad_Barn", "🏚️", BarnBuilt ? "红谷仓" : "红谷仓 · 大中转仓库", BarnBuilt ? $"溢出缓冲 {BarnTotal}/{RanchV10Rules.BarnCapacity}" : "完成开荒立项后开放", 1.55f,
+                    () => _gm.OpenModal(BarnBuilt ? RanchModalType.V10Barn : RanchModalType.V10Construction, "barn"));
 
             for (int i = 0; i < Constructions.Count; i++)
             {
                 var c = Constructions[i];
                 if (c.completed || c.definition.id == "barn" || c.pad == null || !c.pad.gameObject.activeInHierarchy) continue;
                 if (c.definition.id.StartsWith("canteen_")) continue;
+                if (IsLegacyConstructionManagedByPlotZone(c.definition.id)) continue;
                 if (!CanAccessConstruction(c, out _)) continue;
                 string id = c.definition.id;
                 AddPad(c.definition.padKey, "🏗️", c.definition.title, c.started ? $"建造 {RanchV10Rules.FormatTime(c.remaining)}" : "复合投料建造", 1.50f, () => _gm.OpenModal(RanchModalType.V10Construction, id));
@@ -1937,16 +2933,35 @@ namespace CozyMowRanch
             for (int i = 0; i < Shelves.Count; i++)
             {
                 var shelf = Shelves[i];
-                if (!shelf.unlocked || shelf.pad == null) continue;
+                if (!IsShelfProducible(shelf.id)) continue;
                 int id = shelf.id;
-                AddPad("Pad_Shelf_" + (id + 1), "🏪", GetShelfCategory(id) + "货架", $"库存 {shelf.Total}/{shelf.Capacity} · 靠近自动补货", 1.45f, () => StockShelfFromBag(id));
+                string hotPrefix = id == _hotShelfId ? "🔥热销×1.5 · " : "";
+                AddPad("Pad_Shelf_" + (id + 1), id == _hotShelfId ? "🔥" : "🏪", GetShelfCategory(id) + "摊位", $"{hotPrefix}库存 {shelf.Total}/{shelf.Capacity}", 1.45f, () => StockShelfFromBag(id));
             }
+            AddVirtualPad("Pad_ShopBell", GetShopBellPosition(), "🔔", "招客铜铃",
+                _shopBellCooldown > 0f ? $"冷却 {_shopBellCooldown:0}s" : "叮当吆喝 · 吸引顾客", 1.25f, () => RingShopBell());
             _gm.V10SetActivePads(_v10Pads);
+        }
+
+        private void AddVirtualPad(string key, Vector3 position, string icon, string label, string sub, float radius, Action onActivate)
+        {
+            if (!_v10PadPool.TryGetValue(key, out ActivePadInfo pad))
+            {
+                pad = new ActivePadInfo { id = "v10_" + key, radiusMeters = radius, color = new Color(0.92f, 0.68f, 0.20f), compact = true, onActivate = onActivate };
+                _v10PadPool[key] = pad;
+            }
+            pad.worldPos = position;
+            pad.icon = icon;
+            pad.label = label;
+            pad.sub = sub;
+            pad.radiusMeters = radius;
+            _v10Pads.Add(pad);
         }
 
         private void AddPad(string key, string icon, string label, string sub, float radius, Action onActivate)
         {
-            if (!_nodes.TryPadPosition(key, out Vector3 position)) return;
+            if (!_nodes.Pads.TryGetValue(key, out Transform padTf) || padTf == null || !padTf.gameObject.activeInHierarchy) return;
+            Vector3 position = padTf.position;
             if (!_v10PadPool.TryGetValue(key, out ActivePadInfo pad))
             {
                 pad = new ActivePadInfo { id = "v10_" + key, radiusMeters = radius, color = new Color(0.25f, 0.62f, 0.76f), compact = true, onActivate = onActivate };

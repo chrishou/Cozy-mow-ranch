@@ -83,6 +83,7 @@ namespace CozyMowRanch
         private Vector3[] _obsBaseScale;
         private bool[] _obsCleared;
         private float _attackCooldown;
+        private float _toolWarnCooldown;
         private float _payCooldown;
         private float _dustTimer;
         private float _popAnimT = -1f;
@@ -144,6 +145,46 @@ namespace CozyMowRanch
 
         public Vector3 RingWorldPos => payRingAnchor != null ? payRingAnchor.position : transform.position;
 
+        /// <summary>按开荒区域层级映射所需工具等级（Lv.1~4），所有挡路/覆蔽树木与巨石必须达到对应工具等级才能清理。</summary>
+        public int RequiredClearToolLevel
+        {
+            get
+            {
+                switch (plotId)
+                {
+                    case "plot_starter_loop":
+                    case "plot_chicken_pen":
+                    case "plot_sawmill":
+                    case "plot_canteen_lv1":
+                    case "plot_blacksmith_food":
+                        return 1;
+                    case "plot_quarry_clay":
+                    case "plot_kiln_smelter":
+                    case "plot_bridge_left":
+                    case "plot_fishing_cart":
+                    case "plot_north_west_pasture":
+                    case "plot_red_barn":
+                        return 2;
+                    case "plot_hardwood_bamboo":
+                    case "plot_bridge_right":
+                    case "plot_north_east_pasture":
+                    case "plot_reed_rope":
+                    case "plot_boat_pier":
+                        return 3;
+                    case "plot_highland_crops":
+                    case "plot_jam_oil_mill":
+                    case "plot_train_station":
+                    case "plot_subway_station":
+                        return 4;
+                    default:
+                        if (unlockDay <= 1) return 1;
+                        if (unlockDay <= 2) return 2;
+                        if (unlockDay <= 4) return 3;
+                        return 4;
+                }
+            }
+        }
+
         public float GetEffectiveBuildDuration()
         {
             float scale = RanchV103Config.Load().BuildTimeScale;
@@ -193,14 +234,30 @@ namespace CozyMowRanch
             _obsCleared = new bool[obsCount];
             for (int i = 0; i < obsCount; i++)
             {
-                bool isBig = boundObstacles[i] != null &&
-                    (boundObstacles[i].name.IndexOf("Boulder", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     boundObstacles[i].name.IndexOf("Stump", StringComparison.OrdinalIgnoreCase) >= 0);
-                float maxHp = isBig ? 3f : 2f;
+                var obsGo = boundObstacles[i];
+                bool isBig = obsGo != null &&
+                    (obsGo.name.IndexOf("Boulder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     obsGo.name.IndexOf("Pine", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     obsGo.name.IndexOf("Tree", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     obsGo.name.IndexOf("Stump", StringComparison.OrdinalIgnoreCase) >= 0);
+                float maxHp = isBig ? 3f + (RequiredClearToolLevel - 1) * 0.6f : 2f;
                 _obsMaxHp[i] = maxHp;
                 _obsHp[i] = maxHp;
                 _obsCleared[i] = false;
+
+                // 确保每棵树/巨石障碍都带实体碰撞体，真正挡住未开荒建筑，必须清完才可进入解锁
+                if (obsGo != null && obsGo.GetComponentInChildren<Collider>() == null)
+                {
+                    var tool = InferObstacleTool(obsGo.name);
+                    if (tool == RanchV10Tool.Axe || tool == RanchV10Tool.Pick)
+                    {
+                        var sc = obsGo.AddComponent<SphereCollider>();
+                        sc.center = new Vector3(0f, 0.55f, 0f);
+                        sc.radius = isBig ? 0.68f : 0.48f;
+                    }
+                }
             }
+            obstacleInteractRadius = Mathf.Max(obstacleInteractRadius, 2.35f);
 
             if (defaultUnlocked)
             {
@@ -358,6 +415,7 @@ namespace CozyMowRanch
         private void TickWilderness(float dt, Vector3 playerPos, RanchV10System v10, RanchGameManager gm, out RanchV10Tool? activeToolVisual)
         {
             activeToolVisual = null;
+            if (_toolWarnCooldown > 0f) _toolWarnCooldown = Mathf.Max(0f, _toolWarnCooldown - dt);
             int nearest = -1;
             float bestDist = obstacleInteractRadius;
             for (int i = 0; i < boundObstacles.Count; i++)
@@ -381,9 +439,24 @@ namespace CozyMowRanch
             RanchV10Tool tool = InferObstacleTool(obsGo.name);
             activeToolVisual = tool;
 
+            // 工具等级门控：未达对应荒地工具等级时不可清荒，引导前往铁匠铺升级
+            int reqLv = RequiredClearToolLevel;
+            int toolLv = v10.GetToolLevel(tool);
+            if (toolLv < reqLv)
+            {
+                if (_toolWarnCooldown <= 0f)
+                {
+                    _toolWarnCooldown = 2.6f;
+                    _obsShake[nearest] = 0.45f;
+                    gm.V10PlayObstacleHit(obsGo.transform.position + Vector3.up * 0.55f, false);
+                    gm.AddPopup(obsGo.transform.position + Vector3.up * 1.45f,
+                        $"🔒 需铁匠铺升级 {RanchV10System.GetToolName(tool)} Lv.{reqLv}", new Color(1f, 0.72f, 0.24f));
+                }
+                return;
+            }
+
             _attackCooldown -= dt;
             if (_attackCooldown > 0f) return;
-            int toolLv = v10.GetToolLevel(tool);
             _attackCooldown = Mathf.Max(0.20f, 0.42f - (toolLv - 1) * 0.05f);
 
             float dmg = 1f + (toolLv - 1) * 0.5f;
@@ -395,15 +468,21 @@ namespace CozyMowRanch
 
             if (_obsHp[nearest] > 0f) return;
 
-            // 清除完成：掉落少量绿钞(G) + 基础碎料
+            // 清除完成：野草(进背包→打包机成捆卖钱) / 石头&木头(直存身上不占背包格)
             _obsCleared[nearest] = true;
             obsGo.SetActive(false);
 
             int cashDrop = tool == RanchV10Tool.Pick ? 5 : 3;
             gm.Gold += cashDrop;
-            int matDrop = tool == RanchV10Tool.Pick ? (int)RanchV10Resource.Stone : (tool == RanchV10Tool.Axe ? (int)RanchV10Resource.Log : (int)RanchV10Resource.Wheat);
-            v10.AddToBagOrOverflow(matDrop, 1);
-            gm.AddPopup(hitPos + Vector3.up * 0.3f, $"+{cashDrop}G  +1{RanchV10Rules.ResourceIcons[matDrop]}", new Color(0.54f, 0.96f, 0.56f));
+            int matDrop;
+            if (tool == RanchV10Tool.Pick) matDrop = (int)RanchV10Resource.Stone;
+            else if (tool == RanchV10Tool.Axe) matDrop = unlockDay >= 3 ? (int)RanchV10Resource.Hardwood : (int)RanchV10Resource.Log;
+            else matDrop = (int)RanchV10Resource.WildGrass;
+
+            int dropQty = 2;
+            v10.AddToBagOrOverflow(matDrop, dropQty);
+            string slotTag = RanchV10Rules.IsSlotFreeCarryMaterial(matDrop) ? " (不占格)" : "";
+            gm.AddPopup(hitPos + Vector3.up * 0.35f, $"+{cashDrop}G  +{dropQty}{RanchV10Rules.ResourceIcons[matDrop]}{RanchV10Rules.ResourceNames[matDrop]}{slotTag}", new Color(0.54f, 0.96f, 0.56f));
             gm.NotifyUiDirty();
 
             if (RemainingObstacles == 0)
@@ -562,12 +641,16 @@ namespace CozyMowRanch
             OnCompleted?.Invoke(this);
         }
 
-        public string GetWorldBubbleText()
+        public string GetWorldBubbleText(RanchV10System v10 = null)
         {
             switch (stage)
             {
                 case PlotUnlockStage.Wilderness:
-                    return $"🪓 开荒 {displayName} · 剩 {RemainingObstacles} 障碍";
+                    int reqLv = RequiredClearToolLevel;
+                    int totalObs = Mathf.Max(RemainingObstacles, boundObstacles.Count);
+                    if (v10 != null && Mathf.Min(v10.MowerLevel, Mathf.Min(v10.PickLevel, v10.AxeLevel)) < reqLv)
+                        return $"🔒 荒地封锁 · 需工具 Lv.{reqLv} (剩 {RemainingObstacles}/{totalObs})\n先去铁匠铺升级工具清理树木石块";
+                    return $"🌲 清理障碍解锁 ({RemainingObstacles}/{totalObs}) · 需 Lv.{reqLv}\n全清树木石块后显现功能建筑";
                 case PlotUnlockStage.ReadyToPay:
                     if (isLongTermTeaser)
                         return $"🚧 {displayName}\n建设中 · {RemainingCash}G";
@@ -593,11 +676,15 @@ namespace CozyMowRanch
             if (string.IsNullOrEmpty(obsName)) return RanchV10Tool.Mower;
             if (obsName.IndexOf("Rock", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 obsName.IndexOf("Stone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                obsName.IndexOf("Boulder", StringComparison.OrdinalIgnoreCase) >= 0)
+                obsName.IndexOf("Boulder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                obsName.IndexOf("Ore", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                obsName.IndexOf("Crystal", StringComparison.OrdinalIgnoreCase) >= 0)
                 return RanchV10Tool.Pick;
-            if (obsName.IndexOf("Stump", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            if (obsName.IndexOf("Pine", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                obsName.IndexOf("Tree", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                obsName.IndexOf("Stump", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 obsName.IndexOf("Wood", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                obsName.IndexOf("Bush", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                obsName.IndexOf("Log", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 obsName.IndexOf("Trunk", StringComparison.OrdinalIgnoreCase) >= 0)
                 return RanchV10Tool.Axe;
             return RanchV10Tool.Mower;

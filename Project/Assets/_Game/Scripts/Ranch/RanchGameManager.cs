@@ -543,6 +543,11 @@ namespace CozyMowRanch
             OnUiDirty?.Invoke();
         }
 
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused && IsV10Running && _v10.IsInitialized && SSOT != null) SaveAutoNow();
+        }
+
         private void OnApplicationQuit()
         {
             if (SSOT != null) SaveAutoNow();
@@ -550,6 +555,7 @@ namespace CozyMowRanch
 
         private void OnDestroy()
         {
+            _v10?.ReleaseStarterArt();
             if (bindings != null && bindings.grassSystem != null)
             {
                 bindings.grassSystem.OnTuftDamaged -= HandleGrassDamaged;
@@ -755,6 +761,8 @@ namespace CozyMowRanch
             float swiftMult = TalentManager.Instance.GetMultiplier(TalentType.SwiftStep);
             float pxPerSec = SSOT.time_and_progression.player_base_speed_px_s * mountMult * swiftMult;
             if (BuffSpeedLeft > 0f) pxPerSec *= 1.65f;
+            if (IsV10Running && _v10.SpeedBoostLeft > 0f) pxPerSec *= 1.30f;
+            if (IsV10Running) pxPerSec *= _v10.FarmActionSpeedMult;
             if (IsV10Running && _v10.IsRvGoldenMowerActive)
             {
                 var cfg = RanchV103Config.Load().GameConfig;
@@ -1046,39 +1054,101 @@ namespace CozyMowRanch
             }
         }
 
+        private static readonly int PropDayCloudShadowAmt = Shader.PropertyToID("_DayCloudShadowAmt");
+        private static readonly int PropDuskFactor = Shader.PropertyToID("_DuskFactor");
+        private static readonly int PropNightFactor = Shader.PropertyToID("_NightFactor");
+        private static readonly int PropAtmosShadowTint = Shader.PropertyToID("_AtmosphereShadowTint");
+
+        public void ApplyAtmosphereForHour(float curHour)
+        {
+            bool night = curHour >= 19.8f || curHour < 5.5f;
+            UpdateSunLighting(curHour, night);
+        }
+
         private void UpdateSunLighting(float curHour, bool night)
         {
-            float nightAlpha = 0f;
-            if (curHour >= 19.2f && curHour < 20f) nightAlpha = (curHour - 19.2f) / 0.8f;
-            else if (curHour >= 20f && curHour <= 29f) nightAlpha = 1f;
-            else if (curHour > 29f) nightAlpha = Mathf.Clamp01(30f - curHour);
+            // Normalize hour into [6..30) window matching game day cycle (17.83 = 17:50 dusk, 21.0 = 21:00 night)
+            float h = curHour;
+            while (h < 6f) h += 24f;
+            while (h >= 30f) h -= 24f;
 
-            SyncNightLanterns(night || nightAlpha >= 0.25f);
+            // 1. Golden Hour Dusk curve (16:30 -> peak 17:55-18:35 -> 19:30)
+            float duskAlpha = 0f;
+            if (h >= 16.5f && h < 17.85f) duskAlpha = Mathf.SmoothStep(0f, 1f, (h - 16.5f) / 1.35f);
+            else if (h >= 17.85f && h < 18.65f) duskAlpha = 1f;
+            else if (h >= 18.65f && h < 19.75f) duskAlpha = 1f - Mathf.SmoothStep(0f, 1f, (h - 18.65f) / 1.10f);
+
+            // 2. Indigo Night curve (18:55 -> full 20:00..29:00 -> fade 29:00..30:00)
+            float nightAlpha = 0f;
+            if (h >= 18.90f && h < 20.0f) nightAlpha = Mathf.SmoothStep(0f, 1f, (h - 18.90f) / 1.10f);
+            else if (h >= 20.0f && h <= 29.0f) nightAlpha = 1f;
+            else if (h > 29.0f) nightAlpha = Mathf.Clamp01(30f - h);
+
+            // Turn warm amber lamp pools + hearth fireflies on starting at 17:35 (early dusk glow)
+            SyncNightLanterns(night || nightAlpha >= 0.20f || h >= 17.55f);
+
+            // Global shader atmosphere uniforms (0 GC, 0 extra DrawCalls)
+            float cloudAmt = Mathf.Clamp01(1f - nightAlpha * 1.15f - duskAlpha * 0.45f);
+            Shader.SetGlobalFloat(PropDayCloudShadowAmt, cloudAmt);
+            Shader.SetGlobalFloat(PropDuskFactor, duskAlpha);
+            Shader.SetGlobalFloat(PropNightFactor, nightAlpha);
+
+            Color dayShadowTint   = new Color(0.518f, 0.659f, 0.769f, 1f); // #84A8C4 clear sky blue
+            Color duskShadowTint  = new Color(0.412f, 0.455f, 0.718f, 1f); // cool blue-violet Golden Hour
+            Color nightShadowTint = new Color(0.145f, 0.225f, 0.415f, 1f); // deep indigo night shadow
+            Color shadowTint = Color.Lerp(Color.Lerp(dayShadowTint, duskShadowTint, duskAlpha), nightShadowTint, nightAlpha);
+            Shader.SetGlobalColor(PropAtmosShadowTint, shadowTint);
 
             if (bindings != null && bindings.sunLight != null)
             {
                 if (RenderSettings.sun != bindings.sunLight) RenderSettings.sun = bindings.sunLight;
                 if (QualitySettings.shadows != ShadowQuality.All) QualitySettings.shadows = ShadowQuality.All;
-                bindings.sunLight.color = Color.Lerp(new Color(1.0f, 0.957f, 0.863f), new Color(0.475f, 0.659f, 1.0f), nightAlpha); // -> #79A8FF
-                bindings.sunLight.intensity = Mathf.Lerp(1.02f, 0.85f, nightAlpha);
+
+                Color daySun   = new Color(1.000f, 0.965f, 0.895f); // #FFF6E4 warm sunlit cream
+                Color duskSun  = new Color(1.000f, 0.815f, 0.540f); // #FFD08A honey golden-hour (never muddy red)
+                Color nightSun = new Color(0.560f, 0.735f, 1.000f); // #8FBbff crisp clear moonlight
+                Color sunCol = Color.Lerp(Color.Lerp(daySun, duskSun, duskAlpha), nightSun, nightAlpha);
+
+                bindings.sunLight.color = sunCol;
+                bindings.sunLight.intensity = Mathf.Lerp(Mathf.Lerp(1.18f, 1.24f, duskAlpha), 1.12f, nightAlpha);
                 bindings.sunLight.shadows = LightShadows.Soft;
-                bindings.sunLight.shadowStrength = Mathf.Lerp(0.68f, 0.70f, nightAlpha);
-                bindings.sunLight.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
+                bindings.sunLight.shadowStrength = Mathf.Lerp(Mathf.Lerp(0.58f, 0.66f, duskAlpha), 0.58f, nightAlpha);
+
+                // Elongate shadows dramatically during Golden Hour dusk (48° -> 22° pitch, swing yaw -35° -> -56°)
+                float pitch = Mathf.Lerp(Mathf.Lerp(48f, 22f, duskAlpha), 44f, nightAlpha);
+                float yaw   = Mathf.Lerp(Mathf.Lerp(-35f, -56f, duskAlpha), -42f, nightAlpha);
+                bindings.sunLight.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             }
 
-            // Keep the Trilight probe and ambientLight in sync: crisp clear blue-violet moonlight at night (never muddy/grey).
-            Color daySky = new Color(0.812f, 0.910f, 1.000f) * 0.92f;
-            Color dayEquator = new Color(1.000f, 0.957f, 0.871f) * 0.92f;
-            Color dayGround = new Color(0.722f, 0.792f, 0.549f) * 0.92f;
-            Color nightSky = new Color(0.220f, 0.325f, 0.580f);     // 清透蓝紫月光
-            Color nightEquator = new Color(0.165f, 0.265f, 0.485f);
-            Color nightGround = new Color(0.115f, 0.195f, 0.355f);
-            Color sky = Color.Lerp(daySky, nightSky, nightAlpha);
+            // Trilight ambient: luminous cozy indigo night (#345AA3 / #243C70), NEVER pitch black or muddy grey!
+            Color daySky     = new Color(0.840f, 0.920f, 1.000f);
+            Color dayEq      = new Color(1.000f, 0.965f, 0.890f);
+            Color dayGnd     = new Color(0.760f, 0.825f, 0.620f);
+
+            Color duskSky    = new Color(0.460f, 0.550f, 0.800f); // clear blue-violet upper sky
+            Color duskEq     = new Color(0.920f, 0.720f, 0.550f); // warm peach horizon glow
+            Color duskGnd    = new Color(0.350f, 0.400f, 0.610f); // cool blue-violet bounce
+
+            Color nightSky   = new Color(0.200f, 0.360f, 0.720f); // crisp fairy-tale indigo #2A4882+
+            Color nightEq    = new Color(0.155f, 0.295f, 0.610f);
+            Color nightGnd   = new Color(0.120f, 0.225f, 0.485f);
+
+            Color sky = Color.Lerp(Color.Lerp(daySky, duskSky, duskAlpha), nightSky, nightAlpha);
+            Color eq  = Color.Lerp(Color.Lerp(dayEq,  duskEq,  duskAlpha), nightEq,  nightAlpha);
+            Color gnd = Color.Lerp(Color.Lerp(dayGnd, duskGnd, duskAlpha), nightGnd, nightAlpha);
             RenderSettings.ambientLight = sky;
             RenderSettings.ambientSkyColor = sky;
-            RenderSettings.ambientEquatorColor = Color.Lerp(dayEquator, nightEquator, nightAlpha);
-            RenderSettings.ambientGroundColor = Color.Lerp(dayGround, nightGround, nightAlpha);
-            RenderSettings.ambientIntensity = Mathf.Lerp(0.95f, 1.00f, nightAlpha);
+            RenderSettings.ambientEquatorColor = eq;
+            RenderSettings.ambientGroundColor = gnd;
+            RenderSettings.ambientIntensity = Mathf.Lerp(Mathf.Lerp(1.00f, 1.02f, duskAlpha), 1.25f, nightAlpha);
+
+            if (RenderSettings.fog)
+            {
+                Color dayFog   = new Color(0.824f, 0.902f, 0.969f);
+                Color duskFog  = new Color(0.800f, 0.680f, 0.700f);
+                Color nightFog = new Color(0.145f, 0.228f, 0.425f);
+                RenderSettings.fogColor = Color.Lerp(Color.Lerp(dayFog, duskFog, duskAlpha), nightFog, nightAlpha);
+            }
 
             if (!_searchedColorAdj)
             {
@@ -1089,9 +1159,16 @@ namespace CozyMowRanch
             }
             if (_nightColorAdj != null)
             {
-                _nightColorAdj.colorFilter.Override(Color.Lerp(Color.white, new Color(0.863f, 0.910f, 1.0f), nightAlpha)); // #DCE8FF
-                _nightColorAdj.contrast.Override(Mathf.Lerp(4f, 10f, nightAlpha));
+                Color dayFilter   = new Color(1.000f, 0.996f, 0.985f);
+                Color duskFilter  = new Color(1.000f, 0.955f, 0.905f);
+                Color nightFilter = new Color(0.875f, 0.928f, 1.000f);
+                _nightColorAdj.colorFilter.Override(Color.Lerp(Color.Lerp(dayFilter, duskFilter, duskAlpha), nightFilter, nightAlpha));
+                _nightColorAdj.contrast.Override(Mathf.Lerp(Mathf.Lerp(2f, 6f, duskAlpha), 8f, nightAlpha));
+                _nightColorAdj.saturation.Override(Mathf.Lerp(Mathf.Lerp(5f, 7f, duskAlpha), 4f, nightAlpha));
+                _nightColorAdj.postExposure.Override(Mathf.Lerp(Mathf.Lerp(0.32f, 0.36f, duskAlpha), 0.56f, nightAlpha));
             }
+
+            RanchAtmosphereFx.SyncGlobalTimeOfDay(h, duskAlpha, nightAlpha);
         }
 
         private void UpdatePlayerMovementAndMowing(float dt, bool night)
@@ -1163,7 +1240,12 @@ namespace CozyMowRanch
             bool insideGrassField = false;
             if (!IsPlayerInShopZone && !IsPointInsideAnyPen(PlayerPos))
             {
-                if (bindings != null && bindings.grassFieldZone != null)
+                if (IsV10Running && _v10 != null)
+                {
+                    // 严格要求玩家本人踏入已开垦农田内部才挥镰割草，在田外不提前动作
+                    insideGrassField = _v10.IsPlayerInsideUnlockedField(PlayerPos, out _);
+                }
+                else if (bindings != null && bindings.grassFieldZone != null)
                 {
                     Bounds gb = bindings.grassFieldZone.bounds;
                     insideGrassField = PlayerPos.x >= gb.min.x && PlayerPos.x <= gb.max.x && PlayerPos.z >= gb.min.z && PlayerPos.z <= gb.max.z;
@@ -1354,7 +1436,18 @@ namespace CozyMowRanch
 
                     // 满箱不停割：无论草箱是否已满都保持零延迟丝滑切割（溢出草自动折算少量碎金，不打断割草心流！）
                     float tickSec = GetMowerTierCfg().tick_sec;
-                    int cut = bindings.grassSystem.MowCircleContinuous(bladeCenter, cutRad, GetMowerAtk(), tickSec, out int hitCount, out int cutPlotMask);
+                    float mowerAtk = GetMowerAtk();
+                    int cut = bindings.grassSystem.MowCircleContinuous(bladeCenter, cutRad, mowerAtk, tickSec, out int hitCount, out int cutPlotMask);
+                    if (PlacedGrassPatch.ActivePatches.Count > 0)
+                    {
+                        for (int pi = 0; pi < PlacedGrassPatch.ActivePatches.Count; pi++)
+                        {
+                            var patch = PlacedGrassPatch.ActivePatches[pi];
+                            if (patch == null) continue;
+                            cut += patch.MowCircle(bladeCenter, cutRad, mowerAtk, tickSec, out int pHits);
+                            hitCount += pHits;
+                        }
+                    }
                     if (hitCount > 0 || cut > 0)
                     {
                         _mowerRipplePhase = 0f;

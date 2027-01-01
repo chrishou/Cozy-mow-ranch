@@ -36,11 +36,81 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 18
+      name: cattle_Fwalk
+      takeName: cattle_Fwalk
+      internalID: -7112849790943616461
+      firstFrame: 0
+      lastFrame: 38
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      lockToRoot: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      intervals: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+      additiveType: 0
+      basePoseType: 0
+      additiveSelectedAnimation: {instanceID: 0}
+      additiveSelectedAnimationFrameIndex: 0
+    - serializedVersion: 18
       name: cattle_idle
       takeName: cattle_idle
       internalID: 2974250665790483727
       firstFrame: 0
-      lastFrame: 40
+      lastFrame: 50
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      lockToRoot: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      intervals: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+      additiveType: 0
+      basePoseType: 0
+      additiveSelectedAnimation: {instanceID: 0}
+      additiveSelectedAnimationFrameIndex: 0
+    - serializedVersion: 18
+      name: fawn_idle01
+      takeName: fawn_idle01
+      internalID: 8014239735939856274
+      firstFrame: 0
+      lastFrame: 160
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -79,9 +149,9 @@ ModelImporter:
   meshes:
     lODScreenPercentages: []
     globalScale: 1
-    meshCompression: 0
-    totalVerticesCount: 916
-    totalTrianglesCount: 1000
+    meshCompression: 2
+    totalVerticesCount: 3087
+    totalTrianglesCount: 2250
     addColliders: 0
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
@@ -188,7 +258,7 @@ ModelImporter:
       reserveTrianglePercent: 100
       reserveDetailLevel: 0
     virtualGeometryMeshDatas:
-    - meshName: node_0
+    - meshName: Mesh_0
       meshIndex: 0
       instantiatedIndex: 0
       lODMeshIndex: 0

@@ -16,8 +16,13 @@ namespace CozyMowRanch
         public float regrowSeconds = 30f;
         public float cooldown;
         public float shakeTimer;
+        public float hitCooldown;
+        public float warnCooldown;
+        public int hitsRequired = 2;
+        public int hitsRemaining = 2;
         public RanchV10Tool toolType;
         public int toolMinLv = 1;
+        public float interactRadius = 1.85f;
         public Vector3 Position => visual != null ? visual.position : Vector3.zero;
     }
 
@@ -34,6 +39,8 @@ namespace CozyMowRanch
         public int activeRecipeIdx = -1;
         public float timer;
         public float inputTimer;
+        public bool isPlayerAssisting;
+        public float assistFxTimer;
         public bool IsWorking => activeRecipeIdx >= 0;
         public Vector3 Position => pad != null ? pad.position : Vector3.zero;
     }
@@ -83,7 +90,6 @@ namespace CozyMowRanch
         private V103SupplyOrderRuntime _trainSupply;
 
         private float _rvGoldenMowerLeft;
-        private float _rvPadHoldTimer;
         private int _goldMowerParts;
         private int _cargoOrdersCompleted;
         private int _boatVoyagesCompleted;
@@ -91,10 +97,12 @@ namespace CozyMowRanch
 
         // 手持工具挂点缓存（绝不修改 PlayerFootVisual 根 Transform）
         private Transform _handToolMount;
+        private Quaternion _handToolBaseRot = Quaternion.Euler(18f, 0f, -16f);
         private GameObject _handToolSickle;
         private GameObject _handToolAxe;
         private GameObject _handToolPick;
         private float _handToolHideTimer;
+        private float _handToolSwingTimer;
 
         // 枢纽动画初始位姿
         private Vector3 _boatBasePos;
@@ -134,6 +142,55 @@ namespace CozyMowRanch
             return _plotZoneMap.TryGetValue(plotId, out var zone) ? zone.stage == PlotUnlockStage.Completed : true;
         }
 
+        public V103WorkshopRuntime FindV103Workshop(string machineKey)
+        {
+            if (string.IsNullOrEmpty(machineKey)) return null;
+            for (int i = 0; i < _v103Workshops.Count; i++)
+                if (string.Equals(_v103Workshops[i].machineKey, machineKey, StringComparison.OrdinalIgnoreCase))
+                    return _v103Workshops[i];
+            return null;
+        }
+
+        public bool IsWorkshopManagedByV103(string machineKey) => FindV103Workshop(machineKey) != null;
+
+        public bool IsLegacyConstructionManagedByPlotZone(string constructionId)
+        {
+            if (_plotZoneMap.Count == 0 || string.IsNullOrEmpty(constructionId)) return false;
+            switch (constructionId)
+            {
+                case "bakery": return _plotZoneMap.ContainsKey("plot_blacksmith_food");
+                case "bridge_left": return _plotZoneMap.ContainsKey("plot_bridge_left");
+                case "loom": return _plotZoneMap.ContainsKey("plot_north_west_pasture");
+                case "cheese": return _plotZoneMap.ContainsKey("plot_north_east_pasture");
+                case "bridge_right": return _plotZoneMap.ContainsKey("plot_bridge_right");
+                case "barn": return _plotZoneMap.ContainsKey("plot_red_barn");
+                default: return false;
+            }
+        }
+
+        public EditablePlotZone GetNextRecommendedPlotZone()
+        {
+            EditablePlotZone inProgressReady = null;
+            EditablePlotZone nextPrereqMet = null;
+            EditablePlotZone fallbackAny = null;
+            for (int i = 0; i < _nodes.PlotZones.Count; i++)
+            {
+                var z = _nodes.PlotZones[i];
+                if (z == null || z.stage == PlotUnlockStage.Completed || z.isLongTermTeaser) continue;
+                bool prereqOk = IsPlotZoneCompleted(z.prereqPlotId);
+                if (prereqOk && (z.stage == PlotUnlockStage.ReadyToPay || z.stage == PlotUnlockStage.Constructing))
+                {
+                    if (inProgressReady == null || z.unlockDay < inProgressReady.unlockDay)
+                        inProgressReady = z;
+                }
+                if (prereqOk && (nextPrereqMet == null || z.unlockDay < nextPrereqMet.unlockDay))
+                    nextPrereqMet = z;
+                if (fallbackAny == null || z.unlockDay < fallbackAny.unlockDay)
+                    fallbackAny = z;
+            }
+            return inProgressReady ?? nextPrereqMet ?? fallbackAny;
+        }
+
         private void InitializeV103(RanchV10SaveData save)
         {
             var cfg = RanchV103Config.Load();
@@ -141,7 +198,6 @@ namespace CozyMowRanch
             _gatherNodes.Clear();
             _v103Workshops.Clear();
             _rvGoldenMowerLeft = 0f;
-            _rvPadHoldTimer = 0f;
             _cargoOrdersCompleted = save != null ? Mathf.Max(0, save.cargoOrdersCompleted) : 0;
             _boatVoyagesCompleted = save != null ? Mathf.Max(0, save.boatVoyagesCompleted) : 0;
             _trainVoyagesCompleted = save != null ? Mathf.Max(0, save.trainVoyagesCompleted) : 0;
@@ -166,8 +222,32 @@ namespace CozyMowRanch
             }
 
             BuildV103Workshops(cfg);
+            if (save?.workshops != null)
+            {
+                foreach (var saved in save.workshops)
+                {
+                    if (saved?.inputs == null) continue;
+                    foreach (var ws in _v103Workshops)
+                    {
+                        if (ws.machineKey != saved.key) continue;
+                        Array.Copy(saved.inputs, ws.inputs, Math.Min(saved.inputs.Length, ws.inputs.Length));
+                        if (saved.activeRecipe >= 0 && saved.activeRecipe < ws.recipes.Count)
+                        {
+                            ws.activeRecipeIdx = saved.activeRecipe;
+                            ws.timer = Mathf.Clamp(saved.timer, 0f, ws.recipes[saved.activeRecipe].processSec);
+                        }
+                    }
+                }
+            }
             BuildV103GatherNodes(cfg);
             BuildV103SupplySinks();
+
+            // V10.3 场景中锯木台受 plot_sawmill 控制，未完工前不可提前激活
+            if (_plotZoneMap.ContainsKey("plot_sawmill"))
+            {
+                var saw = GetMachine("sawmill");
+                if (saw != null) saw.built = IsPlotZoneCompleted("plot_sawmill");
+            }
 
             // 同步已完工 PlotZone 状态至传统 V10 建筑/机台/桥梁标志
             for (int i = 0; i < _nodes.PlotZones.Count; i++)
@@ -176,6 +256,10 @@ namespace CozyMowRanch
             // 同步传统 Construction 已完成状态至对应 PlotZone（向后兼容旧存档及 V10 测试）
             if (CanteenLevel >= 1 && _plotZoneMap.TryGetValue("plot_canteen_lv1", out var cantZone) && cantZone.stage != PlotUnlockStage.Completed)
                 cantZone.CompleteImmediately(null);
+            // 校验已载入存档的员工岗位，防止桥未修通时员工越河采集
+            for (int i = 0; i < Workers.Count; i++)
+                if (!IsWorkerAssignmentUnlocked(Workers[i].assignment))
+                    Workers[i].assignment = 0;
 
             if (_nodes.HubBoatVisual != null)
             {
@@ -188,6 +272,7 @@ namespace CozyMowRanch
                 _hasTrainBase = true;
             }
             EnsureHandheldToolRig();
+            UpdateCameraUnlockBounds(immediate: true);
             CombineStaticDecorForWebGL();
         }
 
@@ -200,7 +285,6 @@ namespace CozyMowRanch
             {
                 "Perimeter_Forest_And_Decor",
                 "NorthCurvedRailway_Landscape",
-                "Creek_Banks",
                 "Shop_Pavilion",
                 "SubPlot_Wheat_1",
                 "SubPlot_Clover_1",
@@ -256,30 +340,96 @@ namespace CozyMowRanch
 
         private void BuildV103GatherNodes(RanchV103Config cfg)
         {
-            if (_nodes.GatherNodesRoot == null) return;
             var resMap = new Dictionary<RanchV10Resource, V103ResourceRecord>(32);
             for (int i = 0; i < cfg.ResourcesList.Count; i++) resMap[cfg.ResourcesList[i].resource] = cfg.ResourcesList[i];
+            var registered = new HashSet<Transform>();
 
-            for (int i = 0; i < _nodes.GatherNodesRoot.childCount; i++)
+            if (_nodes.GatherNodesRoot != null)
             {
-                Transform child = _nodes.GatherNodesRoot.GetChild(i);
-                if (child == null) continue;
-                if (!TryClassifyGatherNode(child.name, out RanchV10Resource res, out string reqPlot)) continue;
-                resMap.TryGetValue(res, out var rec);
+                for (int i = 0; i < _nodes.GatherNodesRoot.childCount; i++)
+                {
+                    Transform child = _nodes.GatherNodesRoot.GetChild(i);
+                    if (child == null) continue;
+
+                    var meta = child.GetComponent<PlacedInteractable>();
+                    if (meta != null && meta.category == InteractableCategory.GatherNode)
+                    {
+                        resMap.TryGetValue(meta.resource, out var mRec);
+                        _gatherNodes.Add(new V103GatherNodeRuntime
+                        {
+                            visual = child,
+                            baseScale = child.localScale,
+                            requiredPlotId = meta.requiredPlotId ?? "",
+                            resource = (int)meta.resource,
+                            secondaryResource = mRec != null && mRec.hasSecondary ? (int)mRec.secondaryResource : -1,
+                            secondaryYield = mRec != null ? mRec.secondaryYield : 0,
+                            yieldPerAction = Mathf.Max(1, meta.yieldPerAction),
+                            regrowSeconds = Mathf.Max(4f, meta.regrowSeconds),
+                            toolType = meta.toolType,
+                            toolMinLv = Mathf.Max(1, meta.toolMinLv),
+                            interactRadius = Mathf.Max(0.8f, meta.interactRadius),
+                            hitsRequired = CalcGatherHitsRequired(meta.toolType, meta.toolMinLv),
+                            hitsRemaining = CalcGatherHitsRequired(meta.toolType, meta.toolMinLv)
+                        });
+                        registered.Add(child);
+                        continue;
+                    }
+
+                    if (!TryClassifyGatherNode(child.name, out RanchV10Resource res, out string reqPlot)) continue;
+                    resMap.TryGetValue(res, out var rec);
+                    _gatherNodes.Add(new V103GatherNodeRuntime
+                    {
+                        visual = child,
+                        baseScale = child.localScale,
+                        requiredPlotId = reqPlot,
+                        resource = (int)res,
+                        secondaryResource = rec != null && rec.hasSecondary ? (int)rec.secondaryResource : -1,
+                        secondaryYield = rec != null ? rec.secondaryYield : 0,
+                        yieldPerAction = rec != null ? Mathf.Max(1, rec.yieldPerAction) : 2,
+                        regrowSeconds = rec != null ? Mathf.Max(8f, rec.regrowSeconds) : 30f,
+                        toolType = rec != null ? rec.toolType : RanchV10Tool.Mower,
+                        toolMinLv = rec != null ? Mathf.Max(1, rec.toolMinLv) : 1,
+                        interactRadius = 1.85f,
+                        hitsRequired = CalcGatherHitsRequired(rec != null ? rec.toolType : RanchV10Tool.Mower, rec != null ? rec.toolMinLv : 1),
+                        hitsRemaining = CalcGatherHitsRequired(rec != null ? rec.toolType : RanchV10Tool.Mower, rec != null ? rec.toolMinLv : 1)
+                    });
+                    registered.Add(child);
+                }
+            }
+
+            // 自动收集由交互物摆放编辑器放置的 GatherNode（无论挂在哪个父节点下）
+            var placed = UnityEngine.Object.FindObjectsOfType<PlacedInteractable>(true);
+            for (int i = 0; i < placed.Length; i++)
+            {
+                var meta = placed[i];
+                if (meta == null || meta.category != InteractableCategory.GatherNode) continue;
+                if (registered.Contains(meta.transform)) continue;
+                resMap.TryGetValue(meta.resource, out var pRec);
                 _gatherNodes.Add(new V103GatherNodeRuntime
                 {
-                    visual = child,
-                    baseScale = child.localScale,
-                    requiredPlotId = reqPlot,
-                    resource = (int)res,
-                    secondaryResource = rec != null && rec.hasSecondary ? (int)rec.secondaryResource : -1,
-                    secondaryYield = rec != null ? rec.secondaryYield : 0,
-                    yieldPerAction = rec != null ? Mathf.Max(1, rec.yieldPerAction) : 2,
-                    regrowSeconds = rec != null ? Mathf.Max(8f, rec.regrowSeconds) : 30f,
-                    toolType = rec != null ? rec.toolType : RanchV10Tool.Mower,
-                    toolMinLv = rec != null ? Mathf.Max(1, rec.toolMinLv) : 1
+                    visual = meta.transform,
+                    baseScale = meta.transform.localScale,
+                    requiredPlotId = meta.requiredPlotId ?? "",
+                    resource = (int)meta.resource,
+                    secondaryResource = pRec != null && pRec.hasSecondary ? (int)pRec.secondaryResource : -1,
+                    secondaryYield = pRec != null ? pRec.secondaryYield : 0,
+                    yieldPerAction = Mathf.Max(1, meta.yieldPerAction),
+                    regrowSeconds = Mathf.Max(4f, meta.regrowSeconds),
+                    toolType = meta.toolType,
+                    toolMinLv = Mathf.Max(1, meta.toolMinLv),
+                    interactRadius = Mathf.Max(0.8f, meta.interactRadius),
+                    hitsRequired = CalcGatherHitsRequired(meta.toolType, meta.toolMinLv),
+                    hitsRemaining = CalcGatherHitsRequired(meta.toolType, meta.toolMinLv)
                 });
+                registered.Add(meta.transform);
             }
+        }
+
+        private static int CalcGatherHitsRequired(RanchV10Tool tool, int minLv)
+        {
+            if (tool == RanchV10Tool.Axe || tool == RanchV10Tool.Pick)
+                return minLv >= 2 ? 3 : 2;
+            return 1;
         }
 
         private static bool TryClassifyGatherNode(string nodeName, out RanchV10Resource res, out string plotId)
@@ -347,7 +497,12 @@ namespace CozyMowRanch
         private void RollNextCargoOrder()
         {
             _cargoOrder.items.Clear();
-            int tier = _cargoOrder.completedCount % 3;
+            int maxTier = 0;
+            if (CanProduceResource((int)RanchV10Resource.Sweater) && CanProduceResource((int)RanchV10Resource.GrilledFish))
+                maxTier = 1;
+            if (maxTier >= 1 && CanProduceResource((int)RanchV10Resource.Rope) && CanProduceResource((int)RanchV10Resource.BerryJam))
+                maxTier = 2;
+            int tier = _cargoOrder.completedCount % (maxTier + 1);
             if (tier == 0)
             {
                 _cargoOrder.items.Add(new PlotMaterialRequirement { resource = RanchV10Resource.Plank, required = 8 });
@@ -393,6 +548,15 @@ namespace CozyMowRanch
             ApplyAllVisibility();
             SyncGrassUnlocks();
             RefreshActivePads();
+            UpdateCameraUnlockBounds(immediate: false);
+        }
+
+        /// <summary>120m×120m 大地图完整镜头跟踪范围，允许镜头平滑跟随玩家走遍整张牧场。</summary>
+        private void UpdateCameraUnlockBounds(bool immediate)
+        {
+            var cam = _gm.Bindings != null ? _gm.Bindings.cameraFollow : null;
+            if (cam == null) return;
+            cam.SetDynamicFocusBounds(-56.0f, 56.0f, -56.0f, 56.0f, immediate);
         }
 
         private void SyncPlotCompletionEffects(EditablePlotZone zone, bool fromInit)
@@ -403,14 +567,30 @@ namespace CozyMowRanch
                 if (string.Equals(_v103Workshops[i].plotId, id, StringComparison.OrdinalIgnoreCase))
                     _v103Workshops[i].built = true;
 
-            if (id == "plot_sawmill") SetMachineBuilt("sawmill");
+            if (id == "plot_chicken_pen")
+            {
+                UnlockedPlots[RanchV10Nodes.PlotIndex(4, 0)] = true;
+                if (!fromInit) _gm.ShowToast("🐔 阳光鸡栏建成！喂收割的小麦即可下金蛋！");
+            }
+            else if (id == "plot_sawmill") SetMachineBuilt("sawmill");
             else if (id == "plot_canteen_lv1") CanteenLevel = Mathf.Max(CanteenLevel, 1);
             else if (id == "plot_blacksmith_food") SetMachineBuilt("bakery");
             else if (id == "plot_bridge_left") MarkLegacyConstructionCompleted("bridge_left");
-            else if (id == "plot_north_west_pasture") SetMachineBuilt("loom");
+            else if (id == "plot_north_west_pasture")
+            {
+                UnlockedPlots[RanchV10Nodes.PlotIndex(1, 0)] = true;
+                UnlockedPlots[RanchV10Nodes.PlotIndex(5, 0)] = true;
+                SetMachineBuilt("loom");
+            }
             else if (id == "plot_red_barn") BarnBuilt = true;
             else if (id == "plot_bridge_right") MarkLegacyConstructionCompleted("bridge_right");
-            else if (id == "plot_north_east_pasture") SetMachineBuilt("cheese");
+            else if (id == "plot_north_east_pasture")
+            {
+                UnlockedPlots[RanchV10Nodes.PlotIndex(2, 0)] = true;
+                UnlockedPlots[RanchV10Nodes.PlotIndex(3, 0)] = true;
+                UnlockedPlots[RanchV10Nodes.PlotIndex(6, 0)] = true;
+                SetMachineBuilt("cheese");
+            }
         }
 
         private void SetMachineBuilt(string key)
@@ -439,6 +619,19 @@ namespace CozyMowRanch
                 _handToolHideTimer -= dt;
                 if (_handToolHideTimer <= 0f) SetActiveHandheldTool(null);
             }
+            if (_handToolMount != null)
+            {
+                if (_handToolSwingTimer > 0f)
+                {
+                    _handToolSwingTimer = Mathf.Max(0f, _handToolSwingTimer - dt * 4.5f);
+                    float swing = Mathf.Sin(_handToolSwingTimer * Mathf.PI) * 58f;
+                    _handToolMount.localRotation = _handToolBaseRot * Quaternion.Euler(swing, -swing * 0.25f, 0f);
+                }
+                else
+                {
+                    _handToolMount.localRotation = _handToolBaseRot;
+                }
+            }
 
             // 1. Tick all 19 EditablePlotZone state machines (even with modal closed / open)
             Vector3 playerPos = _gm.PlayerPos;
@@ -460,21 +653,6 @@ namespace CozyMowRanch
             TickSupplySink(_cargoOrder, dt, modalOpen, playerPos, null, false, Vector3.zero, Vector3.zero);
             TickSupplySink(_boatSupply, dt, modalOpen, playerPos, _nodes.HubBoatVisual, _hasBoatBase, _boatBasePos, new Vector3(11f, 0f, 0.5f));
             TickSupplySink(_trainSupply, dt, modalOpen, playerPos, _nodes.HubTrainVisual, _hasTrainBase, _trainBasePos, new Vector3(24f, 0f, 0f));
-
-            // 5. Tick 90s Golden Mower RV trial pad
-            if (!modalOpen && _rvGoldenMowerLeft <= 0f && _nodes.TryPadPosition("Pad_RvTrial", out Vector3 rvPos))
-            {
-                if (FlatDistance(playerPos, rvPos) <= 1.85f)
-                {
-                    _rvPadHoldTimer += dt;
-                    if (_rvPadHoldTimer >= 0.45f)
-                    {
-                        _rvPadHoldTimer = 0f;
-                        ActivateRvGoldenMowerTrial();
-                    }
-                }
-                else _rvPadHoldTimer = 0f;
-            }
         }
 
         private void TickV103Workshops(float dt)
@@ -504,7 +682,7 @@ namespace CozyMowRanch
                             SpawnResourceFlight(playerPos + Vector3.up, ws.Position + Vector3.up * 0.8f, depositRes, () =>
                             {
                                 capturedWs.inbound[capturedRes] = Mathf.Max(0, capturedWs.inbound[capturedRes] - 1);
-                                capturedWs.inputs[capturedRes] = Mathf.Min(16, capturedWs.inputs[capturedRes] + 1);
+                                capturedWs.inputs[capturedRes]++;
                             });
                             _gm.V10PlayPop(2);
                         }
@@ -531,9 +709,26 @@ namespace CozyMowRanch
                     {
                         ws.activeRecipeIdx = -1;
                         ws.timer = 0f;
+                        ws.isPlayerAssisting = false;
                         continue;
                     }
-                    ws.timer += dt * speed;
+                    // 趣味互动：玩家站在工坊操作圈内自动「搭把手鼓风/手摇」，加工速度 ×2.5！
+                    bool nearWs = ws.pad != null && FlatDistance(playerPos, ws.Position) <= 2.3f;
+                    ws.isPlayerAssisting = nearWs;
+                    float assistMult = nearWs ? 2.5f : 1f;
+                    if (nearWs)
+                    {
+                        ws.assistFxTimer -= dt;
+                        if (ws.assistFxTimer <= 0f)
+                        {
+                            ws.assistFxTimer = 0.65f;
+                            ShowHandheldToolBriefly(RanchV10Tool.Pick);
+                            _gm.V10PlayProduceSparkle(ws.Position + Vector3.up * 1.15f, 4);
+                        }
+                    }
+                    else ws.assistFxTimer = 0f;
+
+                    ws.timer += dt * speed * assistMult;
                     if (ws.timer >= rec.processSec)
                     {
                         ws.timer = 0f;
@@ -549,8 +744,14 @@ namespace CozyMowRanch
                             int added = AddPallet(outRes, outAmt);
                             if (added < outAmt) AddToBagOrOverflow(outRes, outAmt - added);
                         });
+                        if (nearWs) _gm.AddPopup(ws.Position + Vector3.up * 1.6f, $"⚡ 亲手出炉 +{outAmt}{RanchV10Rules.ResourceIcons[outRes]}", new Color(1f, 0.86f, 0.36f));
                         ws.activeRecipeIdx = -1;
+                        ws.isPlayerAssisting = false;
                     }
+                }
+                else
+                {
+                    ws.isPlayerAssisting = false;
                 }
             }
         }
@@ -560,9 +761,10 @@ namespace CozyMowRanch
             for (int r = 0; r < ws.recipes.Count; r++)
             {
                 var rec = ws.recipes[r];
-                if (rec.inputA >= 0 && Bag[rec.inputA] > 0 && ws.inputs[rec.inputA] + ws.inbound[rec.inputA] < 12) return rec.inputA;
-                if (rec.inputB >= 0 && Bag[rec.inputB] > 0 && ws.inputs[rec.inputB] + ws.inbound[rec.inputB] < 12) return rec.inputB;
-                if (rec.inputC >= 0 && Bag[rec.inputC] > 0 && ws.inputs[rec.inputC] + ws.inbound[rec.inputC] < 12) return rec.inputC;
+                // 加工类工坊原料不设上限，有原料即可投料排队加工
+                if (rec.inputA >= 0 && Bag[rec.inputA] > 0) return rec.inputA;
+                if (rec.inputB >= 0 && Bag[rec.inputB] > 0) return rec.inputB;
+                if (rec.inputC >= 0 && Bag[rec.inputC] > 0) return rec.inputC;
             }
             return -1;
         }
@@ -572,9 +774,7 @@ namespace CozyMowRanch
             if (rec.inputA >= 0 && ws.inputs[rec.inputA] < rec.amountA) return false;
             if (rec.inputB >= 0 && ws.inputs[rec.inputB] < rec.amountB) return false;
             if (rec.inputC >= 0 && ws.inputs[rec.inputC] < rec.amountC) return false;
-            int palletIdx = RanchV10Rules.FindPalletIndexForResource(rec.outputResource);
-            if (palletIdx >= 0 && palletIdx < Pallets.Count)
-                return Pallets[palletIdx].count + rec.outputAmount <= Pallets[palletIdx].Capacity;
+            // 加工成品不设上限，只要有原料就持续加工产出
             return true;
         }
 
@@ -595,13 +795,17 @@ namespace CozyMowRanch
                     float regrow = 1f - Mathf.Clamp01(node.cooldown / Mathf.Max(1f, node.regrowSeconds));
                     float scaleMult = 0.25f + 0.75f * regrow;
                     node.visual.localScale = node.baseScale * scaleMult;
+                    if (node.cooldown <= 0f) node.hitsRemaining = node.hitsRequired;
                     continue;
                 }
+                if (node.hitCooldown > 0f) node.hitCooldown = Mathf.Max(0f, node.hitCooldown - dt);
+                if (node.warnCooldown > 0f) node.warnCooldown = Mathf.Max(0f, node.warnCooldown - dt);
                 if (node.shakeTimer > 0f)
                 {
-                    node.shakeTimer = Mathf.Max(0f, node.shakeTimer - dt * 4f);
-                    float pulse = 1f + Mathf.Sin(node.shakeTimer * Mathf.PI) * 0.18f;
-                    node.visual.localScale = node.baseScale * pulse;
+                    node.shakeTimer = Mathf.Max(0f, node.shakeTimer - dt * 5.0f);
+                    float pulse = 1f + Mathf.Sin(node.shakeTimer * Mathf.PI) * 0.20f;
+                    float inv = 1f / Mathf.Sqrt(pulse);
+                    node.visual.localScale = new Vector3(node.baseScale.x * pulse, node.baseScale.y * inv, node.baseScale.z * pulse);
                 }
                 else
                 {
@@ -609,14 +813,42 @@ namespace CozyMowRanch
                 }
 
                 if (modalOpen) continue;
-                if (FlatDistance(playerPos, node.Position) > 1.85f) continue;
+                if (FlatDistance(playerPos, node.Position) > node.interactRadius)
+                {
+                    node.hitsRemaining = node.hitsRequired;
+                    continue;
+                }
+                if (node.hitCooldown > 0f) continue;
 
-                ShowHandheldToolBriefly(node.toolType);
-                node.cooldown = node.regrowSeconds;
+                // 工具等级门控：高阶硬木/煤矿/石英等需先前往铁匠铺升阶对应工具
+                int toolLv = GetToolLevel(node.toolType);
+                if (toolLv < node.toolMinLv)
+                {
+                    if (node.warnCooldown <= 0f)
+                    {
+                        node.warnCooldown = 2.8f;
+                        _gm.AddPopup(node.Position + Vector3.up * 1.6f, $"需铁匠铺升级 {GetToolName(node.toolType)} Lv.{node.toolMinLv}", new Color(1f, 0.75f, 0.28f));
+                    }
+                    continue;
+                }
+
+                // LFS 手感：走近多下挥砍/敲击（2~3下，工具越高级越快），每下有抖动/火花/挥具动作
+                int hitStep = Mathf.Max(1, node.toolType == RanchV10Tool.Mower ? node.hitsRequired : 1);
+                if (toolLv >= node.toolMinLv + 2) hitStep = node.hitsRequired;
+                node.hitsRemaining -= hitStep;
+                node.hitCooldown = Mathf.Max(0.24f, 0.44f - (toolLv - 1) * 0.06f);
                 node.shakeTimer = 1f;
+                ShowHandheldToolBriefly(node.toolType);
+                _gm.V10PlayObstacleHit(node.Position + Vector3.up * 0.6f, node.toolType != RanchV10Tool.Pick);
+
+                if (node.hitsRemaining > 0) continue;
+
+                node.hitsRemaining = node.hitsRequired;
+                node.cooldown = node.regrowSeconds;
 
                 int res = node.resource;
-                int qty = node.yieldPerAction;
+                bool luckyCrit = UnityEngine.Random.value < 0.18f;
+                int qty = node.yieldPerAction * (luckyCrit ? 2 : 1);
                 for (int k = 0; k < qty; k++)
                 {
                     SpawnResourceFlight(node.Position + Vector3.up * 0.9f, playerPos + Vector3.up, res, () =>
@@ -635,8 +867,16 @@ namespace CozyMowRanch
                         _gm.NotifyUiDirty();
                     }, true);
                 }
-                _gm.V10PlayObstacleHit(node.Position + Vector3.up * 0.6f, node.toolType != RanchV10Tool.Pick);
-                _gm.AddPopup(node.Position + Vector3.up * 1.4f, $"+{qty}{RanchV10Rules.ResourceIcons[res]} {RanchV10Rules.ResourceNames[res]}", new Color(0.98f, 0.96f, 0.72f));
+                if (luckyCrit)
+                {
+                    _gm.Bindings?.cameraFollow?.AddTrauma(0.14f);
+                    _gm.V10PlayProduceSparkle(node.Position + Vector3.up * 0.9f, 6);
+                    _gm.AddPopup(node.Position + Vector3.up * 1.55f, $"✨ 富矿暴击！+{qty}{RanchV10Rules.ResourceIcons[res]}", new Color(1f, 0.88f, 0.28f));
+                }
+                else
+                {
+                    _gm.AddPopup(node.Position + Vector3.up * 1.4f, $"+{qty}{RanchV10Rules.ResourceIcons[res]} {RanchV10Rules.ResourceNames[res]}", new Color(0.98f, 0.96f, 0.72f));
+                }
             }
         }
 
@@ -739,17 +979,28 @@ namespace CozyMowRanch
         public void ShowHandheldToolBriefly(RanchV10Tool tool)
         {
             EnsureHandheldToolRig();
+            FarmAction stroke = tool == RanchV10Tool.Mower ? FarmAction.Reap :
+                tool == RanchV10Tool.Axe ? FarmAction.Axe : FarmAction.Pick;
+            if (_farmMotion != null && _farmMotion.PlayFarmAction(stroke)) return;
             SetActiveHandheldTool(tool);
             _handToolHideTimer = 0.70f;
+            _handToolSwingTimer = 1.0f;
         }
 
         private void EnsureHandheldToolRig()
         {
-            if (_handToolMount != null || _gm.Bindings?.playerFootVisual == null) return;
+            if (_gm.Bindings?.playerFootVisual == null) return;
+            if (_farmMotion == null)
+            {
+                var motion = _gm.Bindings.playerFootVisual.GetComponentInChildren<CozyMeshyPlayerMotion>(true);
+                if (motion != null && motion.BindFarm(this, _gm.Bindings.playerBackDrawerRoot)) _farmMotion = motion;
+            }
+            if (_handToolMount != null) return;
             Transform existing = _gm.Bindings.playerFootVisual.Find("V103_HandheldToolMount");
             if (existing != null)
             {
                 _handToolMount = existing;
+                _handToolBaseRot = existing.localRotation;
                 _handToolSickle = existing.Find("Tool_Sickle")?.gameObject;
                 _handToolAxe = existing.Find("Tool_Axe")?.gameObject;
                 _handToolPick = existing.Find("Tool_Pick")?.gameObject;
@@ -758,19 +1009,53 @@ namespace CozyMowRanch
             }
             var mount = new GameObject("V103_HandheldToolMount").transform;
             mount.SetParent(_gm.Bindings.playerFootVisual, false);
-            mount.localPosition = new Vector3(0.36f, 0.72f, 0.34f);
-            mount.localRotation = Quaternion.Euler(18f, 0f, -16f);
+            mount.localPosition = new Vector3(0.36f, 0.78f, 0.34f);
+            mount.localRotation = _handToolBaseRot;
             _handToolMount = mount;
 
-            _handToolSickle = CreateLightweightToolProp(mount, "Tool_Sickle", new Color(0.84f, 0.88f, 0.92f), new Vector3(0.08f, 0.45f, 0.28f));
-            _handToolAxe = CreateLightweightToolProp(mount, "Tool_Axe", new Color(0.55f, 0.34f, 0.18f), new Vector3(0.10f, 0.50f, 0.18f));
-            _handToolPick = CreateLightweightToolProp(mount, "Tool_Pick", new Color(0.45f, 0.50f, 0.58f), new Vector3(0.32f, 0.48f, 0.10f));
+            var b = _gm.Bindings;
+            _handToolSickle = CreateHandheldToolProp(mount, "Tool_Sickle", b != null ? b.prefabToolSickle : null,
+                "Assets/_Game/Prefabs/Stage1/PF_Tool_HandSickle.prefab", new Color(0.84f, 0.88f, 0.92f), new Vector3(0.08f, 0.45f, 0.28f), 0.72f);
+            _handToolAxe = CreateHandheldToolProp(mount, "Tool_Axe", b != null ? b.prefabToolAxe : null,
+                "Assets/_Game/Prefabs/Stage1/PF_Tool_HandAxe.prefab", new Color(0.55f, 0.34f, 0.18f), new Vector3(0.10f, 0.50f, 0.18f), 0.78f);
+            _handToolPick = CreateHandheldToolProp(mount, "Tool_Pick", b != null ? b.prefabToolPickaxe : null,
+                "Assets/_Game/Prefabs/Stage1/PF_Tool_HandPickaxe.prefab", new Color(0.45f, 0.50f, 0.58f), new Vector3(0.32f, 0.48f, 0.10f), 0.82f);
             SetActiveHandheldTool(null);
         }
 
-        private GameObject CreateLightweightToolProp(Transform parent, string name, Color color, Vector3 size)
+        private GameObject CreateHandheldToolProp(Transform parent, string name, GameObject prefabRef, string editorFallbackPath, Color color, Vector3 fallbackSize, float targetLen)
         {
-            Transform t = _gm.V10SpawnPrimitive(name, PrimitiveType.Cube, Vector3.zero, size, color);
+            GameObject pf = prefabRef;
+#if UNITY_EDITOR
+            if (pf == null && !string.IsNullOrEmpty(editorFallbackPath))
+                pf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(editorFallbackPath);
+#endif
+            if (pf != null)
+            {
+                GameObject go = UnityEngine.Object.Instantiate(pf, parent, false);
+                go.name = name;
+                go.transform.localPosition = Vector3.zero;
+                go.transform.localRotation = Quaternion.identity;
+                var cols = go.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < cols.Length; i++) UnityEngine.Object.Destroy(cols[i]);
+                var rends = go.GetComponentsInChildren<Renderer>(true);
+                Bounds bb = default;
+                bool hasB = false;
+                for (int i = 0; i < rends.Length; i++)
+                {
+                    if (rends[i] == null) continue;
+                    rends[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if (!hasB) { bb = rends[i].bounds; hasB = true; }
+                    else bb.Encapsulate(rends[i].bounds);
+                }
+                if (hasB)
+                {
+                    float maxDim = Mathf.Max(bb.size.x, Mathf.Max(bb.size.y, bb.size.z));
+                    if (maxDim > 0.05f) go.transform.localScale *= (targetLen / maxDim);
+                }
+                return go;
+            }
+            Transform t = _gm.V10SpawnPrimitive(name, PrimitiveType.Cube, Vector3.zero, fallbackSize, color);
             if (t == null) return null;
             t.SetParent(parent, false);
             t.localPosition = Vector3.zero;
@@ -790,7 +1075,17 @@ namespace CozyMowRanch
         private void FillV103Save(RanchV10SaveData save)
         {
             if (save == null) return;
-            save.version = 1030;
+            save.version = 1060;
+            save.workshops = new V10WorkshopSave[_v103Workshops.Count];
+            for (int i = 0; i < _v103Workshops.Count; i++)
+            {
+                var ws = _v103Workshops[i];
+                save.workshops[i] = new V10WorkshopSave
+                {
+                    key = ws.machineKey, inputs = (int[])ws.inputs.Clone(),
+                    activeRecipe = ws.activeRecipeIdx, timer = ws.timer
+                };
+            }
             save.cargoOrdersCompleted = _cargoOrdersCompleted;
             save.boatVoyagesCompleted = _boatVoyagesCompleted;
             save.trainVoyagesCompleted = _trainVoyagesCompleted;

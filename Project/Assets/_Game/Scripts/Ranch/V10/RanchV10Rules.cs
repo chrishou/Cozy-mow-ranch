@@ -49,7 +49,15 @@ namespace CozyMowRanch
         Rope = 32,
         FineCloth = 33,
         BerryJam = 34,
-        SunflowerOil = 35
+        SunflowerOil = 35,
+
+        // --- V10.4 开荒野草与干草捆 ---
+        WildGrass = 36,
+        HayBale = 37,
+
+        // --- V10.5 番茄与番茄汁 ---
+        Tomato = 38,
+        TomatoJuice = 39
     }
 
     public enum RanchV10Tool
@@ -97,26 +105,36 @@ namespace CozyMowRanch
 
     public static class RanchV10Rules
     {
-        public const int ResourceCount = 36;
+        public const int ResourceCount = 40;
         public const int CropPlotCount = 9;
         public const int PlotGroupCount = 7;
         public const int PlotsPerGroup = 3;
         public const int PalletCount = 18;
-        public const int ShelfCount = 6;
+        public const int ShelfCount = 3;
         public const int BarnCapacity = 480;
+
+        /// <summary>木头（松木/硬木）与石头直接保留在主角身上，绝不占用背包格子。</summary>
+        public static bool IsSlotFreeCarryMaterial(int resource)
+        {
+            return resource == (int)RanchV10Resource.Log
+                || resource == (int)RanchV10Resource.Hardwood
+                || resource == (int)RanchV10Resource.Stone;
+        }
 
         public static readonly string[] ResourceNames =
         {
             "小麦", "木板", "鸡蛋", "蛋糕", "牧草", "羊毛", "毛衣", "苜蓿", "牛奶", "芝士", "苹果", "松木原木", "石块", "谷仓缓冲",
             "棉花", "向日葵", "芦苇", "硬木原木", "竹子", "松脂", "野生浆果", "柑橘", "铜铁矿", "煤矿", "红粘土", "淡水鱼", "蜂蜜", "蜂蜡",
-            "红砖", "陶罐", "铁锭", "烤鱼", "船用缆绳", "高级布匹", "蜂蜜果酱", "黄金葵花油"
+            "红砖", "陶罐", "铁锭", "烤鱼", "船用缆绳", "高级布匹", "蜂蜜果酱", "黄金葵花油",
+            "野草", "干草捆", "番茄", "番茄汁"
         };
 
         public static readonly string[] ResourceIcons =
         {
             "🌾", "🪵", "🥚", "🍰", "🌿", "☁️", "🧶", "🌱", "🥛", "🧀", "🍎", "🪵", "🪨", "🏚️",
             "☁️", "🌻", "🌾", "🪵", "🎋", "🟠", "🫐", "🍊", "⛏️", "⚫", "🧱", "🐟", "🍯", "🕯️",
-            "🧱", "🏺", "🔩", "🐟", "🪢", "🧵", "🍓", "🌻"
+            "🧱", "🏺", "🔩", "🐟", "🪢", "🧵", "🍓", "🌻",
+            "🌿", "🟨", "🍅", "🧃"
         };
 
         public static readonly Color[] ResourceColors =
@@ -140,7 +158,11 @@ namespace CozyMowRanch
             new Color(0.78f, 0.30f, 0.20f), new Color(0.80f, 0.48f, 0.30f),
             new Color(0.68f, 0.72f, 0.78f), new Color(0.86f, 0.52f, 0.24f),
             new Color(0.78f, 0.65f, 0.42f), new Color(0.86f, 0.72f, 0.90f),
-            new Color(0.86f, 0.24f, 0.42f), new Color(0.98f, 0.78f, 0.18f)
+            new Color(0.86f, 0.24f, 0.42f), new Color(0.98f, 0.78f, 0.18f),
+            // 36..37 V10.4 Wilderness Grass & HayBale
+            new Color(0.42f, 0.78f, 0.28f), new Color(0.94f, 0.78f, 0.26f),
+            // 38..39 V10.5 Tomato & TomatoJuice
+            new Color(0.94f, 0.22f, 0.16f), new Color(0.88f, 0.14f, 0.18f)
         };
 
         public static readonly string[] CropGroupNames = { "Wheat", "Clover", "Alfalfa", "Apple", "Chicken", "Sheep", "Cow" };
@@ -315,29 +337,34 @@ namespace CozyMowRanch
                 case RanchV10Resource.CopperIron: return 15;
                 case RanchV10Resource.Coal: return 15;
                 case RanchV10Resource.RedClay: return 10;
+                case RanchV10Resource.WildGrass: return 3;
+                case RanchV10Resource.HayBale: return 18;
+                case RanchV10Resource.Tomato: return 12;
+                case RanchV10Resource.TomatoJuice: return 36;
                 default: return 0;
             }
         }
 
-        public static int ToolMaxLevel(RanchV10Tool tool) => tool == RanchV10Tool.Axe ? 3 : 4;
+        public static int ToolMaxLevel(RanchV10Tool tool) => 4;
 
         public static RanchV10Recipe GetToolUpgradeRecipe(RanchV10Tool tool, int currentLevel)
         {
             int next = Mathf.Clamp(currentLevel + 1, 2, ToolMaxLevel(tool));
             if (tool == RanchV10Tool.Mower)
             {
-                if (next == 2) return new RanchV10Recipe().Set(90, (int)RanchV10Resource.Plank, 4);
-                if (next == 3) return new RanchV10Recipe().Set(260, (int)RanchV10Resource.Plank, 10, (int)RanchV10Resource.IronIngot, 4);
-                return new RanchV10Recipe().Set(650, (int)RanchV10Resource.Plank, 20, (int)RanchV10Resource.IronIngot, 12);
+                if (next == 2) return new RanchV10Recipe().Set(80, (int)RanchV10Resource.TomatoJuice, 3);
+                if (next == 3) return new RanchV10Recipe().Set(220, (int)RanchV10Resource.TomatoJuice, 6);
+                return new RanchV10Recipe().Set(520, (int)RanchV10Resource.TomatoJuice, 12);
             }
             if (tool == RanchV10Tool.Pick)
             {
-                if (next == 2) return new RanchV10Recipe().Set(70, (int)RanchV10Resource.Stone, 4);
+                if (next == 2) return new RanchV10Recipe().Set(70, (int)RanchV10Resource.Log, 4, (int)RanchV10Resource.Stone, 6);
                 if (next == 3) return new RanchV10Recipe().Set(220, (int)RanchV10Resource.Plank, 8, (int)RanchV10Resource.IronIngot, 6);
                 return new RanchV10Recipe().Set(540, (int)RanchV10Resource.Plank, 18, (int)RanchV10Resource.IronIngot, 14);
             }
-            if (next == 2) return new RanchV10Recipe().Set(80, (int)RanchV10Resource.Plank, 4, (int)RanchV10Resource.Stone, 4);
-            return new RanchV10Recipe().Set(320, (int)RanchV10Resource.Plank, 12, (int)RanchV10Resource.IronIngot, 8);
+            if (next == 2) return new RanchV10Recipe().Set(80, (int)RanchV10Resource.Log, 6, (int)RanchV10Resource.Stone, 6);
+            if (next == 3) return new RanchV10Recipe().Set(320, (int)RanchV10Resource.Plank, 12, (int)RanchV10Resource.IronIngot, 8);
+            return new RanchV10Recipe().Set(580, (int)RanchV10Resource.Plank, 18, (int)RanchV10Resource.IronIngot, 12);
         }
 
         public static int RequiredToolLevel(string groupName, int subplotIndex)
@@ -354,33 +381,29 @@ namespace CozyMowRanch
         {
             var list = new List<RanchV10ConstructionDefinition>(16)
             {
-                Def("bakery", "食品综合坊 (烘焙)", "Pad_Machine_Bakery", 25f,
-                    new RanchV10Recipe().Set(180, (int)RanchV10Resource.Plank, 10)),
+                Def("bakery", "食品综合坊 (烘焙)", "Pad_Machine_Bakery", 15f,
+                    new RanchV10Recipe().Set(180, (int)RanchV10Resource.Plank, 8, (int)RanchV10Resource.Wheat, 8, (int)RanchV10Resource.Egg, 6)),
                 Def("loom", "露天纺织坊", "Pad_Machine_Loom", 45f,
-                    new RanchV10Recipe().Set(380, (int)RanchV10Resource.Plank, 15, (int)RanchV10Resource.RedBrick, 10), "Step3"),
-                Def("cheese", "露天芝士坊", "Pad_Machine_Cheese", 45f,
-                    new RanchV10Recipe().Set(420, (int)RanchV10Resource.Plank, 18, (int)RanchV10Resource.RedBrick, 12), "Step3"),
-                Def("canteen_1", "员工食堂 Lv.1", "Pad_Canteen", 30f,
-                    new RanchV10Recipe().Set(120, (int)RanchV10Resource.Plank, 8)),
-                Def("canteen_2", "员工食堂 Lv.2", "Pad_Canteen", 180f,
-                    new RanchV10Recipe().Set(380, (int)RanchV10Resource.Plank, 15, (int)RanchV10Resource.RedBrick, 10,
-                        (int)RanchV10Resource.Cake, 8)),
-                Def("canteen_3", "员工食堂 Lv.3", "Pad_Canteen", 360f,
-                    new RanchV10Recipe().Set(1200, (int)RanchV10Resource.Plank, 30, (int)RanchV10Resource.RedBrick, 20,
-                        (int)RanchV10Resource.Sweater, 12)),
-                Def("canteen_4", "员工食堂 Lv.4", "Pad_Canteen", 720f,
+                    new RanchV10Recipe().Set(380, (int)RanchV10Resource.Plank, 15, (int)RanchV10Resource.RedBrick, 8, (int)RanchV10Resource.GrilledFish, 4), "Step3"),
+                Def("cheese", "露天芝士坊", "Pad_Machine_Cheese", 60f,
+                    new RanchV10Recipe().Set(420, (int)RanchV10Resource.Plank, 18, (int)RanchV10Resource.RedBrick, 10, (int)RanchV10Resource.Sweater, 4), "Step3"),
+                Def("canteen_1", "员工食堂 Lv.1", "Pad_Canteen", 10f,
+                    new RanchV10Recipe().Set(120, (int)RanchV10Resource.Plank, 6, (int)RanchV10Resource.Egg, 4)),
+                Def("canteen_2", "员工食堂 Lv.2", "Pad_Canteen", 60f,
+                    new RanchV10Recipe().Set(380, (int)RanchV10Resource.Plank, 15, (int)RanchV10Resource.RedBrick, 8,
+                        (int)RanchV10Resource.Cake, 6)),
+                Def("canteen_3", "员工食堂 Lv.3", "Pad_Canteen", 180f,
+                    new RanchV10Recipe().Set(1200, (int)RanchV10Resource.Plank, 28, (int)RanchV10Resource.RedBrick, 18,
+                        (int)RanchV10Resource.Sweater, 10)),
+                Def("canteen_4", "员工食堂 Lv.4", "Pad_Canteen", 480f,
                     new RanchV10Recipe().Set(3500, (int)RanchV10Resource.Hardwood, 45, (int)RanchV10Resource.RedBrick, 35,
-                        (int)RanchV10Resource.Cheese, 15, (int)RanchV10Resource.Apple, 20)),
-                Def("bridge_left", "1号左跨河木桥", "Pad_Bridge_Left", 1200f,
-                    new RanchV10Recipe().Set(350, (int)RanchV10Resource.Plank, 15, (int)RanchV10Resource.RedBrick, 10)),
-                Def("bridge_right", "2号右跨河木桥", "Pad_Bridge_Right", 1800f,
-                    new RanchV10Recipe().Set(800, (int)RanchV10Resource.Plank, 25, (int)RanchV10Resource.RedBrick, 20, (int)RanchV10Resource.IronIngot, 12)),
-                Def("shelf_5", "水果货架", "Pad_Shelf_5", 120f,
-                    new RanchV10Recipe().Set(600, (int)RanchV10Resource.Plank, 16, (int)RanchV10Resource.Apple, 10), "Step3"),
-                Def("shelf_6", "牧场特产货架", "Pad_Shelf_6", 180f,
-                    new RanchV10Recipe().Set(900, (int)RanchV10Resource.Plank, 22, (int)RanchV10Resource.Cheese, 6), "Step4A"),
-                Def("barn", "西北红谷仓", "Pad_Barn", 2700f,
-                    new RanchV10Recipe().Set(650, (int)RanchV10Resource.Plank, 25, (int)RanchV10Resource.RedBrick, 18, (int)RanchV10Resource.IronIngot, 10), "Step4B")
+                        (int)RanchV10Resource.Cheese, 12, (int)RanchV10Resource.Apple, 16)),
+                Def("bridge_left", "1号左跨河木桥", "Pad_Bridge_Left", 60f,
+                    new RanchV10Recipe().Set(350, (int)RanchV10Resource.Plank, 15, (int)RanchV10Resource.RedBrick, 8, (int)RanchV10Resource.Cake, 6)),
+                Def("bridge_right", "2号右跨河木桥", "Pad_Bridge_Right", 180f,
+                    new RanchV10Recipe().Set(800, (int)RanchV10Resource.Plank, 24, (int)RanchV10Resource.RedBrick, 18, (int)RanchV10Resource.IronIngot, 10, (int)RanchV10Resource.Sweater, 5)),
+                Def("barn", "西北红谷仓", "Pad_Barn", 120f,
+                    new RanchV10Recipe().Set(650, (int)RanchV10Resource.Plank, 22, (int)RanchV10Resource.RedBrick, 14, (int)RanchV10Resource.IronIngot, 8, (int)RanchV10Resource.Sweater, 4), "Step4B")
             };
             return list.ToArray();
         }

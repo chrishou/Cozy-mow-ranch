@@ -800,6 +800,7 @@ namespace CozyMowRanch
         // ---- Save / Load Serialization ----
         public RanchSaveData BuildSaveData()
         {
+            if (_v10Started) _v10?.SettlePendingTransfers();
             var d = new RanchSaveData
             {
                 dayCount = DayCount, dayTime = DayTime, settledToday = SettledToday,
@@ -3009,9 +3010,9 @@ namespace CozyMowRanch
         private void EnsureBackCrateStackVisual()
         {
             if (_backCrateStackRoot != null || bindings == null || bindings.playerBackDrawerRoot == null) return;
-            // 外移背后木箱并加宽加长箱体（避免穿模到人物背部，并给 2×2 商品留足呼吸间距）
+            // 背后木箱紧贴人物中背部 (y=0.56, z=-0.36)，既不穿背也不向后浮空过远
             Transform crateRoot = bindings.playerBackDrawerRoot;
-            crateRoot.localPosition = new Vector3(0f, 0.58f, -0.52f);
+            crateRoot.localPosition = new Vector3(0f, 0.56f, -0.36f);
             Transform wallBase = crateRoot.Find("DrawerBase");
             if (wallBase != null) { wallBase.localPosition = Vector3.zero; wallBase.localScale = new Vector3(0.76f, 0.06f, 0.52f); }
             Transform wallL = crateRoot.Find("DrawerWallL");
@@ -6031,7 +6032,13 @@ namespace CozyMowRanch
         private Material GetGuaranteedBlobShadowMaterial()
         {
             if (bindings != null && bindings.matBlobShadow != null && bindings.matBlobShadow.shader != null)
-                return bindings.matBlobShadow;
+            {
+                Texture tex = bindings.matBlobShadow.HasProperty("_BaseMap")
+                    ? bindings.matBlobShadow.GetTexture("_BaseMap")
+                    : (bindings.matBlobShadow.HasProperty("_MainTex") ? bindings.matBlobShadow.GetTexture("_MainTex") : null);
+                if (tex != null && tex.name.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return bindings.matBlobShadow;
+            }
             if (_fallbackBlobShadowMat != null) return _fallbackBlobShadowMat;
 
             // Soft feathered radial oval shadow texture (zero hole, crisp dark slate-blue tint, 1 DrawCall instanced!)
@@ -6243,7 +6250,7 @@ namespace CozyMowRanch
             EnsureWorkshopMachineColliders();
             EnsureChickenPenBoxesWalkableOnce();
             SyncItemDropZones();
-            UpdatePixelClouds(Time.deltaTime);
+            if (_v10 == null) UpdatePixelClouds(Time.deltaTime);
         }
 
         private bool _chickenBoxesCleanedOnce;

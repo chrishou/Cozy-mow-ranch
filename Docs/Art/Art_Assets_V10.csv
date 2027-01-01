@@ -1,29 +1,117 @@
-资产类别,资产/Prefab命名,对应场景节点/用途,归属材质/图集,资源性质与制作状态,后续替换与备注
-核心建筑,E03_ShopShell (复用正式Meshy),南岸中轴紧凑农场商店棚（(0,-21.5)，11.0×6.0×3.7m，4+2固定架，南侧留纯草地）,Mat_Stage1_E03_ShopShell,✅ 正式Meshy生成资产已复用,实机截图验证红白条纹敞开面正朝南（2200 Tris，Layer 0，配2×正式 PF_E14_VeggieCrate）
-核心建筑,PF_E09_StarArch (复用正式资产),北岸顶中原木五星牌坊（(0,+25.5)，5.2×4.8m，第二关暂代出口）,MAT_E09_StarArch,✅ 正式生成资产已复用,已替换原临时 PF_V10_Stage2Arch（384 Tris，替代原东北风车传送阵）
-清障与交互,H02_CashBundle ×6 (复用正式Meshy),商店右侧翠绿收钱区绿钞堆（Zone_Cash_Shop (+7.2,-23.0)，2.4×2.4m翠绿框）,Mat_Stage1_H02_CashBundle,✅ 正式Meshy生成资产已复用,6叠绿钞错落排布于翠绿地框内（320 Tris/捆，严禁金币）
-动物与畜栏,PF_B09_WaterTrough ×3 (复用正式Meshy),鸡/羊/牛栏饮水槽（鸡0.85× / 羊牛1.15×）,Mat_Stage1_B09_WaterTrough,✅ 正式Meshy生成资产已复用,100 Tris/件，置于三座畜栏左上角可见位
-动物与畜栏,PF_B08_ThatchAwning ×3 (复用正式Meshy),鸡/羊/牛栏 Lv.3 扩建茅草遮阳棚,Mat_Stage1_B08_ThatchAwning,✅ 正式Meshy生成资产已复用,256 Tris/件，挂入 SubPlot_Chicken/Sheep/Cow_3（初始隐藏）
-作物与可割草,09_GrassField_Instanced (原版V9/V10可割草系统),Wheat/Clover/Alfalfa三大作物田动态可割草簇,Mat_Stage1_GrassInstanced,✅ 原版GPU实例化可割草系统已恢复,已将 economy_v9.json 预览区域对齐至新56m作物田内（彻底清除道路/桥面错刷草），运行态由 InitializeV10 接管
-动物与畜栏,Farm Life/Fence_3 (复用工程现成白色围栏),鸡栏 (+15.5,-19.5，7.5×6.5m) 单层正交白色外圈围栏,Mat_S1_AwningCream (CozyLowPolyToon),✅ 工程现成模型已复用,单层干净外圈无内部隔断，西侧留入口门洞，暖阳奶油白
-动物与畜栏,CartoonTown/Fence_Field (复用工程现成原木围栏),羊栏 (-8.5,+18.5) / 牛栏 (+18.0,+18.5) 单层原木外圈围栏（7.5×6.5m）,CartoonTown/Colors (CozyLowPolyToon),✅ 工程现成模型已复用,单层干净外圈无内部隔断，yaw=180°门洞正朝南对准喂食圈
-作物与外扩,CartoonTown/Tree_Fruits_Apples (复用工程现成苹果树),东岸苹果林（(+19.5,+6.0)，9.0×4.6m，6棵4.15m高苹果树）,CartoonTown/Colors+GlossyColors (CozyLowPolyToon),✅ 工程现成模型已复用,6棵2×3排布（1102 Tris/棵），与1.8m主角尺度统一
-周边林带,CartoonTown/PineTree_Bright (复用工程现成松树),西侧伐木松林（(-25.2,-10.0)，6棵4.0–4.5m松树）,CartoonTown/Colors (CozyLowPolyToon),✅ 工程现成模型已复用,可玩区西侧伐木松林（298 Tris/棵×6）
-核心建筑,Farm Life/Well (复用工程现成许愿井),食堂右侧许愿井（(+8.5,-11.0)，2.6×2.6m）,Mat_S1_FenceCaramel+Pebble+Cream (CozyLowPolyToon),✅ 工程现成模型已复用,已校准至1.8m主角尺度（964 Tris，暖木浅石明快配色）
-清障与交互,CartoonTown/StonesX2 (复用工程现成灰石堆),外扩荒地、双桥头及东西河口巨石遮挡,CartoonTown/Colors (CozyLowPolyToon),✅ 工程现成模型已复用,60 Tris/组，用于荒地清障及 X=±28.5..±36.8 河口自然封口
-核心建筑,PF_V10_Canteen_Lv1,员工食堂 Lv.1（(0,-10.5)，0°朝南，6.0×4.5×3.6m）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图 ArtSource/MeshyRefs/Batch_V10/V10_Canteen_Lv1_3View.jpg；待Meshy Multi-View替换
-核心建筑,PF_V10_Canteen_Lv2,员工食堂 Lv.2（帆布遮阳石板小棚，6.8×5.1m）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图；初始隐藏；待Meshy Multi-View替换
-核心建筑,PF_V10_Canteen_Lv3,员工食堂 Lv.3（藤蔓花架露台食堂，7.8×6.0m）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图；初始隐藏；待Meshy Multi-View替换
-核心建筑,PF_V10_Canteen_Lv4,员工食堂 Lv.4（暖阳红瓦天窗花园餐厅，9.0×6.5×4.8m）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,已输出三视图；初始隐藏；待Meshy Multi-View替换
-核心建筑,PF_V10_Blacksmith,南岸露天铁匠铺（(-10.5,-10.0)，4.5×4.0m，熔炉+铁砧+工具架）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,待出三视图走Meshy Multi-View替换
-核心建筑,PF_V10_Sawmill,南岸西侧露天锯木台（(-20.0,-10.0)，4.5×4.0m，含Pivot_SawBlade）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,含旋转子网格 Pivot_SawBlade；待Meshy Multi-View拆件替换
-核心建筑,PF_V10_Waterwheel,中央溪流水车（(+5.2,-1.8)，yaw=0°，直径3.6m×厚0.9m）,Mat_Stage1_V10_LandmarkAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,竖直东西向切入水面，Pivot_Wheel严格绕世界Z轴顺流匀速旋转；待Meshy Multi-View替换
-地形与水体,PF_V10_WoodBridge,1号左桥(-11,0) / 2号右桥(+11,0)（宽4.8m×跨度6.4m）,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,双桥下留空碰撞体通行（≥1.2m净宽）；待Meshy Multi-View替换
-地形与水体,PF_V10_CreekBanks,直线东西向中央溪流双岸砂石过渡带（X∈[-36,+36]）,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（地形过渡占位）,两端X=±28.5..±36.8已由巨石与松树自然封口遮挡，零切边露馅
-作物与外扩,PF_V10_Crop_Wheat / Clover / Alfalfa,三大作物田齐腰贴地作物簇（0.76–0.92m，3.5×4.0m/块）,Mat_Stage1_V10_EnvAtlas,⚠️ 风格化作物簇占位（协同原版可割草）,金黄#F5C542 / 亮翠绿#52C41A / 绿叶紫花#A855F7，Y=0.012严格贴地归属PlotGroup
-清障与交互,PF_V10_Pallet,12处员工输出木托盘（Slot_Pallet_*，1.6×1.6m）,Mat_Stage1_V10_EnvAtlas,⚠️ 临时资源（Blender临时占位，待Meshy替换）,严格按GDD 12处坐标放置；待Meshy Single-View正式E11替换
-外围缓冲,PF_V10_PineTree / PF_V10_WildBush,76.0m×76.0m外围森林缓冲松树(84面)与荒地灌木(52面),Mat_Stage1_V10_EnvAtlas,⚠️ 远景缓冲低模占位,兼顾76m森林围合氛围与WebGL ≤100k面数红线（99,368 Tris）
-交互地贴,PF_V10_PadRing / SlotFrame / CashZone,纯白空心互动圆环(直径2.2m含进度填充层)/1.6m蓝框/2.4m翠绿框,Mat_Stage1_V10_EnvAtlas,✅ 极简功能地贴框（铁律5豁免Meshy）,全部贴地Y=0.03防Z-fighting，对标参考视频纯白空心圆环
-贴图与着色器,T_Map_MacroAlbedo_V10.png,V10.0 56m可玩区+76m缓冲带手绘地表贴图（2048×2048）,Mat_S1_DynamicGround,✅ 正式2D手绘地表（铁律5禁Meshy）,商店南侧4m纯草地无马路，外缘平滑过渡至OuterMeadowSkirt无接缝
-贴图与着色器,CozyRanch_CreekWater.shader + V10_CreekWater.fbx,中央东西向动态流动水体（宽5.0m，X∈[-36,+36]）,Mat_V10_CreekWater,✅ 正式程序化流水水体（铁律5无需Meshy）,URP Mobile Forward / WebGL 2.0 单DC流动水体（384 Tris）
-已废弃临时件,PF_V10_ShopShelter / Stage2Arch / WishingWell / AppleTree / FenceSeg_White / WildRockCluster,旧批临时占位件,已停用,🗑️ 已全部替换废弃（不再实例化）,均已替换为工程现成 Meshy / Farm Life / CartoonTown 资产
+﻿资产类别,资产/Prefab命名,对应场景节点/用途,归属材质/图集,资源性质与制作状态,后续替换与备注
+主角,01_BaseCharacter_Rigged.fbx,步行主角与全体 NPC 母体,CozyLowPolyToon,已接入,以身体网格和世界缩放校验比例
+主角,01_BaseCharacter_Textured_Albedo,皮肤与背带裤底色,角色基础贴图,已接入,NPC 通过属性块调色
+动作,AC_PlayerFoot.controller,待机、行走与跑动,Humanoid 共用骨架,已接入,检验脚底接地和转向
+动作,CozyMeshyPlayerMotion.Farm.cs,割草、敲石、砍树、播种、浇水、投喂,上身叠加动作,已接入,检查手腕、工具和负重背篓
+动作,StarterArt.Tool,农具随作业动作切换,共享顶点色,程序生成,FarmArt.cs 按动作生成
+人物材质,CozyLowPolyToon.shader,NPC 服装、发色、肤色,Town denim,已接入,检查 _TOWN_OUTFIT 变体
+人物材质,Hat_* / Accessory_*,头部和胸背挂件,Town accessories,程序生成,按 Look 缓存网格
+顾客,Look.Uncle,大叔 · 深绿帽、双撇胡,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Schoolboy,红帽男孩 · 红帽、黄色小背包,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Granny,银发奶奶 · 发髻、圆眼镜、领巾,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Pigtails,双马尾女孩 · 双发束、黄色发饰,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Baker,面包师 · 高白帽、面包围裙,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Fisher,渔夫 · 黄色桶帽、蓝帽带,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Florist,花农 · 花草帽、花束挎包,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Grandpa,爷爷 · 银发、眼镜、白胡子,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Scout,小童军 · 绿绒帽、背包,Town denim / accessories,已接入,双列去重，VIP 同体型
+顾客,Look.Painter,画家 · 红色贝雷帽,Town denim / accessories,已接入,双列去重，VIP 同体型
+常驻,Look.Smith,镰刀大师 · 护目镜、皮围裙、工具,Town denim / accessories,已接入,"升级点 (−7.2, −37)"
+常驻,Look.Tomato,番茄助手 · 番茄帽、双辫、蝴蝶结,Town denim / accessories,已接入,"营救点 (7.5, −34)"
+雇员,Look.Wheat,麦穗雇员 · 麦穗帽、挎包,Town denim / accessories,已接入,入职顺序 1，调岗保留外观
+雇员,Look.Meadow,草甸雇员 · 绿帽、马尾、挎包,Town denim / accessories,已接入,入职顺序 2，调岗保留外观
+雇员,Look.Clover,花束雇员 · 紫帽、花束,Town denim / accessories,已接入,入职顺序 3，调岗保留外观
+雇员,Look.Honeybee,蜜蜂雇员 · 蜜蜂帽,Town denim / accessories,已接入,入职顺序 4，调岗保留外观
+雇员,Look.Rancher,牧场雇员 · 牛仔帽、红领巾,Town denim / accessories,已接入,入职顺序 5，调岗保留外观
+雇员,Look.Berry,莓果雇员 · 双髻、莓果帽,Town denim / accessories,已接入,入职顺序 6，调岗保留外观
+雇员,Look.Orchard,果园雇员 · 绿帽、花挎包,Town denim / accessories,已接入,入职顺序 7，调岗保留外观
+雇员,Look.Mill,磨坊雇员 · 蓝针织帽、眼镜,Town denim / accessories,已接入,入职顺序 8，调岗保留外观
+起步生产,StarterArt.Grass,"首簇野草 (−3.1, −41.6)",共享顶点色,程序生成,检查割后消隐和再生
+起步生产,StarterArt.Workshop(false),"干草打包机 (−11, −43)",共享顶点色,程序生成,两份野草打一捆
+起步生产,StarterArt.Workshop(true),"榨汁机 (−2, −30)",共享顶点色,程序生成,两果一杯，检查出料位置
+起步生产,StarterArt.Handle,榨汁机摇柄,共享顶点色,程序生成,检查转轴和加速反馈
+起步生产,StarterArt.Grinder,镰刀大师的磨刀台,共享顶点色,程序生成,保留交互区与手部空间
+起步生产,StarterArt.Outcrop,田地清障石块,共享顶点色,程序生成,按工具等级辨识
+起步生产,V10_TomatoField,番茄支架、叶片及挂果,TomatoLoop 分色,待精修,近景检查叶片、果蒂和重复感
+起步生产,StarterArt.Fruit / Pallet,落果、园丁托盘,共享顶点色,程序生成,满盘显示与真实数量分离
+起步生产,V10_RescueObstacles,园丁营救点的三处障碍,球体与方块分色,待精修,检查遮挡、碰撞与读档状态
+起步生产,V10_RealFeedTrough_*,鸡、羊、牛食槽,场景与运行时材质,待复核,逐栏核对投喂、低头进食
+动物,PF_Meshy_Chicken,02 阳光鸡栏,预制体材质,工程已有,鸡栏完工后显示
+动物,PF_Meshy_Sheep,10 北岸西牧场,预制体材质,工程已有,核对剪毛与产出
+动物,PF_Meshy_Cow,14 北岸东牧场,预制体材质,工程已有,核对喂食和牛奶产出
+建筑细节,RanchV10System.Farmyard.cs,02 鸡栏、04 员工食堂,顶点色装饰,程序生成,随建筑开放显示
+集市,Shop_Pavilion,01 南岸集市棚,场景材质,场景节点,检查雨棚和队首遮挡
+集市,ShopShelf_* / CashierCounter,上架、交易、收款,场景材质,场景节点,核对热销标签和账款
+集市,Shop_Queue_Origin,双队排队原点,顾客需求气泡,场景节点,每列四人，核对头顶空间
+工坊,Workshop_Bakery,05 食品综合坊,场景材质,场景节点,蛋糕和烤鱼共用工坊
+工坊,Workshop_Loom,10 纺织坊,场景材质,场景节点,毛衣和高级布匹
+工坊,ConstructionSite_Cheese,14 芝士坊施工点,场景材质,场景节点,核对施工前后切换
+枢纽,TrainStation_Building,19 北境火车站,场景材质,场景节点,与列车和装车台一起检查
+地表,CozyRanch_DynamicGround.shader,道路、草地、河岸过渡,动态地表,已接入,检查旧河床遮罩边缘
+地表,CropTuftMesh.cs,麦穗、牧草、苜蓿,GrassInstancedURP,程序生成,按作物批量绘制
+地表,RanchMeadow.cs,花草、地景、接触影,MeadowDetails,程序生成,分开绘制植被与影子
+地表,RanchMeadow.Village.cs,松树树冠、村落和果园,共享地景材质,程序生成,检查建筑入口和道路留白
+水岸,RanchMeadow.Water.cs,河岸线、柳树、水生植物,MeadowDetails,程序生成,桥口收窄，岸线对齐碰撞
+水岸,Pond_0,"西南池 (−25.8, −35.6)",CozyRanch_CreekWater,程序生成,池边绕行与深水阻挡
+水岸,Pond_1,"南岸小池 (5.2, −27.6)",CozyRanch_CreekWater,程序生成,保留榨汁机至鸡栏动线
+水岸,Pond_2,"东北池 (35, 26.5)",CozyRanch_CreekWater,程序生成,检查东牧场与树影
+水岸,CozyRanch_CreekWater.shader,河水与池水的浅滩和波纹,Creek_Water 共享材质,已接入,检查桥口与岸边泡沫
+水岸,FarmReflection.shader,水面岸景倒影,运行时共享材质,已接入,低端机确认透明绘制成本
+天空,RanchSky.hlsl,天空、水面共用云层,_RanchSky,已接入,核对云层位置与昼夜颜色
+天空,FarmClouds.shader,上空云层,运行时共享材质,已接入,移动镜头观察云影
+枢纽,Boat_Animated,16 码头船只,Mat_V10_3_Sailboat_Meshy,场景节点,检查停泊和水线
+枢纽,Train_Animated,19 火车,Mat_V10_3_SteamTrain_Meshy,场景节点,检查车轮和轨面
+界面,BuildV10OptionBHUD,竖屏主界面,UGUI 方案 B,已接入,顶部胶囊、底部操作区
+界面,UpdateV10QuestCard,任务卡、首轮引导,UGUI 方案 B,已接入,与脚下箭头目标一致
+界面,UpdateV10WorldBadges,商品需求、数量与状态,UGUI 世界投影,已接入,两队满员不挡帽顶和摊位
+界面,BuildV10BlacksmithModal,工具升级,UGUI 方案 B,已接入,确认材料不足时的反馈
+界面,BuildV10CanteenModal,雇员、食堂升级,UGUI 方案 B,已接入,检查满编、调岗和滚动
+界面,BuildV10ConstructionModal,施工区投料,UGUI 方案 B,已接入,材料行换行和倒计时
+界面,BuildV10BarnModal,谷仓库存,UGUI 方案 B,已接入,检查大数字和空库存
+特效,PlayGrassGoldenSparkle,割草亮点,RanchVfxController,工程已有,核对低配粒子量
+特效,PlayCashPop,收款跳动,RanchVfxController,工程已有,与到账时刻对齐
+特效,PlayProduceSparkle,产物闪光,RanchVfxController,工程已有,检查掉落物可读性
+特效,PlayUpgradeBurst,升级反馈,RanchVfxController,工程已有,核对触发时机
+天空,RanchAtmosphereFx.cs,昼夜变化与大气参数,全局着色参数,已接入,核对白天、黄昏和夜间
+预制体,PF_V10_Blacksmith,05 铁匠铺,Mat_V10_Blacksmith_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Canteen_Lv1,04 一级食堂,Mat_V10_Canteen_Lv1_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Canteen_Lv2,04 二级食堂,Mat_V10_Canteen_Lv2_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Canteen_Lv3,04 三级食堂,Mat_V10_Canteen_Lv3_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Canteen_Lv4,04 四级食堂,Mat_V10_Canteen_Lv4_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_CashZone,01 收银区,预制体材质,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Crop_Alfalfa,14 苜蓿田,预制体材质,场景引用,运行时由作物网格绘制
+预制体,PF_V10_Crop_Clover,10 牧草田,预制体材质,场景引用,运行时由作物网格绘制
+预制体,PF_V10_Crop_Wheat,南岸小麦田,预制体材质,场景引用,运行时由作物网格绘制
+预制体,PF_V10_FenceSeg_Wood,木质围栏,预制体材质,场景引用,主场景有 GUID 引用
+预制体,PF_V10_PadRing,交互圈,预制体材质,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Pallet,堆货托盘,Mat_V10_Pallet_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_PineTree,松树,预制体材质,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Sawmill,03 露天锯木台,Mat_V10_Sawmill_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_SlotFrame,货位框,预制体材质,场景引用,主场景有 GUID 引用
+预制体,PF_V10_Waterwheel,水车,Mat_V10_Waterwheel_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_WildBush,灌木,预制体材质,场景引用,主场景有 GUID 引用
+预制体,PF_V10_WildRockCluster,岩石簇,预制体材质,场景引用,主场景有 GUID 引用
+预制体,PF_V10_WoodBridge,08、13 跨河木桥,Mat_V10_WoodBridge_Meshy,场景引用,主场景有 GUID 引用
+预制体,PF_V10_3_BambooCluster,12 竹林,Mat_V10_3_BambooCluster_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_BeehiveCluster,15 蜂箱群,Mat_V10_3_BeehiveCluster_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_BerryBush,12 浆果丛,Mat_V10_3_BerryBush_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_BoatPier,16 木码头,Mat_V10_3_BoatPier_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_BrickKiln,07 红砖陶窑,Mat_V10_3_BrickKiln_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_BuildScaffold,施工脚手架,Mat_V10_3_BuildScaffold_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_CargoCart,09 货运马车,Mat_V10_3_CargoCart_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_CitrusOrchard,14 果园模型,Mat_V10_3_CitrusOrchard_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_CoalNode,06 煤矿,Mat_V10_3_CoalNode_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_CottonCluster,17 棉花,Mat_V10_3_CottonCluster_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_FishingDock,09 垂钓台,Mat_V10_3_FishingDock_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_HardwoodTree,12 硬木林,Mat_V10_3_HardwoodTree_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_HillMound,丘陵,预制体材质,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_HubLoader,枢纽装车台,Mat_V10_3_HubLoader_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_IronSmelter,07 炼铁熔炉,Mat_V10_3_IronSmelter_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_JamOilMill,18 果酱榨油坊,Mat_V10_3_JamOilMill_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_QuarryOreNode,06 采石场矿点,Mat_V10_3_QuarryOreNode_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_RedClayPit,06 红粘土坑,Mat_V10_3_RedClayPit_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_ReedCluster,15 芦苇,预制体材质,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_RopeWorkshop,15 绳索草编坊,Mat_V10_3_RopeWorkshop_Meshy,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_StoneEmbankment,石砌堤岸,预制体材质,工程已有,核对场景实例和最终替换版本
+预制体,PF_V10_3_SubwayEntrance,20 地铁站入口,Mat_V10_3_SubwayEntrance_Meshy,工程已有,远期预告
+预制体,PF_V10_3_SunflowerCluster,17 向日葵,Mat_V10_3_SunflowerCluster_Meshy,工程已有,核对场景实例和最终替换版本

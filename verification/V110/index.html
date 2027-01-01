@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暖阳小牧场 · 小镇人物图鉴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff9ea;color:#254936;font:16px/1.7 system-ui,"Microsoft Yahei",sans-serif}
+main{width:min(1110px,92%);margin:40px auto 70px}h1,h2,p{margin:0}h1{font-size:clamp(32px,4vw,50px);letter-spacing:.05em;line-height:1.45}
+h2{font-size:clamp(22px,3vw,32px)}small{color:#a64c24;font-weight:bold;letter-spacing:.12em}
+a{color:#35604a;text-underline-offset:4px}p{color:#61684c;margin:.55em 0 1em}img,video{display:block;width:100%;border-radius:16px}video{background:#1b3c31}.film{grid-template-columns:1fr 1.65fr;margin-bottom:24px}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:.6em;flex-wrap:wrap;margin-bottom:1.2em}
+section{margin-top:2em;padding-top:1.75em;border-top:1px solid #dcd8ba}
+button{font:inherit;font-weight:600;border:none;border-radius:22px;background:#ede7d2;color:#30543f;cursor:pointer;padding:7px 18px}
+button[aria-pressed=true]{color:white;background:#2c5b42}.stage{display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center}
+.compare{position:relative;overflow:hidden;border-radius:16px;--pos:53%}.compare:focus-within{outline:4px solid #dd762e}
+.old,.bar,input{position:absolute;inset:0}.old{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+input{width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}.bar{left:var(--pos);width:3px;background:white;pointer-events:none}
+.bar:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#234835;background:white;padding:0 9px;border-radius:30px}
+b{position:absolute;top:10px;background:#163d30de;color:white;border-radius:30px;padding:2px 13px;left:10px}b.new{left:auto;right:10px}
+@media(max-width:780px){.stage{display:block}.stage article{margin-bottom:24px}main{margin:24px auto}p{font-size:14px}}
+</style>
+<main>
+<header><div><small>暖阳小牧场　/　V110</small><h1>小镇人物图鉴</h1></div><a href="#market">查看集市排队实景 ↓</a></header>
+<a href="Portrait.png"><img src="Portrait.png" alt="鸭舌帽大叔、银发奶奶、主角、镰刀大师、番茄助手"></a>
+<p>中间戴草帽、背木箱的是主角。左边是大叔和奶奶，右边是镰刀大师和番茄助手。五个人用同一套身体、骨架和脸部贴图。</p>
+<section>
+<nav><h2>镇上的二十张面孔</h2><div><button aria-pressed="true" onclick="pick(true)">牧场伙伴</button> <button aria-pressed="false" onclick="pick(false)">集市顾客</button></div></nav>
+<a id="full" href="Team.png"><img id="cast" src="Team.png" alt="牧场伙伴合影"></a>
+<p id="legend" aria-live="polite">前排左起是镰刀大师、番茄助手和前三位员工，后排是其余五位员工。员工按雇佣顺序分配装扮，换岗后保留造型。</p>
+</section>
+<section>
+<div class="stage film"><article>
+<small>动作预览　/　10.5 秒</small>
+<h2>从田间到集市</h2>
+<p>先看五位伙伴转身走来，再看番茄助手浇水、员工挥镰，最后回到集市，看看前排顾客成交后如何离开。</p>
+<p>前两段是用游戏角色和动作编排的展示，最后一段由游戏的交易和排队逻辑驱动。</p>
+<a href="Cast.mp4">单独播放短片 ↗</a>
+</article><video src="Cast.mp4" poster="Poster.png" controls muted loop playsinline preload="metadata" aria-label="牧场伙伴和顾客的动作展示"></video></div>
+<a href="Details.png"><img src="Details.png" alt="五位牧场伙伴的背面装扮"></a>
+<p>从背后看，镰刀大师腰间带着小锤，番茄助手的围裙系着蝴蝶结。员工的挎包分别装着麦穗和鲜花。</p>
+</section>
+<section class="stage" id="market"><article>
+<h2>和主角站在一起</h2>
+<p>拖动白线对比同一机位的前后版本。最右边是老爷爷，左边依次是主角、镰刀大师、番茄助手和第一位员工。</p>
+<div class="compare"><img src="After.png" alt="新版比例"><img class="old" src="Before.png" alt="旧版比例"><b>旧版</b><b class="new">新版</b><div class="bar"></div><input type="range" min="0" max="100" value="53" aria-label="调整新旧对比位置" oninput="this.parentElement.style.setProperty('--pos',this.value+'%')"></div>
+<p><a href="Before.png">查看旧版</a>　<a href="After.png">查看新版</a></p>
+<p>集市实拍采用游戏双队排位，主角站在中间。预览隐藏了订单气泡和操作界面。</p>
+</article><a href="Market.png"><img src="Market.png" alt="集市中主角与八位顾客"></a></section>
+</main>
+<script>
+const label=document.getElementById('legend'),staff=label.textContent,cast=document.getElementById('cast');
+function pick(team){
+const url=team?'Team.png':'Visitors.png';
+cast.src=url;cast.alt=team?'牧场伙伴合影':'集市顾客合影';document.getElementById('full').href=url;
+label.textContent=team?staff:'前排左起是鸭舌帽大叔、红帽男孩、银发奶奶、双马尾女孩和面包师。后排是渔夫、花农、爷爷、小童军和画家。';
+document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String((i===0)===team)));
+}
+</script></html>

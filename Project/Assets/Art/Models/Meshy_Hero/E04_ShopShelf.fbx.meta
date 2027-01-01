@@ -43,10 +43,10 @@ ModelImporter:
     tuanjieGIGenFacetNums: 12
   meshes:
     lODScreenPercentages: []
-    globalScale: 1
-    meshCompression: 0
-    totalVerticesCount: 902
-    totalTrianglesCount: 1078
+    globalScale: 0.01
+    meshCompression: 2
+    totalVerticesCount: 2324
+    totalTrianglesCount: 1800
     addColliders: 0
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
@@ -89,7 +89,7 @@ ModelImporter:
       generateMeshProxy: 0
       selectedMeshProxyLODFactor: 0.15
       ignoreSimpleMesh: 0
-      transformScaleState: 1
+      transformScaleState: 0
       isPossibleOverflow: 0
       hasBoneData: 0
       isBoneCountOverflow: 0
@@ -185,7 +185,7 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
-    globalScale: 1
+    globalScale: 0.01
     rootMotionBoneName: 
     defaultPoseIndex: -1
     hasTranslationDoF: 0

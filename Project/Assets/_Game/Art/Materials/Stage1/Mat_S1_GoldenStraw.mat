@@ -37,6 +37,8 @@ Material:
     - _ShadowSmoothness: 0.16
     - _ShadowThreshold: 0.48
     - _TopLightStrength: 0.14
+    - _WindSpeed: 1.55
+    - _WindSway: 0
     m_Colors:
     - _BaseColor: {r: 0.88, g: 0.75, b: 0.35, a: 1}
     - _RimColor: {r: 1, g: 0.973, b: 0.91, a: 1}

@@ -1,5 +1,7 @@
 # 暖阳小牧场（Cozy Mow Ranch）— Meshy Image-to-3D 避坑指南与美术制作铁律
 
+> **历史制作记录**　保留各批次原始参数与返工记录。当前需求按[资源总表](Art_Assets_V10.csv)和[风格指南](Art_Style_Guide.md)执行。既有程序网格、NPC 挂件、水岸及特效按各自实现维护。历史面数、积分和验收统计仅适用于当时批次。
+
 > 适用范围：团结引擎（Tuanjie 1.11.1）+ URP Mobile Forward \+ WebGL 2.0  
 > 配套清单：[暖阳小牧场 V9.0 — 3D 资产清单与色板复用规划](https://docs.google.com/spreadsheets/d/1waOqVvsS4q0jWJAm9qhoT51uWAVVJ-fgET87eQ1Wqqk/edit)
 
@@ -44,10 +46,13 @@ Meshy 等图生 3D 模型无法区分“动态气体/光效”与“实体网格
 1. **禁止用 `1000 面 + 三角面` 硬压复杂建筑**：带屋檐、门洞、斜梯、镂空框架的建筑在 1000 面极限下必然出现屋顶塌陷、门框歪斜和盲区畸形脑补。  
 2. **推荐生成参数**：  
    - **拓扑**：优先选 **`四边形（Quad）`**（硬表面建筑墙面与屋檐布线笔直，导出 FBX 进团结引擎会自动转三角面，无性能副作用）。  
-   - **面数**：  
-     - 复杂建筑/载具（`A03/C05/D05/E01/E02/E03/E13/F01/F02/F03/F06`）：Meshy 生成 **`2,200 – 2,800 面`**（四边形 Quad），入库后控制在表内预算。  
-     - 中小型加工机器与商店道具（`D01/D02/D03/E04/E05`）：**`1,200 – 2,200 面`**（其中 `E04` 货架因 6 处复用，需减面压至 **`1,200 面`** 以内）。  
-     - 角色与动物（`G01/G02/G03/G04/G05`）：Meshy 多视图生成后经自动减面/重拓扑压至 **`600 – 1,000 面`**（保证 20 名小人 \+ 22 只动物同屏总面数严守 ≤ 100k 红线）。  
+   - **新面数分级标准（2026-12-28 云端同步定稿，旧版 `100k` / 单体 `1,000 面` 红线已永久废止）**：
+     - **同屏总面数上限**：**`≤ 350,000 Tris`**（常规游玩 `160k–250k Tris`；DrawCalls ≤ 50 / 极限 ≤ 150；ShadowCasters ≤ 30；RAM ≤ 300MB；WASM ≤ 4MB；首包资源 ≤ 15–20MB）。
+     - **复杂建筑 / 工坊 / 载具 / 交通枢纽**：**`3,000 – 5,000 Tris`**（**硬下限 `3,000 Tris`**，严禁再压到 1,000 面；码头/帆船/钓鱼台 **`2,000 – 3,500 Tris`**）。
+     - **中型采集物（果树 / 矿石 / 蜂箱 / 脚手架）**：**`1,000 – 2,000 Tris`**。
+     - **角色 / NPC / 动物**：主角 **`≤ 5,000 Tris`**，NPC / 动物 **`2,000 – 2,500 Tris`**。
+     - **地表装饰（花草 / 碎石 / 路灯）**：**`400 – 600 Tris`**。
+     - **高频铺地红线（单株农作物 / 牧草簇 / 堆叠小货物）**：**`≤ 200 – 250 Tris`**。  
 3. **硬表面发歪时的回退路线**：若 `智能拓扑（T3 Preview）` 对方正建筑仍出现倾斜或背面多出杂块，改用 **`高细节` 生成完整方正白模 → 再用底部工具栏 `重新拓扑/减面` 压回 2,000–2,500 面**。  
 4. **对称物体与坏种子处理**：左右对称的建筑/载具尽量开启对称选项；单图背面若出现明显脑补多余块体，直接换种子重抽 1 次，或在 Blender/反重力入库前 5 秒删面封口，不要硬着头皮直接用。
 
@@ -100,7 +105,7 @@ Meshy 等图生 3D 模型无法区分“动态气体/光效”与“实体网格
 
 ### 6.1 导入与封装铁律（严禁直接覆写 FBX 节点旋转）
 
-* **FBX 导入必开**：所有静态 Meshy `.fbx` 导入时必须开启 `bakeAxisConversion = true`、`meshCompression = Off`（Rigged Humanoid / Quadruped 骨骼模型保持默认）。  
+* **FBX 导入必开（2026-12-28 更新）**：所有静态 Meshy `.fbx` 导入时必须开启 `bakeAxisConversion = true`、`meshCompression = Medium`、`isReadable = false`、`Optimize Mesh = Everything`（`optimizeMeshPolygons = true` + `optimizeMeshVertices = true`）；`Cast Shadows` 仅建筑/大树/角色开启，作物/小装饰/堆叠货物关闭。（Rigged Humanoid / Quadruped 骨骼模型保持默认兼容。）  
 * **空父节点 Root（强制）**：封装 Prefab 或场景摆放时，必须包一层 `Rotation = (0,0,0)` 的空父节点 `Root`；任何运行时会改写 `transform.rotation` 的物体（如 `ParkedGarageMower`、`PF_FeederPickupTruck`、动物、NPC、载具）严禁将脚本直接绑在原始 FBX 节点上，否则会抹除 FBX 自带的 `X = ±90°` 直立补偿旋转导致模型躺倒。  
 * **旋转乘算公式**：子网格 `Model` 旋转一律采用 `Quaternion.Euler(0, yawDeg, 0) * fbx.transform.localRotation` 乘算，严禁直接赋值 `localRotation = Quaternion.Euler(0, yaw, 0)`。  
 * **归底对齐（Bottom-Center Pivot）**：按 `Renderer.bounds`（排除 `BlobShadow`）将子网格偏移至 `(-b.center.x, -b.min.y, -b.center.z)`，确保脚底/轮底/底座严格贴地 `y = 0`。
@@ -294,14 +299,18 @@ Meshy 等图生 3D 模型无法区分“动态气体/光效”与“实体网格
 
 ---
 
-## 铁律 8（最高优先级，2026-12-21 新增）：严禁在 Meshy 之外二次减面
+## 铁律 8（最高优先级，2026-12-28 正式修订）：高模统一走 Blender 防变形减面流水线
 
-1. **零二次减面红线**：所有 3D 资产一旦在 Meshy 端完成生成或重拓扑（`智能拓扑` / `remesh`），**严禁**再在 Blender（`DECIMATE` 修改器、`remove_doubles` 焊点塌陷、`TRIANGULATE`）或 Unity（`DecimateByVertexClustering` 等）进行任何额外减面！二次减面会彻底破坏低模轮廓与 UV 贴图，导致模型“面目全非”。
-2. **控面唯一入口**：所有面数优化必须且只能回到 Meshy 端使用重拓扑/目标面数完成；Blender 与 Unity 端**仅允许**做坐标系校准（`+Z` 朝前）、等比缩放、Pivot 归底/铰链归边、剥离冗余 PBR 贴图、预埋 Rule 7 空节点挂点与 Self-AO 烘焙。
-3. **2026-12-21 全量回查结论**：
-   - `Stage1_Meshy` 8 件（`A11` / `B08` / `B09` / `B10` / `E03` / `F01` / `F02` / `G04`）：原生 FBX 均未在 Blender 减面；其中 **`A11_ConicalHaystack_Decimated.asset` 与 `B09_WaterTrough_Decimated.asset`** 被 Unity `DecimateByVertexClustering` 额外减面，已切回原生 FBX 并删除 `*_Decimated.asset`。
-   - `Meshy_Hero` 13 件（`A03` / `C05` / `D01` / `D02` / `D03` / `D05` / `E01` / `E02` / `E04` / `E05` / `E13` / `F03` / `F06`）：793–1,494 Tris，**全部为原生 Meshy 网格，未遭二次减面**。
-   - **Batch 1（6 件）+ Batch 2（12 件）+ Batch 3（5 件）= 23 件**：此前被 `process_meshy_batch1.py` / `process_meshy_batch2.py` 误用 Blender `DECIMATE` 破坏，已彻底移除减面代码并**从 `ArtSource/Models/Meshy_Raw_Batch1/2/3/` 无损原包 100% 重新导出 + 重新烘焙 Self-AO**。
+> **修订说明**：经 `BrickKiln` / `IronSmelter` / `CargoCart` 同屏三视角实测对比，**Blender 单次均匀减面在屋脊直边、石材折角、车轮辐条与细框架上明显优于 Meshy 四边面重拓扑**（且同样 0 额外积分消耗）。即日起正式废止旧版“禁止 Blender 减面”，切换为以下统一标准流程：
+
+1. **Meshy 端只出高模，不做低面重拓扑**：所有 3D 资产在 Meshy 中以**高细节 + 纹理**直出后，**直接下载原始未减面高模 `GLB`（或 `FBX`）**归档至 `ArtSource/Models/Meshy_HighPoly_*/`，不再在 Meshy 端压低面。
+2. **Blender 统一减面与法线规范（`Tools/Blender/process_v10_3_highpoly_batch.py`）**：
+   - 导入后先执行 `Merge by Distance (0.0005m)` 清理重叠顶点（禁止破坏开放边界与接缝）。
+   - 执行**单次均匀 `Decimate (Collapse)`**，勾选 `Triangulate = True`、`Delimit: {'UV'}`，按目标区间动态计算 `Ratio = goal_tris / current_tris`（**严禁**使用反向顶点组权重挤压主体）。
+   - 执行 `Shade Smooth` + `40°` 锐边标记 + `Weighted Normal (keep_sharp=True)`，保持低模体积折面 crisp 且无黑面/翻转法线。
+   - **硬性面数校验断言（`HARD_FLOOR_TRIS`）**：导出前自动校验，建筑/工坊/载具/枢纽 `< 3,000 Tris`、码头/帆船/钓鱼台 `< 2,000 Tris`、中型采集物 `< 1,000 Tris` 直接报错中断导出，禁止覆盖入库。
+3. **Unity 导入优化规范**：静态 FBX 开启 `Mesh Compression = Medium`、`isReadable = false`、`Optimize Mesh = Everything`（`optimizeMeshPolygons = true` + `optimizeMeshVertices = true`）、`bakeAxisConversion = true`；仅建筑/大树/角色开启 `Cast Shadows`。
+4. **2026-12-21 历史回查归档留存**：Batch 1/2/3（23 件）与 Stage1_Meshy（8 件）此前记录保持不变，后续新批次/返修件一律按 2026-12-28 新版高模→Blender 流水线执行。
 
 ---
 
@@ -401,3 +410,65 @@ Meshy 等图生 3D 模型无法区分“动态气体/光效”与“实体网格
    - **P1 过渡件**：`V10_Pallet`（待换 Meshy `E11` 木托盘）、`V10_CreekBanks`（已裁剪至 `X=-18..18` 贴齐地图边缘）、`V10_Crop_*`（极简 48 面翻耕泥土床）。
    - **已替换弃用的临时件**：`V10_ShopShelter`、`V10_Stage2Arch`、`V10_WishingWell`、`V10_AppleTree`、`V10_PineTree`、`V10_FenceSeg_White/Wood`、`V10_WildRockCluster`、`V10_WildBush`（均已从主场景移除，不再实例化）。
    - **豁免项（按铁律 5 无需 Meshy）**：`T_Map_MacroAlbedo_V10.png`、`CozyRanch_CreekWater.shader` + `V10_CreekWater.fbx`（已裁剪至 `X=-18..18`）、`V10_PadRing` / `V10_SlotFrame` / `V10_CashZone`。
+
+---
+
+### 2026-12-28 Wave 1 + Wave 2 正式入库台账（25/25 高模 GLB → Blender 统一减面，已实机验收）
+
+> **统一流程**：Meshy 原生未减面高模 `GLB`（或 5 件原生 Smart-Topology `FBX`）归档于 `ArtSource/Models/Meshy_HighPoly_V10_3/`，经 `Tools/Blender/process_v10_3_highpoly_batch.py` 导出至 `Project/Assets/_Game/Art/Models/Stage1/V10_3_Meshy/`（全量 `isReadable: 0`、`meshCompression: Medium`、`optimizeMeshPolygons/Vertices: true`、512px/256px 纯 Albedo ASTC 6×6、`CozyMow/CozyLowPolyToon`）。Wave 2 后实测场景预算：**`ActiveSceneTris = 160,879 / 350,000`、`UniqueMats = 65`、`ShadowCasters = 23`**。
+
+#### Wave 1（11 项 — 表D/表E 2026-12-27 批次）
+| 资产 / Prefab | 最终 Tris | 阴影 | 备注 |
+| :--- | ---: | :---: | :--- |
+| `Bldg_BrickKiln` (`PF_V10_3_BrickKiln`) | 3,998 | On | 保留 `NightFireGlow` |
+| `Bldg_IronSmelter` (`PF_V10_3_IronSmelter`) | 4,000 | On | 保留 `NightFireGlow` |
+| `Bldg_CargoCart` (`PF_V10_3_CargoCart`) | 4,000 | On | 新账号生成高模 2.21M → 4,000 |
+| `Bldg_RopeWorkshop` (`PF_V10_3_RopeWorkshop`) | 3,500 | On | 高模 2.57M → 3,500 |
+| `Bldg_JamOilMill` (`PF_V10_3_JamOilMill`) | 4,500 | On | 高模 2.76M → 4,500 |
+| `Hub_NorthTrainStation` (`TrainStation_Building`) | 4,500 | On | `YawOffsetDeg=180`，保留 `BoxCollider` |
+| `Hub_SteamTrain` (`Train_Animated`) | 4,500 | On | `YawOffsetDeg=90`，轨面 `Y=2.02` |
+| `Hub_BoatPier` (`PF_V10_3_BoatPier`) | 3,000 | Off | 高模 1.20M → 3,000 |
+| `Hub_Sailboat` (`Boat_Animated`) | 2,999 | Off | `YawOffsetDeg=90`，开阔溪面 |
+| `Res_FishingDock` (`PF_V10_3_FishingDock`) | 2,500 | Off | 高模 964k → 2,500 |
+| `Res_ReedBeehive` (`PF_V10_3_BeehiveCluster`) | 1,249 | Off | 新账号生成高模 754k → 1,249 |
+
+#### Wave 2（14 项 — 表A/表C 占位替换 + 地铁口 + 脚手架 + 手持工具）
+| 资产 / Prefab | 最终 Tris | 阴影 | 备注 |
+| :--- | ---: | :---: | :--- |
+| `V10_Blacksmith_Meshy` (`PF_V10_Blacksmith`) | 4,000 | On | 替换 V10.0 临时占位 |
+| `V10_Sawmill_Meshy` (`PF_V10_Sawmill`) | 4,000 | On | 保留空锚点 `Pivot_SawBlade` |
+| `V10_Waterwheel_Meshy` (`PF_V10_Waterwheel`) | 3,500 | On | 保留空锚点 `Pivot_Wheel` |
+| `V10_WoodBridge_Meshy` (`PF_V10_WoodBridge`) | 3,500 | On | `rotation_mode='XYZ'` + `yaw=90°` 跨河修正 |
+| `V10_3_SubwayEntrance_Meshy` (`PF_V10_3_SubwayEntrance`) | 3,498 | On | 高度归一化 `3.80m` |
+| `V10_Canteen_Lv1_Meshy` (`PF_V10_Canteen_Lv1`) | 3,500 | On | 露天野餐桌+提灯柱+木桶 |
+| `V10_Canteen_Lv2_Meshy` (`PF_V10_Canteen_Lv2`) | 7,500 | On | `two_stage_free` + `skip_pre_merge` 修复塌陷 |
+| `V10_Canteen_Lv3_Meshy` (`PF_V10_Canteen_Lv3`) | 15,000 | On | `two_stage_free` 保花架藤蔓与栏杆细节 |
+| `V10_Canteen_Lv4_Meshy` (`PF_V10_Canteen_Lv4`) | 5,000 | On | 红瓦+玻璃花房顶食堂 |
+| `V10_3_BuildScaffold_Meshy` (`PF_V10_3_BuildScaffold`) | 744 | Off | 原生 Smart-Topology 直出 |
+| `V10_Pallet_Meshy` (`PF_V10_Pallet`) | 456 | Off | 原生 Smart-Topology 直出 |
+| `Tool_HandSickle_Meshy` (`Tools/PF_Tool_HandSickle`) | 750 | Off | 新建手持工具 Prefab |
+| `Tool_HandAxe_Meshy` (`Tools/PF_Tool_HandAxe`) | 818 | Off | 新建手持工具 Prefab |
+| `Tool_HandPickaxe_Meshy` (`Tools/PF_Tool_HandPickaxe`) | 802 | Off | 新建手持工具 Prefab |
+
+#### Wave 3A + 3B（7 项全部入库 + 3 把手持工具已预挂载至 `PlayerFootVisual/V103_HandheldToolMount`）
+| 资产 / Prefab | 最终 Tris | 阴影 | 备注 |
+| :--- | ---: | :---: | :--- |
+| `V10_3_HubLoader_Meshy` (`PF_V10_3_HubLoader`) | 3,000 | On | 高模 1.87M → 3,000（煤斗/货运站共用，已移至 `Z=31.80` 脱离石堤） |
+| `V10_3_QuarryOreNode_Meshy` (`PF_V10_3_QuarryOreNode`) | 1,500 | Off | 高模 723k → 1,500（铜银晶石矿） |
+| `V10_3_CoalNode_Meshy` (`PF_V10_3_CoalNode`) | 1,500 | Off | 高模 680k → 1,500（黑曜煤矿） |
+| `V10_3_RedClayPit_Meshy` (`PF_V10_3_RedClayPit`) | 1,200 | Off | 高模 484k → 1,200（红粘土坑+木桶） |
+| `V10_3_BambooCluster_Meshy` (`PF_V10_3_BambooCluster`) | 1,050 | Off | 高模 834k → 1,050（中空竹节竹林簇） |
+| `V10_3_BerryBush_Meshy` (`PF_V10_3_BerryBush`) | 6,000 | Off | 高模 2.26M → 6,000（`single_pass_uv + skip_pre_merge`） |
+| `V10_3_CottonCluster_Meshy` (`PF_V10_3_CottonCluster`) | 5,999 | Off | 高模 2.43M → 5,999（`single_pass_uv + skip_pre_merge`） |
+
+> **Wave 1 + 2 + 3 + 自然精加工 全量收口（35/35 `.fbx.meta` 全过 `isReadable: 0`、`meshCompression: Medium`）**：
+
+#### 自然精加工批次（3 项替代简易占位树木/向日葵 + 炉火光斑校准）
+| 资产 / Prefab | 最终 Tris | 阴影 | 备注 |
+| :--- | ---: | :---: | :--- |
+| `V10_3_CitrusOrchard_Meshy` (`PF_V10_3_CitrusOrchard`) | 4,000 | Off | 高模 1.03M → 4,000（原位替换 `Gather_Citrus_1..4`） |
+| `V10_3_HardwoodTree_Meshy` (`PF_V10_3_HardwoodTree`) | 4,000 | Off | 高模 1.26M → 4,000（原位替换 `Gather_Hardwood_1..3`） |
+| `V10_3_SunflowerCluster_Meshy` (`PF_V10_3_SunflowerCluster`) | 3,500 | Off | 高模 1.17M → 3,500（原位替换 `Gather_Sunflower_1..5`，已修复残留多材质槽橙色问题并移出装煤塔石板） |
+| `IronSmelter` / `BrickKiln` `NightFireGlow` | — | — | 已居中收进炉口并在白昼默认隐藏 |
+
+> 最终实测场景预算：**`ActiveSceneTris = 266,980 / 350,000`**（余量 83k）、**`UniqueMats = 71`**、**`ShadowCasters = 25 / 30`**；Meshy 剩余积分 **`1,319`**。

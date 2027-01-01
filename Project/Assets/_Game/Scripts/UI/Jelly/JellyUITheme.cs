@@ -523,6 +523,10 @@ namespace CozyMowRanch
                 case RanchV10Resource.FineCloth: key = "Icon_FineCloth"; break;
                 case RanchV10Resource.BerryJam: key = "Icon_BerryJam"; break;
                 case RanchV10Resource.SunflowerOil: key = "Icon_SunflowerOil"; break;
+                case RanchV10Resource.WildGrass: key = "Icon_Clover"; break;
+                case RanchV10Resource.HayBale: key = "Icon_Wheat"; break;
+                case RanchV10Resource.Tomato: key = "Icon_Apple"; break;
+                case RanchV10Resource.TomatoJuice: key = "Icon_BerryJam"; break;
                 default: key = "Icon_Box"; break;
             }
             return _icons.TryGetValue(key, out var sp) ? sp : null;

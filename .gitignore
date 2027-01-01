@@ -50,6 +50,14 @@ sysinfo.txt
 
 # Temporary local debug artifacts
 /Tools/frames_*/
+**/__pycache__/
+*.pyc
+/verification/bin/
+/verification/obj/
+/verification/*/compile/
+/verification/*/frames/
+/verification/**/*.dll
+/v10-task-requirements.txt
 
 # OS files (Windows & macOS)
 .DS_Store

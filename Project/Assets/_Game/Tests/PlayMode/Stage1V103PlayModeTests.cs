@@ -132,8 +132,8 @@ namespace CozyMowRanch.Tests
                 GameObject playBoundsGo = GameObject.Find("PlayableAreaBounds");
                 Assert.That(playBoundsGo, Is.Not.Null, "PlayableAreaBounds missing");
                 var playBc = playBoundsGo.GetComponent<BoxCollider>();
-                Assert.That(playBc.size.x, Is.EqualTo(76f).Within(0.1f), "PlayableAreaBounds width must be 76m");
-                Assert.That(playBc.size.z, Is.EqualTo(76f).Within(0.1f), "PlayableAreaBounds depth must be 76m");
+                Assert.That(playBc.size.x, Is.EqualTo(120f).Within(0.1f), "PlayableAreaBounds width must be 120m");
+                Assert.That(playBc.size.z, Is.EqualTo(120f).Within(0.1f), "PlayableAreaBounds depth must be 120m");
 
                 Type gmType = GameAsm.GetType("CozyMowRanch.RanchGameManager");
                 object gm = UnityEngine.Object.FindObjectOfType(gmType);
@@ -193,7 +193,8 @@ namespace CozyMowRanch.Tests
                 {
                     if (getResMethod.Invoke(null, new object[] { val }) != null) resIconLoaded++;
                 }
-                Assert.That(resIconLoaded, Is.EqualTo(36), $"All 36 RanchV10Resource icons must resolve (got {resIconLoaded}/36)");
+                int totalResEnum = Enum.GetValues(resEnumType).Length;
+                Assert.That(resIconLoaded, Is.EqualTo(totalResEnum), $"All {totalResEnum} RanchV10Resource icons must resolve (got {resIconLoaded}/{totalResEnum})");
                 report.AppendLine($"[UI_ATLAS] T_UI_V103_Icons_1024 verified: {resIconLoaded}/36 resource sprites + 14/14 cash/tool/hub sprites loaded!");
 
                 // -----------------------------------------------------------
@@ -362,15 +363,20 @@ namespace CozyMowRanch.Tests
                 GameObject bridgeBlocker = (GameObject)GetField(zBridge, "bridgeBlockCollider");
                 Assert.That(bridgeBlocker != null && bridgeBlocker.activeSelf, Is.True, "Bridge blocker collider must block crossing before completion");
 
+                // Day 2 Left Bridge requires Lv.2 tools for wilderness clearing
+                SetProp(v10, "MowerLevel", 2);
+                SetProp(v10, "PickLevel", 2);
+                SetProp(v10, "AxeLevel", 2);
                 int brObsBefore = (int)GetProp(zBridge, "RemainingObstacles");
                 yield return ClearAllObstaclesForPlot(gm, v10, zBridge);
                 Assert.That(Convert.ToInt32(GetField(zBridge, "stage")), Is.EqualTo(1), "Left Bridge must enter ReadyToPay");
 
-                // Give compound build materials: 350G + 15 Plank (idx 1) + 10 RedBrick (idx 28)
+                // Give compound build materials: 350G + 15 Plank (idx 1) + 8 RedBrick (idx 28) + 6 Cake (idx 3)
                 SetProp(gm, "Gold", 2000);
                 int[] bag = (int[])GetField(v10, "Bag");
                 bag[1] += 20;  // Plank
                 bag[28] += 15; // RedBrick
+                bag[3] += 10;  // Cake (LFS cross-resource farm+build choice!)
 
                 Vector3 brRingPos = (Vector3)GetProp(zBridge, "RingWorldPos");
                 MovePlayer(gm, brRingPos);

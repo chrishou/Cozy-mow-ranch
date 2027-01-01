@@ -26,11 +26,11 @@ namespace CozyMowRanch
         [SerializeField] private float northStaticBiasZ = 0.8f;
         [SerializeField] private float xDeadzone = 0.6f;
         [SerializeField] private float smoothTime = 0.22f;
-        [SerializeField] private float minFocusX = -35.0f;
-        [SerializeField] private float maxFocusX = 35.0f;
-        [Tooltip("V10.3 76m x 76m permanent Base Map camera focus bounds.")]
-        [SerializeField] private float minFocusZ = -35.0f;
-        [SerializeField] private float maxFocusZ = 35.0f;
+        [SerializeField] private float minFocusX = -56.0f;
+        [SerializeField] private float maxFocusX = 56.0f;
+        [Tooltip("V10.4 120m x 120m permanent Base Map camera focus bounds.")]
+        [SerializeField] private float minFocusZ = -56.0f;
+        [SerializeField] private float maxFocusZ = 56.0f;
 
         private Camera _cam;
         private UniversalRenderPipelineAsset _pipeline;
@@ -54,6 +54,7 @@ namespace CozyMowRanch
         private float _curPitchDeg = 52f;
         private float _trackedX;
         private bool _hasTrackedX;
+        private bool _snapToTarget = true;
         private Vector3 _camVel;
         private Vector3 _lookFocus;
         private Vector3 _lookVel;
@@ -71,14 +72,14 @@ namespace CozyMowRanch
         private float _shakeClock;
         private float _flowIntensity;
 
-        private float _targetMinFocusX = -35.0f;
-        private float _targetMaxFocusX = 35.0f;
-        private float _targetMinFocusZ = -35.0f;
-        private float _targetMaxFocusZ = 35.0f;
-        private float _curMinFocusX = -35.0f;
-        private float _curMaxFocusX = 35.0f;
-        private float _curMinFocusZ = -35.0f;
-        private float _curMaxFocusZ = 35.0f;
+        private float _targetMinFocusX = -56.0f;
+        private float _targetMaxFocusX = 56.0f;
+        private float _targetMinFocusZ = -56.0f;
+        private float _targetMaxFocusZ = 56.0f;
+        private float _curMinFocusX = -56.0f;
+        private float _curMaxFocusX = 56.0f;
+        private float _curMinFocusZ = -56.0f;
+        private float _curMaxFocusZ = 56.0f;
         private bool _hasDynamicBounds;
 
         public int ZoomTier => _zoomTier;
@@ -128,6 +129,7 @@ namespace CozyMowRanch
 
         public void SetTarget(Transform followTarget)
         {
+            _snapToTarget = true;
             target = followTarget;
             if (target != null)
             {
@@ -247,7 +249,12 @@ namespace CozyMowRanch
             }
 
             // SmoothDamp both focus and camera position (0.22s smoothTime) for silky wobble-free motion
-            _lookFocus = Vector3.SmoothDamp(_lookFocus, desiredFocus, ref _lookVel, smoothTime);
+            if (_snapToTarget)
+            {
+                _lookFocus = desiredFocus;
+                _lookVel = _camVel = Vector3.zero;
+            }
+            else _lookFocus = Vector3.SmoothDamp(_lookFocus, desiredFocus, ref _lookVel, smoothTime);
 
             float fovRad = (_cam != null ? _cam.fieldOfView : fixedFov) * 0.5f * Mathf.Deg2Rad;
             float aspect = _cam != null ? Mathf.Max(0.35f, _cam.aspect) : (9f / 16f);
@@ -260,7 +267,10 @@ namespace CozyMowRanch
             Vector3 offset = new Vector3(0f, dist * Mathf.Sin(pitchRad), -dist * Mathf.Cos(pitchRad));
             Vector3 desiredCamPos = _lookFocus + offset;
 
-            transform.position = Vector3.SmoothDamp(transform.position, desiredCamPos, ref _camVel, smoothTime);
+            // 首帧从实际出生点取景，避免从编辑器机位穿过角色再转向。
+            transform.position = _snapToTarget ? desiredCamPos :
+                Vector3.SmoothDamp(transform.position, desiredCamPos, ref _camVel, smoothTime);
+            _snapToTarget = false;
             transform.LookAt(_lookFocus + new Vector3(0f, 0.4f, 0f));
 
             // Apply high-frequency damped micro-shake purely as a post-LookAt screen-plane nudge

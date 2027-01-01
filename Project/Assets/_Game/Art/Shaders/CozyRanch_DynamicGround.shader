@@ -85,6 +85,8 @@ Shader "CozyRanch/URP/DynamicGround"
             CBUFFER_END
 
             // Global atmosphere uniforms updated by RanchGameManager.UpdateSunLighting (0 extra DrawCalls)
+            #include "RanchSky.hlsl"
+            TEXTURE2D(_RanchShore); SAMPLER(sampler_RanchShore);
             float  _DayCloudShadowAmt;
             float  _DuskFactor;
             float  _NightFactor;
@@ -144,15 +146,29 @@ Shader "CozyRanch/URP/DynamicGround"
                 float large = vnoise(xz * 0.22);
                 float fine = vnoise(xz * 1.65 + 13.7);
                 float2 jitter = float2(large + fine * 0.36 - 0.68, fine - large);
-                half3 col = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv + jitter * 0.0026).rgb * _BaseColor.rgb;
+                float2 soilUV = IN.uv+jitter*0.0026;
+                half3 col = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,soilUV).rgb;
+                // Mask the bright dots baked into the old albedo without eroding continuous paths.
+                half3 adjacent = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,soilUV+float2(0.0016,0.0007)).rgb;
+                half3 other = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,soilUV-float2(0.0016,0.0007)).rgb;
+                half petal = smoothstep(0.018,0.088,col.r-max(adjacent.r,other.r))
+                    *smoothstep(0.06,0.18,min(adjacent.g-adjacent.r,other.g-other.r));
+                col = lerp(col,(adjacent+other)*0.5,petal)*_BaseColor.rgb;
 
+                // Retire the painted blue stream. The active river and wet margin are now geometry.
+                half blue = smoothstep(0.008h,0.08h,col.b-col.r);
+                half3 meadow = lerp(half3(0.26,0.53,0.10), half3(0.33,0.62,0.12),fine);
+                half2 shore = SAMPLE_TEXTURE2D(_RanchShore,sampler_RanchShore,float2(xz.x/136.08+0.5,0.5)).rg;
+                float dist = abs(xz.y - (shore.x*28-5)) - shore.y*9;
+                half sand = (1-smoothstep(0.15,1.62,dist+(fine-0.5)*0.76))*step(0.01,shore.y);
+                col = lerp(col,meadow,max(blue,sand));
                 float mChicken = getPenMask(xz, _ChickenRect, fine);
                 float mPasture = max(getPenMask(xz, _SheepRect, fine), getPenMask(xz, _CowRect, fine));
                 half grass = smoothstep(0.02h, 0.18h, col.g-col.r);
                 half dirt = smoothstep(0.06h, 0.22h, col.r-col.b) * (1.0h-grass);
                 half patch = smoothstep(0.23, 0.76, large * 0.76 + fine * 0.24);
                 // Cooler clover shadows and pale sun patches, with shorter blades in animal pens.
-                half3 lawn = lerp(half3(0.38,0.76,1.53), half3(0.86,1.05,1.08), patch);
+                half3 lawn = lerp(half3(0.30,0.72,1.49), half3(0.93,1.08,0.85), patch);
                 col *= lerp(half3(1,1,1), lawn, grass);
                 col *= lerp(half3(1,1,1), half3(1.10,0.96,0.97) * (0.91 + patch * 0.15), dirt);
                 half3 mud = lerp(_ChickenDirtA.rgb, _ChickenDirtB.rgb, patch);
@@ -173,7 +189,11 @@ Shader "CozyRanch/URP/DynamicGround"
                 half grit = (1-smoothstep(0.011,0.028,pebble))*smoothstep(0.64,0.9,rnd);
                 col *= 1.0h + grass * sprig * lerp(-0.24h,0.29h,step(0.82,rnd))
                             + (1-grass) * grit * lerp(0.28h,-0.24h,smoothstep(0.0,0.07,p.y));
-                col *= 0.94h + fine*0.12h;
+                // Broken pools of skylight along the verge, reusing the two terrain noise samples.
+                half tuft = smoothstep(0.43h,0.52h,0.64h*large+0.36h*fine);
+                half edge = 4.0h * grass * (1.0h-grass);
+                col *= lerp(half3(0.83,0.88,1.04),half3(1.06,1.03,0.96),tuft*grass + 0.58h*(1-grass));
+                col *= (0.94h + fine*0.12h) * (1.0h - 0.18h*edge);
 
                 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
                     float4 shadowCoord = IN.shadowCoord;
@@ -192,9 +212,8 @@ Shader "CozyRanch/URP/DynamicGround"
                 half shade = saturate((1.0h-shadowAtten) * _ShadowStrength * 2.55h);
                 litCol = lerp(litCol, col * tint * half3(0.67,0.79,1.04), shade);
                 litCol = max(litCol, (col * half3(0.10,0.20,0.45) + half3(0.005,0.012,0.042))*nightF);
-                float drift = vnoise(xz * 0.084 + _Time.y * float2(0.049,0.026));
-                half cloud = smoothstep(0.38,0.77,drift) * saturate(_DayCloudShadowAmt);
-                litCol *= lerp(half3(1,1,1),half3(0.76,0.86,1.01),cloud);
+                half cloud = RanchClouds(xz-float2(-2.3,1.7)).b * saturate(_DayCloudShadowAmt);
+                litCol *= lerp(half3(1,1,1),half3(0.69,0.81,0.97),cloud);
                 litCol = lerp(litCol,litCol*half3(0.62,0.64,0.94)+half3(0.006,0.010,0.040),nightF);
                 litCol = MixFog(litCol, IN.fogFactor);
 

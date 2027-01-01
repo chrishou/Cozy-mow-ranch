@@ -1,4 +1,4 @@
-fileFormatVersion: 2
+﻿fileFormatVersion: 2
 guid: Ciwet3+oVS4qA3MZR7DzFdp6ESTGVgAnStIEefoLOFtG67RK+RGYJXk=
 ModelImporter:
   serializedVersion: 22361
@@ -44,7 +44,7 @@ ModelImporter:
   meshes:
     lODScreenPercentages: []
     globalScale: 1
-    meshCompression: 0
+    meshCompression: 2
     totalVerticesCount: 79
     totalTrianglesCount: 64
     addColliders: 0

@@ -1,34 +1,24 @@
-# 数值平衡与纯 IAA 变现设计
+# 暖阳小牧场 · Stage 1 经济与广告
 
-> 权威数值来源（V9.0 方案 C SSOT）：[暖阳割草牧场 V9.0 (方案C) — 全量数值配置与经济平衡总表 (Google Sheet)](https://docs.google.com/spreadsheets/d/1JtW3GI93SjoUt6vFerxf6l7y51548mEOjJFxIaRrcpk/edit)
-> 5 关卡与 40 个 IAA 点位来源：[暖阳割草牧场 — 5关卡数值平衡与7日经济模型 (Google Sheet)](https://docs.google.com/spreadsheets/d/1BmMsHJcVbcbA9UTbf8ecKKKPmTyXuHI376WI9eklT-o/edit?usp=drivesdk&ouid=101709926883441160615)
+## 可修改的参数
 
-## 1. 发行阶段与目标
-- **Phase 1（中国小游戏首发）**：抖音小游戏 + 微信小游戏，验证低买量成本（CPI ¥1.40–¥1.80）下的正 ROI。
-- **Phase 2（海外原生）**：Android / iOS，切换 AppLovin MAX 聚合 + 轻度 IAP（免广告卡 + 专属载具礼包 + 激励视频）。
+| 内容 | 当前来源 | 核对重点 |
+|---|---|---|
+| 20 个建造区 | [建造表](../../Project/Assets/_Game/Resources/V10_3/v10_3_plots.csv) | 前置区、现金、投料、基础时间、预告标志 |
+| 12 条加工配方 | [配方表](../../Project/Assets/_Game/Resources/V10_3/v10_3_recipes.csv) | 工坊键、输入、产量、秒数与售价 |
+| 35 条资源 | [资源表](../../Project/Assets/_Game/Resources/V10_3/v10_3_resources.csv) | 工具、产出、再生、售价与货盘容量 |
+| 起步产线与卖货 | [番茄循环](../../Project/Assets/_Game/Scripts/Ranch/V10/RanchV10System.TomatoLoop.cs) · [集市逻辑](../../Project/Assets/_Game/Scripts/Ranch/V10/RanchV10System.World.cs) | 首单、预留、换购、热销与 VIP |
+| 清障和升级 | [地块](../../Project/Assets/_Game/Scripts/Ranch/V10/EditablePlotZone.cs) · [规则](../../Project/Assets/_Game/Scripts/Ranch/V10/RanchV10Rules.cs) | 分区清障等级、工具、交付与施工 |
 
-## 2. 变现红线（Phase 1 纯 IAA）
-- **仅允许激励视频（Rewarded Video）** + 平台免费流量裂变（抖小侧边栏复访 / 录屏分享、微小转发 / 添加我的小程序）。
-- **严禁**添加 Banner 广告或在割草过程中弹出强制插屏广告。
-- 所有广告触发必须统一经由 `IAdService` 接口调用；所有「每日上限」均按 **现实自然日（00:00 服务器时间）** 重置，严禁 4 秒测试 CD 或修改游戏时钟。
+## 核心平衡检查
 
-## 3. V9.0 方案 C 核心数值基准（SSOT：`economy_v9.json`）
-- **对位成长曲线**：草质 Lv.1–5 HP `10 / 32 / 65 / 105 / 150`，同级刀片 1 刀秒（`0.22s`），越级硬上限 3 刀（`≤0.66s`）；成熟阈值 `75% HP`，夜间露水再生 `×1.55`。
-- **升级成长公式**：刀片 `round(60 × 1.85^(Lv-1))`、割幅 `round(75 × 1.90^(Lv-1))`、草箱 `round(55 × 1.80^(Lv-1))`、背包 `round(65 × 1.85^(Lv-1))`。
-- **畜栏与加工（2→1）**：取消产量乘耗草（固定耗草 鸡 4 / 羊 7 / 牛 11 草/顿），单位草价值阶梯 `1 : 1.3 : 1.7`；加工每级提速 `+65%`，玩家靠近 `×2.2` 超频。
-- **跨关钻石天赋**：4 项永久天赋总价约 `500💎`，五星里程碑与图鉴固定赠钻封顶 `35–45💎`（防数值膨胀）。
-- **数据驱动要求**：所有关卡、动物、升级曲线与草地参数均通过 [`economy_v9.json`](economy_v9.json) 与 `Project/Assets/_Game/Configs/` 下的 `ScriptableObject` 驱动，禁止硬编码。
+1. 首位顾客买一捆干草。两格番茄产 12 果，榨 6 杯，首次镰刀升级预留 3 杯并需要 80G。核对两种上架操作。
+2. 热销倍率 1.5，VIP 倍率 2，叠加为 3。核对缺货时的换购、等待时间和实际收款。
+3. 审核左桥后的鱼与羊毛、右桥后的芝士和缆绳。检查上游投入是否会被出售或其它工坊消耗。地铁为预告，单独标记。
+4. 建造表改动后运行 `python Tools/sync_stage1_plots.py --write`，再省略 `--write` 检查并同步 Word。该脚本不检查配方的可达性。
 
-## 4. 激励视频点位规划
+## 变现与历史数据
 
-### V9.0 第 1 关核心 7 个商业化点位（4 主坑位 + 3 草场随机道具）
-| 分类 | 点位名称 | 触发场景 / 机制 | 冷却 / 现实日上限 |
-| :--- | :--- | :--- | :--- |
-| 主坑位 | 日结净利翻倍（×2） | 20:00 轻量播报条，保留至次日 12:00 | 3–5 次/日，CD 180–300s |
-| 主坑位 | 离线收益翻倍（×2） | 离线金币（封顶 180 分钟）翻倍 | 3–5 次/日，CD 180–300s |
-| 主坑位 | 旅游团热潮 | 限白天 `08:00–18:00` 触发高消费游客（禁改时钟） | 3–5 次/日，CD 180–300s |
-| 主坑位 | 批发双倍钻 | `35%` 完成度解锁，立刻返航且本次钻石 ×2 | 3–5 次/日，CD 180–300s |
-| 随机道具 | 🔥 狂暴刀片 / 🛸 割草无人机 / ⚡ 极速疾跑 | 草场随机拾取道具 | 共享 `10 次/现实日` 独立上限 |
+小游戏以自愿激励视频为变现方向，沿用 [IAdService](../../Project/Assets/_Game/Scripts/Ads/AdService.cs)。不加 Banner 或强制插屏。平台接入和发奖结果在[真机清单](../Tech/MiniGame_Tech_Checklist.md)记录。
 
-### 完整 40 个激励视频点位（`RV-01`–`RV-40`）
-- 已从 Google Sheet 同步导出至 [`IAA_Placements_40.csv`](IAA_Placements_40.csv)（含触发时机、奖励效果、冷却/日上限、推荐转化评级与人均日看次数预估）。
+`economy_v9.json` 和同版工作簿保留给历史模拟工具，`IAA_Placements_40.csv` 为历史候选点位。当前可用点位以实际调用和平台验证为准。

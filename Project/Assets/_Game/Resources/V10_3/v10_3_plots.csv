@@ -1,20 +1,21 @@
 plotId,day,displayName,worldX,worldZ,width,depth,obstaclesSpec,cashCost,materialCosts,buildDurationSec,defaultUnlocked,isTeaser,prereqPlotId,unlockNote
-plot_starter_loop,1,南岸起步闭环 (麦田Lv1+鸡栏Lv1+商店1号架),0.0,-21.5,14.0,9.0,none,0,,0,1,0,,开局立即可割麦喂鸡收绿钞
-plot_sawmill,1,伐木松林 + 露天锯木台,-20.0,-10.0,10.0,7.5,rock:4;grass:6,60,,15,0,0,plot_starter_loop,开启原木→木板建材产线
-plot_canteen_lv1,1,员工食堂 Lv.1,0.0,-10.5,7.0,5.5,rock:5;bush:5,120,Plank:8,30,0,0,plot_sawmill,解锁首批2名雇员与体力回复
-plot_blacksmith_food,1,露天铁匠铺 + 食品综合坊,-10.5,-10.0,7.0,5.5,grass:8;rock:6,180,Plank:10,25,0,0,plot_canteen_lv1,工具升级与首条蛋糕加工增值线
-plot_quarry_clay,1,西南采石场 + 浅层矿脉 + 红粘土坑,-31.5,-16.5,9.5,13.0,boulder:4;rock:8,220,Plank:12,30,0,0,plot_blacksmith_food,开启石块/铜铁/煤/粘土4种矿产
-plot_kiln_smelter,1,红砖陶窑 + 炼铁熔炉,-31.5,-33.5,9.5,5.5,rock:8;stump:6,320,Plank:15;Stone:10,900,0,0,plot_quarry_clay,开启红砖/陶罐/铁锭复合建材夜间挂炉
-plot_bridge_left,2,1号左跨河木桥,-11.0,0.0,5.6,6.8,rock:6;grass:6,350,Plank:15;RedBrick:10,1200,0,0,plot_kiln_smelter,贯通北岸西区，核心次日留存节点
-plot_fishing_cart,2,溪畔垂钓台 + 镇区货运马车,-2.5,-4.2,6.4,3.4,grass:8;rock:5,280,Plank:12;IronIngot:6,900,0,0,plot_bridge_left,开启烤鱼产线与大额货运清仓订单
-plot_north_west_pasture,2,北岸西区 (牧草田+羊栏+露天纺织坊),-16.5,10.5,11.0,9.5,grass:12;bush:8,480,Plank:18;RedBrick:12,1500,0,0,plot_bridge_left,开启羊毛→毛衣高毛利主产线
-plot_red_barn,2,西北红谷仓 (全局中转大仓库),-21.0,21.5,8.5,7.0,boulder:6;stump:8,650,Plank:25;RedBrick:18;IronIngot:10,2700,0,0,plot_north_west_pasture,解锁全局溢出蓄水池与离线收菜
-plot_hardwood_bamboo,3,西北硬木林 & 浆果丛 + 西岸竹林,-31.5,18.5,9.5,15.0,stump:10;bush:8,420,Plank:15;IronIngot:8,1200,0,0,plot_red_barn,开启硬木/松脂/浆果/竹子高阶林产
-plot_bridge_right,3,2号右跨河木桥,11.0,0.0,5.6,6.8,boulder:8;bush:8,800,Plank:25;RedBrick:20;IronIngot:12,1800,0,0,plot_hardwood_bamboo,贯通北岸东区全境
-plot_north_east_pasture,3,北岸东区 (苹果林+苜蓿田+牛栏+芝士坊),18.0,18.5,11.0,9.5,boulder:6;grass:12,950,Plank:30;RedBrick:20;IronIngot:12,2400,0,0,plot_bridge_right,开启牛奶→芝士高单价产线与食堂加餐
-plot_reed_rope,3,东岸芦苇蜂箱花海 + 绳索草编坊,30.5,-11.5,10.0,12.0,grass:10;stump:6,520,Plank:18;RedBrick:10,1500,0,0,plot_bridge_right,开启芦苇/蜂蜜与船用缆绳产线
-plot_boat_pier,4,溪流木码头 + 出海补给仓 (枢纽1),34.8,1.8,7.0,6.0,boulder:8;grass:10,1500,Plank:40;RedBrick:20;IronIngot:15;Rope:12,3600,0,0,plot_reed_rope,启航阳光海岛采热带特产与金割草机零件
-plot_highland_crops,5,北境东西高地梯田 (棉花田+向日葵田),0.0,29.2,26.0,6.8,boulder:10;bush:12,1200,Hardwood:30;RedBrick:25;IronIngot:15,2700,0,0,plot_boat_pier,开启棉花/向日葵高阶经济作物
-plot_jam_oil_mill,5,西北果酱榨油复合坊,-27.5,31.5,10.5,6.2,stump:8;boulder:6,1100,Hardwood:25;RedBrick:20;ClayPot:15,2700,0,0,plot_highland_crops,3→1蜂蜜果酱/黄金葵花油顶配高利润产线
-plot_train_station,6,北境小火车站 + 燃煤装车台 (枢纽2),0.0,35.0,16.0,5.2,boulder:12;bush:12,2800,Hardwood:60;RedBrick:45;IronIngot:35,7200,0,0,plot_jam_oil_mill,通车晶石矿谷采深层矿石锻造Lv.4满级工具
-plot_subway_station,7,东南暖阳小镇地铁站 (枢纽3长线预告),31.5,-32.5,9.6,5.2,boulder:15;bush:15,5000,Hardwood:80;RedBrick:60;IronIngot:50,7200,0,1,plot_train_station,通往繁华农贸集市长线终极追求
+plot_starter_loop,1,南岸起步集市,0.0,-44.0,14.0,9.0,none,0,,0,1,0,,割野草并打包出售，种番茄榨汁升级镰刀
+plot_chicken_pen,1,阳光鸡栏,16.5,-29.5,7.5,6.5,rock:4;stump:3,60,Log:4;Stone:4,8,0,0,plot_starter_loop,喂小麦收鸡蛋
+plot_sawmill,1,伐木松林 + 露天锯木台,-20.0,-10.0,10.0,7.5,rock:4;grass:6,60,,12,0,0,plot_starter_loop,原木加工成木板
+plot_canteen_lv1,1,员工食堂 Lv.1,0.0,-15.5,7.0,5.5,rock:5;bush:5,120,Plank:6,18,0,0,plot_sawmill,解锁首批2名雇员与体力回复
+plot_blacksmith_food,1,露天铁匠铺 + 食品综合坊,-10.5,-10.0,7.0,5.5,grass:8;rock:6,180,Plank:8,24,0,0,plot_canteen_lv1,工具升级与首条蛋糕加工增值线
+plot_quarry_clay,1,西南采石场 + 浅层矿脉 + 红粘土坑,-43.0,-22.0,9.5,13.0,boulder:4;rock:8,220,Plank:10,35,0,0,plot_blacksmith_food,开启石块/铜铁/煤/粘土4种矿产
+plot_kiln_smelter,1,红砖陶窑 + 炼铁熔炉,-43.0,-44.0,9.5,5.5,rock:8;stump:6,320,Plank:12;Stone:10,75,0,0,plot_quarry_clay,开启红砖/陶罐/铁锭复合建材产线
+plot_bridge_left,2,1号左跨河木桥,-11.0,0.0,5.6,6.8,rock:6;grass:6,350,Plank:15;RedBrick:8,105,0,0,plot_kiln_smelter,贯通北岸西区，核心跨河里程碑
+plot_fishing_cart,2,溪畔垂钓台 + 镇区货运马车,-2.5,-4.2,6.4,3.4,grass:8;rock:5,280,Plank:10;IronIngot:5;Egg:6,90,0,0,plot_bridge_left,开启烤鱼产线与大额货运清仓订单
+plot_north_west_pasture,2,北岸西区 (牧草田+羊栏+露天纺织坊),-16.5,10.5,11.0,9.5,grass:12;bush:8,480,Plank:16;RedBrick:10;GrilledFish:4,150,0,0,plot_bridge_left,开启羊毛→毛衣高毛利主产线
+plot_red_barn,2,西北红谷仓 (全局中转大仓库),-28.0,33.5,8.5,7.0,boulder:6;stump:8,650,Plank:22;RedBrick:14;IronIngot:8;Sweater:4,240,0,0,plot_north_west_pasture,解锁全局溢出蓄水池与离线收菜
+plot_hardwood_bamboo,3,西北硬木林 & 浆果丛 + 西岸竹林,-47.5,21.0,9.5,15.0,stump:10;bush:8,420,Plank:14;IronIngot:6;Sweater:3,210,0,0,plot_red_barn,开启硬木/松脂/浆果/竹子高阶林产
+plot_bridge_right,3,2号右跨河木桥,11.0,0.0,5.6,6.8,boulder:8;bush:8,800,Plank:24;RedBrick:18;IronIngot:10;Sweater:5,420,0,0,plot_hardwood_bamboo,贯通北岸东区全境
+plot_north_east_pasture,3,北岸东区 (苹果林+苜蓿田+牛栏+芝士坊),18.0,18.5,11.0,9.5,boulder:6;grass:12,950,Plank:26;RedBrick:18;IronIngot:10;GrilledFish:5;Sweater:6,480,0,0,plot_bridge_right,开启牛奶→芝士高单价产线与食堂加餐
+plot_reed_rope,3,东岸芦苇蜂箱花海 + 绳索草编坊,44.5,-18.0,10.0,12.0,grass:10;stump:6,520,Plank:16;RedBrick:10;Cheese:3,360,0,0,plot_bridge_right,开启芦苇/蜂蜜与船用缆绳产线
+plot_boat_pier,4,溪流木码头 + 出海补给仓 (枢纽1),49.5,3.8,7.0,6.0,boulder:8;grass:10,1500,Plank:36;RedBrick:18;IronIngot:12;Rope:10;Cheese:5,1200,0,0,plot_reed_rope,启航阳光海岛采热带特产与金割草机零件
+plot_highland_crops,5,北境东西高地梯田 (棉花田+向日葵田),0.0,41.5,26.0,6.8,boulder:10;bush:12,1200,Hardwood:24;RedBrick:20;IronIngot:12;Honey:6,900,0,0,plot_boat_pier,开启棉花/向日葵高阶经济作物
+plot_jam_oil_mill,5,西北果酱榨油复合坊,-46.5,46.0,10.5,6.2,stump:8;boulder:6,1100,Hardwood:20;RedBrick:18;ClayPot:12;Berry:10,900,0,0,plot_highland_crops,3→1蜂蜜果酱/黄金葵花油顶配高利润产线
+plot_train_station,6,北境小火车站 + 燃煤装车台 (枢纽2),0.0,53.2,16.0,5.2,boulder:12;bush:12,2800,Hardwood:50;RedBrick:40;IronIngot:30;BerryJam:4;FineCloth:4,2400,0,0,plot_jam_oil_mill,通车晶石矿谷，开启煤炭装车与铁路补给
+plot_subway_station,7,东南暖阳小镇地铁站 (枢纽3长线预告),44.0,-44.0,9.6,5.2,boulder:15;bush:15,5000,Hardwood:70;RedBrick:55;IronIngot:45;SunflowerOil:5;Cheese:6,4500,0,1,plot_train_station,通往繁华农贸集市长线终极追求

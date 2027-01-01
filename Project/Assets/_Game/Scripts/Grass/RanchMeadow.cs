@@ -5,9 +5,9 @@ using UnityEngine.Rendering;
 namespace CozyMowRanch
 {
     // V10 ground dressing. Two shared meshes, no per-plant transforms, physics or textures.
-    internal sealed class RanchMeadow
+    internal sealed partial class RanchMeadow
     {
-        private sealed class Geometry
+        internal sealed class Geometry
         {
             public readonly List<Vector3> vertices = new List<Vector3>();
             public readonly List<Color32> colors = new List<Color32>();
@@ -38,6 +38,7 @@ namespace CozyMowRanch
             public Mesh Finish(string name)
             {
                 var mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+                if (vertices.Count > 65534) mesh.indexFormat = IndexFormat.UInt32;
                 mesh.SetVertices(vertices);
                 mesh.SetColors(colors);
                 mesh.SetUVs(0,uv);
@@ -54,7 +55,8 @@ namespace CozyMowRanch
         private readonly List<int> visible = new List<int>();
         private readonly int fixedIndices;
         private readonly bool[] shown;
-        public int Triangles => (int)(foliage.GetIndexCount(0) + contact.GetIndexCount(0))/3;
+        public int Triangles => (int)(foliage.GetIndexCount(0) + contact.GetIndexCount(0) +
+            waterIndices + (shoal == null ? 0u : (uint)shoalRoots.Count*shoal.GetIndexCount(0)))/3;
         private readonly Mesh foliage, contact;
         private readonly Material leaves, shadows;
         private float nextRefresh;
@@ -75,22 +77,35 @@ namespace CozyMowRanch
                 for (int i=1;i<3;i++) area.Encapsulate(beds[group*3+i]);
                 FieldEdges(area);
             }
-            Banks();
             // Add the soft ovals under the waterline before indexing the prop contacts.
             Shadow(new Vector3(5.2f,0.128f,-1.65f),2.45f,1.52f,0.64f);
             // Keep the market gable clear, with a curved striped valance above the counters.
             var canopy = GameObject.Find("Shop_FlatAwning_Overlay");
             if (canopy != null && canopy.TryGetComponent<Renderer>(out var roof)) MarketAwning(roof.bounds);
-            // Flower pockets around the barn, the market and the approaches to the pens.
+            // Flower pockets around the barn, the bottom 3-stall market, approaches to the pens, and 120m outer valley.
             Vector2[] pockets = {
-                new Vector2(-17.6f,19), new Vector2(-23.8f,18.8f), new Vector2(-16,23.4f),
-                new Vector2(-12.9f,-13.7f), new Vector2(-18,-14.8f), new Vector2(-6.5f,-23.5f),
-                new Vector2(6.8f,-23.7f), new Vector2(-5.7f,-18.8f), new Vector2(6,-18.7f),
+                new Vector2(-24.6f,31), new Vector2(-30.8f,30.8f), new Vector2(-23,35.4f),
+                new Vector2(-12.9f,-13.7f), new Vector2(-18,-14.8f), new Vector2(-6.2f,-45.2f),
+                new Vector2(6.4f,-45.2f), new Vector2(-5.5f,-41.5f), new Vector2(5.6f,-41.5f),
                 new Vector2(-4.3f,-14.2f), new Vector2(4.6f,-14.1f), new Vector2(9.8f,-10),
                 new Vector2(12,-23.7f), new Vector2(18.4f,-23.6f), new Vector2(12.5f,-15.5f),
-                new Vector2(-5.2f,14.4f), new Vector2(14.6f,14.4f), new Vector2(12.5f,9f)
+                new Vector2(-5.2f,14.4f), new Vector2(14.6f,14.4f), new Vector2(12.5f,9f),
+                new Vector2(-42f,-24f), new Vector2(-46f,12f), new Vector2(-40f,38f),
+                new Vector2(42f,-22f), new Vector2(46f,16f), new Vector2(40f,38f),
+                new Vector2(-18f,44f), new Vector2(18f,44f), new Vector2(0f,-54f)
             };
             foreach (var p in pockets) Bouquet(new Vector3(p.x,0.025f,p.y));
+            // 南岸步道留出收货与领钱的空地，花簇沿路肩布置。
+            foreach (var edge in new [] {
+                new Vector2(-3.4f,-38.7f), new Vector2(-2.8f,-37.9f),
+                new Vector2(2.6f,-39.5f), new Vector2(3.6f,-39.8f),
+                new Vector2(-4.7f,-35.1f), new Vector2(3.4f,-34.9f),
+                new Vector2(-4.8f,-29.3f), new Vector2(-4.3f,-29.8f),
+                new Vector2(-14.7f,-43.2f), new Vector2(-13.3f,-42.7f)
+            }) Bouquet(new Vector3(edge.x,0.025f,edge.y));
+            SouthWalk();
+            DressVillage();
+            BuildWaterside();
             fixedIndices = shade.indices.Count;
             AddContacts();
             shown = new bool[props.Count];
@@ -121,16 +136,19 @@ namespace CozyMowRanch
             // Static scenery can be unlocked or cleared. Keep its shadow tied to visibility.
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
+                bool pine = DressPine(r);
                 var b = r.bounds;
                 var e = b.extents;
                 if (b.min.y > 0.6f || b.min.y < -0.2f || e.y < 0.09f || e.x > 6 || e.z > 5) continue;
-                if (Mathf.Abs(b.center.x)>36 || Mathf.Abs(b.center.z)>36) continue;
-                bool prop = false;
+                if (Mathf.Abs(b.center.x)>58 || Mathf.Abs(b.center.z)>58) continue;
+                bool prop = pine;
                 for (Transform tr=r.transform; tr!=null; tr=tr.parent)
                 {
                     string n = tr.name;
                     if (n == "CropVisualRoot" || n.StartsWith("Preview") || n.StartsWith("Item_")) break;
-                    if (n == "Pallets" || n == "BoundObstacles" || n.StartsWith("Obstacles_") ||
+                    if (n == "V10_TomatoDropZone" || n == "TomatoRocks" || n == "DigRocks" || n == "V10_RescueObstacles" ||
+                        n.StartsWith("Obs_") || n.StartsWith("V10_TomatoJuicer") || n.StartsWith("V10_StarterHayBaler") ||
+                        n == "Pallets" || n == "BoundObstacles" || n.StartsWith("Obstacles_") ||
                         n == "Landmarks_SouthBank" || n == "Landmarks_NorthBank" || n == "V103_Landmarks" ||
                         n == "V103_GatherNodes" || n == "BigBarn_Warehouse" || n.StartsWith("ShelfWoodFrame") ||
                         n.StartsWith("Lantern_") || n.StartsWith("Fence_") || n.StartsWith("AppleTree_"))
@@ -140,12 +158,26 @@ namespace CozyMowRanch
                     }
                 }
                 if (!prop) continue;
+                if (Mathf.Abs(b.center.x)<6 && b.center.z<0 && b.center.z>WaterEdge(b.center.x,-1).z &&
+                    e.y>0.44f && e.x>0.35f && e.x<2.2f)
+                {
+                    for (Transform parent=r.transform;parent!=null;parent=parent.parent)
+                    {
+                        if (!parent.name.StartsWith("Obs_")) continue;
+                        shoalRoots.Add(r);
+                        break;
+                    }
+                }
                 props.Add(r);
-                Shadow(new Vector3(b.center.x,0.033f,b.center.z),e.x*1.50f+0.16f,e.z*1.50f+0.16f,0.49f);
+                float cast = Mathf.Min(e.y*0.42f,0.85f);
+                Shadow(new Vector3(b.center.x-cast*0.65f,0.061f,b.center.z+cast*0.45f),
+                    e.x*1.42f+cast+0.16f,e.z*1.38f+cast+0.16f,0.69f);
             }
         }
 
-        private void Leaf(Vector3 p,Vector3 tip,float width,Color green)
+        private void Leaf(Vector3 p,Vector3 tip,float width,Color green) => Leaf(petals,p,tip,width,green);
+
+        private static void Leaf(Geometry petals,Vector3 p,Vector3 tip,float width,Color green)
         {
             Vector3 side = Vector3.Cross(tip,Vector3.up).normalized * width;
             Vector3 middle = p + tip*0.48f + Vector3.up * width * 0.42f;
@@ -229,20 +261,101 @@ namespace CozyMowRanch
             }
         }
 
+        private void SouthWalk()
+        {
+            // Low banks of leaves with occasional daisy heads framing the starter path.
+            for (int side=-1; side<=1; side+=2)
+            {
+                for (int i=0; i<24; i++)
+                {
+                    float z = -40f + i*0.38f;
+                    if (z > -34f && z < -32f) continue;
+                    var p = new Vector3(side*Range(2.05f,3.5f),0.025f,z);
+                    Shadow(p,0.42f,0.29f,0.27f);
+                    for (int n=0;n<5;n++)
+                        Leaf(p,Dir(i+n*1.26f)*Range(0.16f,0.44f)+Vector3.up*Range(0.14f,0.32f),
+                            0.078f,new Color(0.12f,0.42f,0.039f));
+                    if (i%4 == 0) Bloom(p+Vector3.up*0.27f,0.12f,new Color(1,0.8f,0.38f));
+                }
+
+                Vector3 post = new Vector3(side*3.43f,0.04f,-45.22f);
+                Timber(post,0.085f,0.085f,2.04f);
+                Timber(post+Vector3.up*1.95f,0.145f,0.145f,0.085f);
+                Glow(post+Vector3.up*2.16f,0.60f);
+                Shadow(post,0.58f,0.35f,0.52f);
+            }
+            // The two arrows lean back so their fronts read from the overhead camera.
+            var sign = new Vector3(2.85f,0.03f,-35.82f);
+            Timber(sign,0.12f,0.12f,1.96f);
+            Shadow(sign,0.77f,0.4f,0.5f);
+            for (int side=-1;side<=1;side+=2)
+            {
+                var p = sign+new Vector3(0,1.23f+side*0.36f,-0.23f);
+                Vector3 w=Vector3.right*side, h=new Vector3(0,0.21f,0.14f);
+                Color paint=side<0 ? new Color(0.97f,0.15f,0.044f) : new Color(1,0.6f,0.06f);
+                for (int layer=0;layer<2;layer++)
+                {
+                    Color color=layer==0 ? new Color(0.30f,0.12f,0.034f) : paint;
+                    int k=petals.Add(p-w*0.73f-h,color*0.66f);
+                    petals.Add(p-w*0.73f+h,color);
+                    petals.Add(p+w*0.62f+h,color);
+                    petals.Add(p+w*0.62f-h,color*0.68f);
+                    petals.Add(p+w,color);
+                    petals.Quad(k);
+                    petals.Triangle(k+2,k+3,k+4);
+                    p+=new Vector3(0,0.055f,-0.042f);
+                    h*=0.83f;
+                    w*=0.94f;
+                }
+                Bloom(p+Vector3.back*0.1f,0.136f,Color.white);
+            }
+        }
+
         private void MarketAwning(Bounds b)
         {
-            float step = b.size.x / 19;
-            for (int i = 0; i < 19; i++)
+            // A deep fascia under the canvas ties the three counter bays together.
+            for (int side=-1;side<=1;side+=2)
+            {
+                Vector3 post = new Vector3(b.center.x + side*(b.extents.x-0.12f),0.04f,b.min.z+0.11f);
+                Timber(post,0.091f,0.091f,b.max.y);
+                Timber(post+Vector3.up*0.12f,0.125f,0.125f,0.33f);
+                Timber(post+Vector3.up*(b.max.y-0.51f),0.125f,0.125f,0.18f);
+                Shadow(post,0.73f,0.53f,0.5f);
+            }
+            Timber(new Vector3(b.center.x,b.max.y-0.40f,b.min.z+0.09f),b.extents.x,0.095f,0.30f);
+            for (int i=0;i<3;i++)
+            {
+                Vector3 p = new Vector3(b.center.x+(i-1)*b.size.x/3,b.max.y-0.42f,b.min.z-0.21f);
+                Timber(p,0.40f,0.068f,0.12f);
+                for (int n=0;n<7;n++)
+                {
+                    Vector3 q = p+new Vector3((n-3)*0.145f,0.09f,-0.04f);
+                    Leaf(q,new Vector3((n-3)*0.055f,0.21f,-0.24f),0.102f,new Color(0.12f,0.42f,0.035f));
+                    if (n%2==1) Bloom(q+new Vector3(0,0.075f,-0.22f),0.119f,
+                        i==1 ? new Color(1,0.32f,0.08f) : new Color(1,0.83f,0.12f));
+                }
+            }
+            int stripes = Mathf.Max(9, Mathf.RoundToInt(b.size.x / 0.56f) | 1);
+            float step = b.size.x / stripes;
+            for (int i = 0; i < stripes; i++)
             {
                 Color c = i % 2 == 0 ? new Color(0.92f,0.048f,0.043f) : new Color(1,0.91f,0.76f);
                 Vector3 a = new Vector3(b.min.x+i*step,b.max.y+0.38f,b.max.z);
                 Vector3 edge = a + new Vector3(0,-0.44f,-b.size.z-0.21f);
                 Vector3 span = Vector3.right * step;
-                int k = petals.Add(a,c*0.78f);
-                petals.Add(a+span,c*0.78f);
-                petals.Add(edge+span,c);
-                petals.Add(edge,c);
-                petals.Quad(k);
+                for (int section=0;section<=4;section++)
+                {
+                    float u = section*0.25f;
+                    Vector3 roof = Vector3.Lerp(a,edge,u)+Vector3.up*(0.145f*Mathf.Sin(u*Mathf.PI));
+                    Color fold = c*(0.80f+0.21f*Mathf.Sin(u*3.7f));
+                    int k = petals.Add(roof,fold*0.89f);
+                    petals.Add(roof+span,fold);
+                    if (section>0)
+                    {
+                        petals.Triangle(k-2,k-1,k);
+                        petals.Triangle(k,k-1,k+1);
+                    }
+                }
                 if (i%2 == 0)
                 {
                     Vector3 bulb = edge + span*0.50f - new Vector3(0,0.24f,0.12f);
@@ -277,49 +390,6 @@ namespace CozyMowRanch
             shade.Quad(k);
         }
 
-        private void Banks()
-        {
-            // Hand-placed groups along the V10.3 meander, leaving the two bridge mouths open.
-            Vector2[] banks = {
-                new Vector2(-15.6f,2.9f),new Vector2(-13.4f,-2.5f),new Vector2(-8.1f,2.6f),
-                new Vector2(-6.6f,-3.3f),new Vector2(-3.9f,2.15f),new Vector2(-0.2f,2.2f),
-                new Vector2(2.1f,-3.8f),new Vector2(3.7f,2.38f),new Vector2(7.7f,-2.7f),
-                new Vector2(8.2f,2.72f),new Vector2(13.8f,-2.5f),new Vector2(15.5f,2.8f)
-            };
-            foreach (var bank in banks)
-            {
-                var p = new Vector3(bank.x,0.04f,bank.y);
-                float s = Mathf.Sign(p.z);
-                Bouquet(p+new Vector3(0.52f,0.01f,0.55f*s));
-                Shadow(p+Vector3.up*0.09f,1.25f,0.55f,0.52f);
-                Glow(p + new Vector3(0.3f,0.85f,0.3f),0.27f);
-                Glow(p + new Vector3(-0.42f,0.56f,-0.34f),0.18f);
-                for (int i=0;i<26;i++)
-                {
-                    Vector3 root = p + Vector3.right*Range(-0.85f,0.85f) + Vector3.forward*Range(-0.18f,0.18f);
-                    Leaf(root, Dir(i*2.4f)*Range(0.14f,0.42f)+Vector3.up*Range(0.34f,0.86f),
-                        0.08f,new Color(0.16f,0.46f,0.065f));
-                }
-                // Notched floating pads, alternating light and dark leaves.
-                if (random.Next(3) == 0) continue;
-                int count = random.Next(3, 6);
-                for (int i=0;i<count;i++)
-                {
-                    Vector3 pad = p+new Vector3(-0.65f+i*0.39f,0.10f,-s*(Range(0.53f,0.84f)+i%2*0.37f));
-                    float size = Range(0.17f,0.29f);
-                    Color green = new Color(0.13f,0.49f,0.13f) * Range(0.77f,1.22f);
-                    Shadow(pad-Vector3.up*0.013f, size*1.6f, size*1.5f,0.52f);
-                    int k=petals.Add(pad,green*0.54f);
-                    for(int j=0;j<=8;j++)
-                    {
-                        int id=petals.Add(pad+Dir(j*0.70f+i)*size+Vector3.up*0.018f,green);
-                        if(j>0) petals.Triangle(k,id-1,id);
-                    }
-                    if (i==2) Bloom(pad+Vector3.up*0.042f,0.17f,new Color(1,0.41f,0.57f));
-                }
-            }
-        }
-
         public void Draw(Camera cam)
         {
             if (visible.Count==0 || Time.unscaledTime>=nextRefresh)
@@ -335,6 +405,7 @@ namespace CozyMowRanch
                 }
                 if (changed) RefreshContacts();
             }
+            DrawWaterside(cam);
             Graphics.DrawMesh(foliage,Matrix4x4.identity,leaves,0,cam,0,null,ShadowCastingMode.Off,true,null,LightProbeUsage.Off);
             Graphics.DrawMesh(contact,Matrix4x4.identity,shadows,0,cam,0,null,ShadowCastingMode.Off,false,null,LightProbeUsage.Off);
         }
@@ -353,6 +424,8 @@ namespace CozyMowRanch
 
         public void Dispose()
         {
+            ReleaseWaterside();
+            RestorePines();
             Release(foliage);
             Release(contact);
             Release(leaves);

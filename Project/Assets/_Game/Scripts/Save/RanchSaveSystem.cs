@@ -149,6 +149,11 @@ namespace CozyMowRanch
 
     public static class RanchSaveSystem
     {
+#if UNITY_EDITOR
+        // Headless regression tests must never touch the editor user's PlayerPrefs.
+        internal static bool isolatedRun;
+        private static string isolatedAuto;
+#endif
         private const string AutoKey = "cozy_mow_ranch_unity_autosave_v9";
         private const string GlobalKey = "cozy_mow_ranch_global_save_v1";
         private static string SlotKey(int slot) => $"cozy_mow_ranch_unity_slot_{slot}_v9";
@@ -156,12 +161,18 @@ namespace CozyMowRanch
         public static void SaveGlobal(GlobalSaveData data)
         {
             if (data == null) return;
+#if UNITY_EDITOR
+            if (isolatedRun) return;
+#endif
             PlayerPrefs.SetString(GlobalKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
 
         public static GlobalSaveData LoadGlobal()
         {
+#if UNITY_EDITOR
+            if (isolatedRun) return new GlobalSaveData();
+#endif
             if (!PlayerPrefs.HasKey(GlobalKey)) return new GlobalSaveData();
             try
             {
@@ -179,12 +190,18 @@ namespace CozyMowRanch
             if (data == null) return;
             data.savedAtUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             data.savedAtText = DateTime.Now.ToString("HH:mm:ss");
+#if UNITY_EDITOR
+            if (isolatedRun) { isolatedAuto = JsonUtility.ToJson(data); return; }
+#endif
             PlayerPrefs.SetString(AutoKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
 
         public static RanchSaveData LoadAuto()
         {
+#if UNITY_EDITOR
+            if (isolatedRun) return isolatedAuto == null ? null : JsonUtility.FromJson<RanchSaveData>(isolatedAuto);
+#endif
             if (!PlayerPrefs.HasKey(AutoKey)) return null;
             try { return JsonUtility.FromJson<RanchSaveData>(PlayerPrefs.GetString(AutoKey)); }
             catch { return null; }
@@ -192,6 +209,9 @@ namespace CozyMowRanch
 
         public static void ClearAuto()
         {
+#if UNITY_EDITOR
+            if (isolatedRun) { isolatedAuto = null; return; }
+#endif
             PlayerPrefs.DeleteKey(AutoKey);
             PlayerPrefs.Save();
         }

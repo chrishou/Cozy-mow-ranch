@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暖阳小牧场 · 南岸春日</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f3e3;color:#244530;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:auto;padding:22px 4vw 36px}header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,38px);letter-spacing:.045em}h2{font-size:20px}p,small{color:#576854;font-size:14px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button{font:inherit;border:1px solid #ccc7ad;background:#fffdf4;color:inherit;border-radius:22px;cursor:pointer;padding:6px 17px}
+button[aria-pressed=true]{background:#254a34;color:#fffbe9;border-color:#254a34}button:hover{box-shadow:0 0 0 2px #95aa79}
+section{display:grid;grid-template-columns:1fr 1fr;gap:24px}article{min-width:0}
+video,.compare{display:block;width:100%;aspect-ratio:4/5;position:relative;border-radius:18px;overflow:hidden;background:#d7dfbb}
+img,.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0}#fresh{clip-path:inset(0 0 0 var(--split))}
+.compare input{opacity:0;cursor:ew-resize;z-index:3;touch-action:none}.compare:focus-within{outline:3px solid #ac692b}
+.compare span{position:absolute;top:12px;left:12px;color:white;border-radius:14px;background:#193820cb;font-size:13px;padding:2px 12px}
+.compare span+span{left:auto;right:12px}.divider{position:absolute;height:100%;background:#fffdf2;width:3px;left:var(--split);transform:translateX(-50%)}
+.divider:before{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fffdf2;font-size:21px;width:38px;line-height:38px;text-align:center;border-radius:50%}
+h2{margin:12px 0 2px}@media(max-width:720px){section{grid-template-columns:1fr}main{max-width:530px}button{font-size:14px;padding:5px 10px}}
+</style>
+<main>
+<header><h1>暖阳小牧场</h1><small>南岸春日　/　团结引擎场景预览</small></header>
+<nav aria-label="选择区域"></nav>
+<section>
+<article>
+<div class="compare" style="--split:38%">
+<img id="old" alt="调整前"><img id="fresh" alt="调整后">
+<span>原画面</span><span>本轮调整</span><div class="divider"></div>
+<input aria-label="拖动对比原画面和本轮调整" type="range" min="0" max="100" value="38"></div>
+<h2>拖动分隔线对比</h2><p id="caption" aria-live="polite"></p>
+</article>
+<article>
+<video src="RanchMotion.mp4" controls autoplay muted loop playsinline poster="Reap.png"></video>
+<h2>从挥镰到满载而归</h2><p>挥镰、落镐、劈砍、撒种、浇水、负重行走。测试镜头连续触发动作，已隐藏方向箭头。</p>
+</article>
+</section>
+</main>
+<script>
+const scenes=[
+['Square','南岸集市','沿着踏石走到磨刀摊，看看集市的花檐和路旁的树荫。'],
+['Garden','番茄地','留意各列石块的大小和色调，以及格子边缘的草叶。'],
+['River','溪流','观察桥头的松树轮廓和河岸石群的接地阴影。'],
+['Barn','北境','远处的松林分出明暗两层，近处的荒草露出更多石块。'],
+['Chicken','鸡栏入口','路边花丛和植被的颜色随草地明暗变化。']];
+const el=s=>document.querySelector(s);
+for(const [id,label,caption] of scenes){
+ const b=document.createElement("button");b.textContent=label;
+ b.onclick=()=>{el("#old").src="before/"+id+".png";el("#fresh").src=id+".png";
+ el("#caption").textContent=caption;for(const t of document.querySelectorAll("button"))t.setAttribute("aria-pressed",t===b)};
+ el("nav").appendChild(b)
+}
+el("input").oninput=e=>el(".compare").style.setProperty("--split",e.target.value+"%");
+el("button").click();
+</script>
+</html>

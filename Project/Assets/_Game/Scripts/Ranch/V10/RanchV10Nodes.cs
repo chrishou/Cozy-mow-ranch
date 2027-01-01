@@ -30,6 +30,15 @@ namespace CozyMowRanch
         public Transform HubBoatVisual { get; private set; }
         public Transform HubTrainVisual { get; private set; }
         public Transform ShopQueueOrigin { get; private set; }
+        public Transform V105TomatoFieldAnchor { get; private set; }
+        public Transform V105TomatoJuicerAnchor { get; private set; }
+        public Transform V105ScytheNpcAnchor { get; private set; }
+        public Transform V105RescueNpcAnchor { get; private set; }
+        public Transform V105HayBalerAnchor { get; private set; }
+        public Transform V105WildGrassRoot { get; private set; }
+        public Transform V105FeedTroughChicken { get; private set; }
+        public Transform V105FeedTroughSheep { get; private set; }
+        public Transform V105FeedTroughCow { get; private set; }
         public int MissingNodeCount { get; private set; }
 
         public void Resolve()
@@ -39,7 +48,7 @@ namespace CozyMowRanch
 
             string[] corePads =
             {
-                "Pad_Shelf_1", "Pad_Shelf_2", "Pad_Shelf_3", "Pad_Shelf_4", "Pad_Shelf_5", "Pad_Shelf_6",
+                "Pad_Shelf_1", "Pad_Shelf_2", "Pad_Shelf_3",
                 "Pad_Feeder_Chicken", "Pad_Feeder_Sheep", "Pad_Feeder_Cow",
                 "Pad_Machine_Bakery", "Pad_Machine_Sawmill", "Pad_Machine_Loom", "Pad_Machine_Cheese",
                 "Pad_Blacksmith", "Pad_Canteen", "Pad_Well", "Pad_Waterwheel", "Pad_Bridge_Left", "Pad_Bridge_Right", "Pad_Barn"
@@ -70,6 +79,17 @@ namespace CozyMowRanch
             Canteen = Find(CanteenRoot);
             for (int i = 0; i < 4; i++) CanteenLevels[i] = Find(CanteenRoot + "/Canteen_Lv" + (i + 1));
 
+            // 运行期兜底：若编辑器尚未 Reload 场景，强制确保小麦农田位于右下角 (+21, -44)，绝不覆盖左侧番茄地 (-17.5, -29.5)
+            Transform wheatGroup = FindOptional(BindingRoot + "/SubPlots/PlotGroup_Wheat");
+            Transform wheatGrassBounds = FindOptional(BindingRoot + "/GrassBounds/GrassBounds_Wheat");
+            if (wheatGrassBounds != null && wheatGrassBounds.position.x < 5f)
+            {
+                if (wheatGroup != null) wheatGroup.localPosition = new Vector3(40.25f, 0f, -23.5f);
+                wheatGrassBounds.localPosition = new Vector3(21.0f, 0f, -44.0f);
+                if (Pallets.TryGetValue("Wheat", out Transform wheatPallet) && wheatPallet != null && wheatPallet.position.x < 5f)
+                    wheatPallet.localPosition = new Vector3(12.2f, 0.03f, -43.0f);
+            }
+
             for (int g = 0; g < RanchV10Rules.PlotGroupCount; g++)
             {
                 string group = RanchV10Rules.CropGroupNames[g];
@@ -80,6 +100,12 @@ namespace CozyMowRanch
                     SubPlots[index] = Find($"{BindingRoot}/SubPlots/PlotGroup_{group}/{plotName}");
                     if (g < 3)
                     {
+                        // 隐藏旧版静态小麦/草丛 CropVisualRoot，避免与动态农田/番茄地重叠
+                        if (SubPlots[index] != null)
+                        {
+                            Transform oldCropVis = SubPlots[index].Find("CropVisualRoot");
+                            if (oldCropVis != null) oldCropVis.gameObject.SetActive(false);
+                        }
                         GrassAnchors[index] = Find($"{BindingRoot}/GrassBounds/GrassBounds_{group}/Anchor_Grass_{group}_{s + 1}");
                         SubPlotBounds[index] = MeasureBounds(GrassAnchors[index] != null ? GrassAnchors[index] : SubPlots[index]);
                     }
@@ -109,6 +135,27 @@ namespace CozyMowRanch
             GatherNodesRoot = FindOptional("16_V10_World_Terrain_And_Landmarks/V103_GatherNodes");
             HubBoatVisual = FindOptional("16_V10_World_Terrain_And_Landmarks/V103_Hubs/Hub_BoatPier/Boat_Animated");
             HubTrainVisual = FindOptional("16_V10_World_Terrain_And_Landmarks/V103_Hubs/Hub_NorthTrainStation/Train_Animated");
+
+            // V10.5 场景可编辑锚点（在编辑器中拖拽这些节点即可实时生效，运行期自动隐藏 EditorPreview 占位）
+            string v105Root = BindingRoot + "/V105_StarterLayout/";
+            V105TomatoFieldAnchor = ResolveEditableAnchor(v105Root + "V105_TomatoField");
+            V105TomatoJuicerAnchor = ResolveEditableAnchor(v105Root + "V105_TomatoJuicer");
+            V105ScytheNpcAnchor = ResolveEditableAnchor(v105Root + "V105_ScytheUpgradeNpc");
+            V105RescueNpcAnchor = ResolveEditableAnchor(v105Root + "V105_RescueNpc");
+            V105HayBalerAnchor = ResolveEditableAnchor(v105Root + "V105_StarterHayBaler");
+            V105WildGrassRoot = FindOptional(v105Root + "V105_StarterWildGrass");
+            if (V105WildGrassRoot != null)
+            {
+                for (int i = 0; i < V105WildGrassRoot.childCount; i++)
+                {
+                    Transform c = V105WildGrassRoot.GetChild(i);
+                    Transform prev = c != null ? c.Find("Preview_Bush") : null;
+                    if (prev != null) prev.gameObject.SetActive(false);
+                }
+            }
+            V105FeedTroughChicken = ResolveEditableAnchor(v105Root + "V105_FeedTrough_Chicken");
+            V105FeedTroughSheep = ResolveEditableAnchor(v105Root + "V105_FeedTrough_Sheep");
+            V105FeedTroughCow = ResolveEditableAnchor(v105Root + "V105_FeedTrough_Cow");
 
             // 一次性收集场景内所有 EditablePlotZone（仅运行初始化时执行一次）
             var zones = UnityEngine.Object.FindObjectsOfType<EditablePlotZone>(true);
@@ -152,6 +199,17 @@ namespace CozyMowRanch
             Transform found = FindOptional(path);
             if (found == null) MissingNodeCount++;
             return found;
+        }
+
+        private static Transform ResolveEditableAnchor(string path)
+        {
+            Transform tf = FindOptional(path);
+            if (tf != null)
+            {
+                Transform prev = tf.Find("EditorPreview");
+                if (prev != null) prev.gameObject.SetActive(false);
+            }
+            return tf;
         }
 
         private static Transform FindOptional(string path)

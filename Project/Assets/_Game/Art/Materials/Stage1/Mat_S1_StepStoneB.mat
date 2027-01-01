@@ -42,6 +42,8 @@ Material:
     - _ShadowThreshold: 0.48
     - _TopLightStrength: 0.14
     - _UseSmoothNormalUV3: 1
+    - _WindSpeed: 1.55
+    - _WindSway: 0
     m_Colors:
     - _BaseColor: {r: 0.83, g: 0.78, b: 0.69, a: 1}
     - _OutlineColor: {r: 0.29, g: 0.188, b: 0.114, a: 1}

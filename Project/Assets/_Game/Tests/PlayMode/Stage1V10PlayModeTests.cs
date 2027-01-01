@@ -196,8 +196,8 @@ namespace CozyMowRanch.Tests
                 Vector4 shRect = mr.sharedMaterial.GetVector("_SheepRect");
                 Vector4 cwRect = mr.sharedMaterial.GetVector("_CowRect");
                 Debug.Log($"[V10_GROUND_AUDIT] _ChickenRect={chRect} _SheepRect={shRect} _CowRect={cwRect}");
-                Assert.That(chRect.x, Is.InRange(12f, 20f), "Chicken dirt rect must stay inside V10 Southeast Chicken Pen");
-                Assert.That(chRect.y, Is.InRange(-23f, -16f), "Chicken dirt rect Z must stay inside V10 Southeast Chicken Pen");
+                Assert.That(chRect.x, Is.InRange(12f, 22f), "Chicken dirt rect must stay inside V10 Southeast Chicken Pen");
+                Assert.That(chRect.y, Is.InRange(-34f, -24f), "Chicken dirt rect Z must stay inside V10 Southeast Chicken Pen");
                 Assert.That(shRect, Is.EqualTo(Vector4.zero), "Legacy Sheep mud rect on North Road must be cleared");
                 Assert.That(cwRect, Is.EqualTo(Vector4.zero), "Legacy Cow mud rect on North Road must be cleared");
             }

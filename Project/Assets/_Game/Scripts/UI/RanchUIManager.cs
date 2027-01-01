@@ -1684,12 +1684,12 @@ namespace CozyMowRanch
                 _edgePool[i] = new PooledEdgeIndicator { go = rt.gameObject, rt = rt, bg = bg, label = lbl, btn = btn, alertUid = "" };
             }
 
-            // 顾客头顶需求气泡池（icon + 小角标数目，复用 JellyUITheme 卡片与图标，0 新增 DrawCall）
+            // 顾客头顶需求气泡池（圆角气泡背景 + 底部尖角尾巴 + 商品 icon + 数目角标，复用 JellyUITheme，0 新增 DrawCall）
             _custBubblePool = new PooledCustBubble[16];
             for (int i = 0; i < _custBubblePool.Length; i++)
             {
                 var rt = CreatePanel(_worldOverlayRoot, $"CustBubble_{i}", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0.5f, 0f), Vector2.zero, new Vector2(58f, 48f), new Color(1f, 0.98f, 0.90f, 0.96f));
+                    new Vector2(0.5f, 0f), Vector2.zero, new Vector2(68f, 54f), new Color(1f, 0.985f, 0.92f, 0.98f));
                 var bgImg = rt.GetComponent<Image>();
                 bgImg.raycastTarget = false;
                 if (JellyUITheme.Card != null)
@@ -1698,14 +1698,21 @@ namespace CozyMowRanch
                     if (JellyUITheme.Card.border != Vector4.zero) bgImg.type = Image.Type.Sliced;
                 }
 
+                // 气泡底部尖角小尾巴
+                var tailRt = CreatePanel(rt, "Tail", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0.5f, 0.5f), new Vector2(0f, -1f), new Vector2(12f, 12f), new Color(1f, 0.985f, 0.92f, 0.98f));
+                tailRt.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                tailRt.GetComponent<Image>().raycastTarget = false;
+                tailRt.SetAsFirstSibling();
+
                 var iconRt = CreatePanel(rt, "Icon", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0.5f, 0.5f), new Vector2(-3f, 2f), new Vector2(32f, 32f), Color.white);
+                    new Vector2(0.5f, 0.5f), new Vector2(-10f, 1f), new Vector2(34f, 34f), Color.white);
                 var iconImg = iconRt.GetComponent<Image>();
                 iconImg.raycastTarget = false;
                 iconImg.preserveAspect = true;
 
-                var badgeRt = CreatePanel(rt, "CountBadge", new Vector2(1f, 0f), new Vector2(1f, 0f),
-                    new Vector2(0.5f, 0.5f), new Vector2(-9f, 10f), new Vector2(24f, 19f), new Color(0.95f, 0.48f, 0.14f, 1f));
+                var badgeRt = CreatePanel(rt, "CountBadge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                    new Vector2(0.5f, 0.5f), new Vector2(-15f, -1f), new Vector2(28f, 22f), new Color(0.95f, 0.48f, 0.14f, 1f));
                 var badgeBg = badgeRt.GetComponent<Image>();
                 badgeBg.raycastTarget = false;
                 if (JellyUITheme.Card != null)
@@ -1713,7 +1720,7 @@ namespace CozyMowRanch
                     badgeBg.sprite = JellyUITheme.Card;
                     if (JellyUITheme.Card.border != Vector4.zero) badgeBg.type = Image.Type.Sliced;
                 }
-                var cntTxt = CreateText(badgeRt, "1", Color.white, 13, TextAnchor.MiddleCenter, bestFit: true, minSize: 9);
+                var cntTxt = CreateText(badgeRt, "×1", Color.white, 14, TextAnchor.MiddleCenter, bestFit: true, minSize: 10);
                 cntTxt.raycastTarget = false;
                 cntTxt.fontStyle = FontStyle.Bold;
                 cntTxt.rectTransform.anchorMin = Vector2.zero;
@@ -1783,7 +1790,7 @@ namespace CozyMowRanch
 
             if (_gm.IsV10Running)
             {
-                UpdateV10WorldBadges(cam, ref badgeUsed);
+                UpdateV10WorldBadges(cam, ref badgeUsed, ref custBubbleUsed);
             }
             else
             {

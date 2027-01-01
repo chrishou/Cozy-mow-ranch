@@ -10,13 +10,16 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 VERIFY_DIR = Path(r"C:\Users\Administrator\.gemini\antigravity\brain\351b3829-4c89-4674-a8b7-41205af9a282\scratch\batch1_final")
 VERIFY_DIR.mkdir(parents=True, exist_ok=True)
 
+# Updated 2026-12-28 budget standard (legacy 100k / 1000-tri limit abolished):
+# Complex buildings/vehicles/hubs: 3,000-5,000 Tris | Medium gatherables (trees/ores/hives): 1,000-2,000 Tris
+# Decor/props/hats: 400-600 Tris | High-frequency ground clutter/crops: <=200-250 Tris | Scene total: <=350,000 Tris
 SPECS = [
-    {"id": "G01_Hat_Cashier",  "target_tris": 160, "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.34, "ao_dist": 0.18},
-    {"id": "G01_Hat_Chicken",  "target_tris": 160, "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.34, "ao_dist": 0.18},
-    {"id": "G01_Hat_Cow",      "target_tris": 160, "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.32, "ao_dist": 0.18},
-    {"id": "G01_Hat_Mechanic", "target_tris": 240, "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.34, "ao_dist": 0.18},
-    {"id": "G01_Hat_Sheep",    "target_tris": 140, "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.32, "ao_dist": 0.18},
-    {"id": "A10_AppleTree",    "target_tris": 280, "tex_size": 512, "norm_axis": "z",  "target_m": 2.60, "ao_strength": 0.45, "ao_dist": 0.55},
+    {"id": "G01_Hat_Cashier",  "target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.34, "ao_dist": 0.18},
+    {"id": "G01_Hat_Chicken",  "target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.34, "ao_dist": 0.18},
+    {"id": "G01_Hat_Cow",      "target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.32, "ao_dist": 0.18},
+    {"id": "G01_Hat_Mechanic", "target_tris": 550,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.34, "ao_dist": 0.18},
+    {"id": "G01_Hat_Sheep",    "target_tris": 450,  "tex_size": 256, "norm_axis": "xy", "target_m": 0.42, "ao_strength": 0.32, "ao_dist": 0.18},
+    {"id": "A10_AppleTree",    "target_tris": 1500, "tex_size": 512, "norm_axis": "z",  "target_m": 2.60, "ao_strength": 0.45, "ao_dist": 0.55},
 ]
 
 ao_jobs = []

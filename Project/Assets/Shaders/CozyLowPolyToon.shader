@@ -4,6 +4,9 @@ Shader "CozyMow/CozyLowPolyToon"
     {
         [MainTexture] _BaseMap ("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor ("Base Color", Color) = (1.0, 1.0, 1.0, 1.0)
+        [HideInInspector] _Denim ("Denim", Color) = (1,1,1,1)
+        [HideInInspector] _Hair ("Hair", Color) = (1,1,1,1)
+        [HideInInspector] _Complexion ("Complexion", Color) = (1,1,1,1)
         _ShadowColor ("Shadow Color", Color) = (0.620, 0.651, 0.784, 1.0)
         _ShadowThreshold ("Shadow Threshold", Range(0, 1)) = 0.48
         _ShadowSmoothness ("Shadow Smoothness", Range(0.01, 0.5)) = 0.16
@@ -35,6 +38,9 @@ Shader "CozyMow/CozyLowPolyToon"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
+            half4 _Denim;
+            half4 _Hair;
+            half4 _Complexion;
             half4 _ShadowColor;
             half _ShadowThreshold;
             half _ShadowSmoothness;
@@ -73,6 +79,7 @@ Shader "CozyMow/CozyLowPolyToon"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_local_fragment _ _TOWN_OUTFIT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
@@ -138,6 +145,21 @@ Shader "CozyMow/CozyLowPolyToon"
                 Light mainLight = GetMainLight(shadowCoord);
 
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                #if defined(_TOWN_OUTFIT)
+                    // The shared character atlas has blue denim, warm skin and brown hair.
+                    // Retain seams, shading and painted facial detail without copying the atlas.
+                    half3 src = texCol.rgb;
+                    #if defined(UNITY_COLORSPACE_GAMMA)
+                        src = SRGBToLinear(src);
+                    #endif
+                    half cloth = smoothstep(0.006h,0.046h,src.b-src.r);
+                    half skin = smoothstep(0.28h,0.62h,src.r);
+                    half hair = (1.0h-smoothstep(0.14h,0.28h,src.r))*smoothstep(0.035h,0.078h,src.r-src.g)
+                              * smoothstep(0.75h,0.87h,input.positionWS.y);
+                    half3 dyed = lerp(texCol.rgb,texCol.rgb*_Complexion.rgb,skin);
+                    dyed = lerp(dyed,_Hair.rgb * (0.28h + min(src.r,0.16h)*3.7h),hair);
+                    texCol.rgb = lerp(dyed,_Denim.rgb*(0.10h+src.g*8.4h),cloth);
+                #endif
                 half3 albedo = texCol.rgb * _BaseColor.rgb * input.color.rgb;
 
                 // Crisp sunlit-vs-lavender-blue toon ramp (warm lit face + airy #9EA6C8 cool shadow face, zero black crush)

@@ -8,7 +8,7 @@ namespace CozyMowRanch
     /// when bound to AC_PlayerFoot, safely ignoring missing parameters on legacy controllers.
     /// Keeps a child-only procedural bounce fallback that NEVER overwrites root XZ position or yaw!
     /// </summary>
-    public class CozyMeshyPlayerMotion : MonoBehaviour
+    public partial class CozyMeshyPlayerMotion : MonoBehaviour
     {
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsCarryingHash = Animator.StringToHash("IsCarrying");
@@ -18,6 +18,12 @@ namespace CozyMowRanch
         private static readonly int TreatHealHash = Animator.StringToHash("TreatHeal");
         private static readonly int ShoutMegaphoneHash = Animator.StringToHash("ShoutMegaphone");
         private static readonly int HappyCheerHash = Animator.StringToHash("HappyCheer");
+        private static readonly int FeedTossHash = Animator.StringToHash("FeedToss");
+        private static readonly int BroomSwingHash = Animator.StringToHash("BroomSwing");
+        private static readonly int VictorySpinHash = Animator.StringToHash("VictorySpin");
+        private static readonly int AngryStompHash = Animator.StringToHash("AngryStomp");
+        private static readonly int WipeSweatHash = Animator.StringToHash("WipeSweat");
+        private static readonly int OffDutyStretchHash = Animator.StringToHash("OffDutyStretch");
         private static readonly int IdleStateHash = Animator.StringToHash("Idle");
         private static readonly int WalkStateHash = Animator.StringToHash("Walk");
         private static readonly int RunStateHash = Animator.StringToHash("Run");
@@ -28,6 +34,25 @@ namespace CozyMowRanch
         private static readonly int ShoutMegaphoneStateHash = Animator.StringToHash("Shout_Megaphone");
         private static readonly int TreatHealStateHash = Animator.StringToHash("Treat_Heal");
         private static readonly int HappyCheerStateHash = Animator.StringToHash("Happy_Cheer");
+        private static readonly int FeedTossStateHash = Animator.StringToHash("Feed_Toss");
+        private static readonly int BroomSwingStateHash = Animator.StringToHash("Broom_Swing");
+        private static readonly int VictorySpinStateHash = Animator.StringToHash("Victory_Spin");
+        private static readonly int AngryStompStateHash = Animator.StringToHash("Angry_Stomp");
+        private static readonly int WipeSweatStateHash = Animator.StringToHash("Wipe_Sweat");
+        private static readonly int OffDutyStretchStateHash = Animator.StringToHash("OffDuty_Stretch");
+        private static readonly int[] IdleVariantStateHashes =
+        {
+            Animator.StringToHash("Idle_Var_02"),
+            Animator.StringToHash("Idle_Var_03"),
+            Animator.StringToHash("Idle_Var_04"),
+            Animator.StringToHash("Idle_Var_06"),
+            Animator.StringToHash("Idle_Var_07"),
+            Animator.StringToHash("Idle_Var_12"),
+            Animator.StringToHash("Idle_Var_15"),
+        };
+        private float _idleStillTimer;
+        private float _nextIdleVarDelay = 6.5f;
+        private int _idleVarIdx;
 
         private Animator _animator;
         private Transform _animChild;
@@ -46,6 +71,12 @@ namespace CozyMowRanch
         private bool _hasTreatHeal;
         private bool _hasShoutMegaphone;
         private bool _hasHappyCheer;
+        private bool _hasFeedToss;
+        private bool _hasBroomSwing;
+        private bool _hasVictorySpin;
+        private bool _hasAngryStomp;
+        private bool _hasWipeSweat;
+        private bool _hasOffDutyStretch;
 
         private bool _carrying;
         private bool _pushMowing;
@@ -82,6 +113,7 @@ namespace CozyMowRanch
             _working = false;
             _initialized = true;
             CacheAnimatorParams();
+            CacheFarmRig();
             if (_animator != null && _animator.runtimeAnimatorController != null)
             {
                 _animator.applyRootMotion = false;
@@ -103,6 +135,7 @@ namespace CozyMowRanch
         {
             _hasSpeed = _hasIsCarrying = _hasIsPushMowing = _hasIsDriving = _hasIsWorking = false;
             _hasTreatHeal = _hasShoutMegaphone = _hasHappyCheer = false;
+            _hasFeedToss = _hasBroomSwing = _hasVictorySpin = _hasAngryStomp = _hasWipeSweat = _hasOffDutyStretch = false;
             _upperBodyLayerIdx = -1;
             if (_animator == null || _animator.runtimeAnimatorController == null) return;
             _upperBodyLayerIdx = _animator.GetLayerIndex("UpperBody");
@@ -118,6 +151,12 @@ namespace CozyMowRanch
                 else if (h == TreatHealHash) _hasTreatHeal = true;
                 else if (h == ShoutMegaphoneHash) _hasShoutMegaphone = true;
                 else if (h == HappyCheerHash) _hasHappyCheer = true;
+                else if (h == FeedTossHash) _hasFeedToss = true;
+                else if (h == BroomSwingHash) _hasBroomSwing = true;
+                else if (h == VictorySpinHash) _hasVictorySpin = true;
+                else if (h == AngryStompHash) _hasAngryStomp = true;
+                else if (h == WipeSweatHash) _hasWipeSweat = true;
+                else if (h == OffDutyStretchHash) _hasOffDutyStretch = true;
             }
         }
 
@@ -180,6 +219,36 @@ namespace CozyMowRanch
             PlayOneShotState(HappyCheerStateHash, HappyCheerHash, _hasHappyCheer, 1.25f);
         }
 
+        public void TriggerFeedToss()
+        {
+            PlayOneShotState(FeedTossStateHash, FeedTossHash, _hasFeedToss, 1.05f);
+        }
+
+        public void TriggerBroomSwing()
+        {
+            PlayOneShotState(BroomSwingStateHash, BroomSwingHash, _hasBroomSwing, 1.15f);
+        }
+
+        public void TriggerVictorySpin()
+        {
+            PlayOneShotState(VictorySpinStateHash, VictorySpinHash, _hasVictorySpin, 1.35f);
+        }
+
+        public void TriggerAngryStomp()
+        {
+            PlayOneShotState(AngryStompStateHash, AngryStompHash, _hasAngryStomp, 1.15f);
+        }
+
+        public void TriggerWipeSweat()
+        {
+            PlayOneShotState(WipeSweatStateHash, WipeSweatHash, _hasWipeSweat, 1.20f);
+        }
+
+        public void TriggerOffDutyStretch()
+        {
+            PlayOneShotState(OffDutyStretchStateHash, OffDutyStretchHash, _hasOffDutyStretch, 1.40f);
+        }
+
         private void PlayOneShotState(int stateHash, int triggerHash, bool hasTrigger, float duration)
         {
             if (_animator == null || !_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null) return;
@@ -222,6 +291,24 @@ namespace CozyMowRanch
             if (_animator != null && _animator.runtimeAnimatorController != null)
             {
                 if (_hasSpeed) _animator.SetFloat(SpeedHash, _smoothedSpeed);
+                // Natural calm idle cycling when standing completely still & empty-handed
+                if (!_oneShotActive && !_carrying && !_driving && !_pushMowing && !_working && _smoothedSpeed < 0.08f)
+                {
+                    _idleStillTimer += dt;
+                    if (_idleStillTimer >= _nextIdleVarDelay)
+                    {
+                        _idleStillTimer = 0f;
+                        _nextIdleVarDelay = 6.0f + ((_idleVarIdx * 3) % 5) * 0.9f;
+                        int pick = IdleVariantStateHashes[_idleVarIdx % IdleVariantStateHashes.Length];
+                        _idleVarIdx++;
+                        if (_animator.HasState(0, pick))
+                            _animator.CrossFadeInFixedTime(pick, 0.24f, 0, 0f);
+                    }
+                }
+                else
+                {
+                    _idleStillTimer = 0f;
+                }
                 if (_oneShotActive)
                 {
                     _oneShotTimer -= dt;
@@ -261,6 +348,7 @@ namespace CozyMowRanch
                         _animator.SetLayerWeight(_upperBodyLayerIdx, _upperBodyWeight);
                     }
                 }
+                TickFarmPose(dt);
                 return;
             }
 

@@ -117,5 +117,10 @@ namespace CozyMowRanch
         public GameObject prefabMegaphone;
         public GameObject prefabBroom;
         public GameObject prefabGrassBasket;
+
+        [Header("V10.3 Meshy Handheld Tools (Optional Scene Binding)")]
+        public GameObject prefabToolSickle;
+        public GameObject prefabToolAxe;
+        public GameObject prefabToolPickaxe;
     }
 }

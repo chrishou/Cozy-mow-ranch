@@ -1,4 +1,4 @@
-fileFormatVersion: 2
+﻿fileFormatVersion: 2
 guid: C3hL4H/+Vi1/D0WVqhinwq8IpOs6iQ6s1y7oNDIClJaK31s7n831So8=
 ModelImporter:
   serializedVersion: 22361
@@ -44,7 +44,7 @@ ModelImporter:
   meshes:
     lODScreenPercentages: []
     globalScale: 1
-    meshCompression: 0
+    meshCompression: 2
     totalVerticesCount: 135
     totalTrianglesCount: 59
     addColliders: 0
